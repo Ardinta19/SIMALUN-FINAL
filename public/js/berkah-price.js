@@ -18,8 +18,9 @@
    (dikali jumlah hari bila tanggal dipilih). Skrip ini hanya menambah angka
    yang hidup saat pengunjung menekan − atau +.
 
-   Aturan milik pemilik usaha: angka uang tidak dianimasikan. Angka berganti
-   seketika; pembaca layar diberi tahu lewat aria-live di markup.
+   Angka tidak "melompat" dengan skala atau warna: yang bergerak hanya
+   digitnya, diacak ± 0,4 detik lalu mendarat (berkah-scramble.js). Pembaca
+   layar tetap diberi tahu sekali di akhir lewat aria-live di markup.
    ══════════════════════════════════════════════════════════════════════════ */
 (function () {
     'use strict';
@@ -66,7 +67,14 @@
         var per = price.querySelector('[data-bk-price-per]');
         var calc = price.querySelector('[data-bk-price-calc]');
 
-        total.textContent = rupiah(unit * qty * days);
+        // Angka mendarat lewat efek acak singkat (berkah-scramble.js). Bila
+        // skrip itu belum termuat, angka tetap berganti seketika.
+        var label = rupiah(unit * qty * days);
+        if (typeof window.bkScramble === 'function') {
+            window.bkScramble(total, label);
+        } else {
+            total.textContent = label;
+        }
 
         if (per) {
             per.textContent = days > 1 ? 'untuk ' + days + ' hari' : '/ ' + label;

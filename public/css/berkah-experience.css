@@ -2859,3 +2859,324 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
         transition: none;
     }
 }
+
+/* ==========================================================================
+   KERANJANG — dua kolom, baris papan yang lapang, ringkasan menempel
+   --------------------------------------------------------------------------
+   Sebelumnya semua bagian bertumpuk selebar 900 px: foto 112 px, judul, meta,
+   stepper, subtotal, tanggal, dan dua tombol aksi berdesakan dalam satu kolom
+   teks; total keranjang dan tombol lanjut berada jauh di bawah daftar.
+   Sekarang:
+   - layar ≥ 960 px: daftar papan di kiri, ringkasan menempel di kanan;
+   - tiap baris dipisah dua bagian: identitas papan (atas) dan baris kendali
+     (stepper · subtotal · aksi) dengan garis pemisah tipis;
+   - tanggal pilihan menjadi chip, bukan kalimat panjang;
+   - ringkasan memuat satu angka besar dan satu pintu keluar.
+   Kelas markup lama (`card body cart-item`, `cart-qty`, `bk-qty-num`,
+   `cart-subtotal`) dipertahankan karena skrip keranjang dan tes memakainya.
+   ========================================================================== */
+
+.bk-experience .cart-page {
+    max-width: 1060px;
+}
+
+/* Kepala halaman: judul dan penghitung unit dalam satu baris. */
+.cart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 20px;
+    margin: 6px 0 20px;
+}
+
+.cart-head__text {
+    min-width: 0;
+    max-width: 640px;
+}
+
+.cart-head h1 {
+    margin: 2px 0 6px;
+}
+
+.cart-head__text > .muted {
+    margin: 0;
+}
+
+.cart-head__count {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 10px 16px;
+    border: 1px solid var(--line, #f0dfe1);
+    border-radius: 16px;
+    background: #fffaf7;
+}
+
+.cart-head__count strong {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--wine, #85092d);
+    font-variant-numeric: tabular-nums;
+}
+
+.cart-head__count span {
+    font-size: var(--bk-fs-2xs);
+    color: #806975;
+}
+
+.cart-head__count a {
+    margin-top: 4px;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+}
+
+/* Satu kolom di ponsel, dua kolom (daftar + ringkasan) di layar lebar. */
+.cart-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+@media (min-width: 960px) {
+    .cart-shell {
+        grid-template-columns: minmax(0, 1fr) 336px;
+        gap: 22px;
+    }
+
+    .cart-summary {
+        position: sticky;
+        top: 92px;
+    }
+}
+
+/* Baris papan. */
+.cart-page .cart-item {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 16px;
+    padding: clamp(14px, 2.4vw, 20px);
+}
+
+.cart-page .cart-image {
+    width: 96px;
+    aspect-ratio: 1;
+    object-fit: contain;
+    object-position: center;
+    background: #f6e9e5;
+    padding: 4px;
+}
+
+.cart-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.cart-row__head {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cart-row__head h2 {
+    margin: 0 0 2px;
+    font-size: clamp(1rem, 2vw, 1.12rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.cart-row__head .cart-meta {
+    margin: 0;
+}
+
+/* Chip tanggal: satu baris ringkas, bukan kalimat. */
+.cart-dates {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 8px 0 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #fdf1f1;
+    color: #6f4b56;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.cart-dates .bk-i {
+    display: inline-flex;
+    color: var(--wine, #85092d);
+}
+
+.cart-dates__note {
+    font-weight: 600;
+    color: #8a6a72;
+}
+
+/* Baris kendali: stepper · subtotal · aksi. */
+.cart-row__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding-top: 12px;
+    border-top: 1px solid #f3e6e4;
+}
+
+.cart-row__foot .cart-qty {
+    flex: 0 0 auto;
+    /* Baris kendali sudah punya jarak sendiri; margin bawaan stepper dibuang. */
+    margin: 0;
+}
+
+.cart-row__foot .cart-subtotal {
+    flex: 1 1 220px;
+    margin: 0;
+    font-size: var(--bk-fs-sm);
+    line-height: 1.45;
+}
+
+.cart-row__foot .cart-subtotal strong {
+    font-size: 1rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cart-row__foot .cart-subtotal .muted {
+    display: block;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 600;
+}
+
+.cart-row__foot .cart-unit-actions {
+    margin-left: auto;
+    align-items: center;
+    gap: 10px 14px;
+}
+
+.cart-row__foot .cart-unit-actions a {
+    font-size: var(--bk-fs-xs);
+    font-weight: 800;
+}
+
+/* Ringkasan. */
+.cart-summary {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--line, #f0dfe1);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 12px 32px #54051f0d;
+}
+
+.cart-summary__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.cart-summary__head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    letter-spacing: -.01em;
+}
+
+.cart-summary__chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f6ecec;
+    color: #7a5560;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.cart-summary .cart-total {
+    margin: 0;
+}
+
+.cart-summary .cart-actions {
+    display: grid;
+    gap: 8px;
+    align-items: stretch;
+    width: 100%;
+}
+
+.cart-summary .cart-actions .btn {
+    width: 100%;
+    min-height: 48px;
+}
+
+.cart-summary .cart-actions p {
+    margin: 0;
+    font-size: var(--bk-fs-sm);
+    line-height: 1.5;
+}
+
+.cart-summary .cart-actions .muted {
+    margin: 0;
+    font-size: var(--bk-fs-2xs);
+}
+
+/* Keranjang kosong: satu kartu tenang dengan satu pintu keluar. */
+.cart-empty {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: clamp(28px, 6vw, 44px) 20px;
+    text-align: center;
+}
+
+.cart-empty__icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    background: #f7e9ec;
+    color: var(--wine, #85092d);
+}
+
+.cart-empty h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.cart-empty p {
+    margin: 0 0 10px;
+    max-width: 380px;
+}
+
+@media (max-width: 650px) {
+    .cart-page .cart-item {
+        grid-template-columns: 72px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .cart-page .cart-image {
+        width: 72px;
+    }
+
+    .cart-row__foot .cart-unit-actions {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .cart-head__count {
+        width: 100%;
+    }
+}
+
+/* Angka yang sedang "mendarat" (berkah-scramble.js) tetap selebar angka aslinya. */
+.is-scrambling {
+    font-variant-numeric: tabular-nums;
+}

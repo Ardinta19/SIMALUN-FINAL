@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isi pratinjau keranjang</title>
+<!-- Aturan tingkat halaman (di aplikasi sebaris di catalog/layout) lebih dulu,
+     lalu berkas CSS aplikasi — urutan kaskade sama dengan aplikasi. -->
+<style>
+    :root{--wine:#85092d;--dark:#54051f;--paper:#fffaf8;--line:#f0dfe1;--ink:#301722}
+    *{box-sizing:border-box}
+    body{margin:0;background:#faf4f3;color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.6}
+    .wrap{max-width:1200px;margin:auto;padding:16px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 20px #54051f0a;overflow:hidden}
+    .body{padding:18px}
+    .muted{color:#806975;font-size:var(--bk-fs-sm);line-height:1.5}
+    .btn{display:inline-flex;justify-content:center;align-items:center;background:var(--wine);color:white;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
+    .btn.secondary{background:#f8e9ed;color:var(--wine)}
+    .cart-page{max-width:900px;margin-inline:auto}
+    .cart-item{display:grid;grid-template-columns:112px minmax(0,1fr);gap:18px;align-items:start}
+    .cart-image{width:112px;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#f8e9ed}
+    .cart-unit-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .items{display:grid;gap:14px}
+    a{color:var(--wine)}
+    .pv-hint{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#fdf1dc;color:#7a5410;font-size:12px;font-weight:700;line-height:1.5}
+</style>
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+<link rel="stylesheet" href="../../public/css/berkah-experience.css">
+</head>
+<body class="bk-experience">
+<div class="wrap">
+    <p class="pv-hint">Keranjang asli: dua kolom di layar lebar, ringkasan menempel di kanan. Tekan − atau + — angka mendarat dengan efek acak.</p>
+
+    <div class="cart-page">
+        <a class="bk-back" href="#">← Kembali ke katalog</a>
+
+        <header class="cart-head">
+            <div class="cart-head__text">
+                <span class="bk-kicker">Pilihanmu</span>
+                <h1>Keranjang</h1>
+                <p class="muted">Atur jumlah dengan <strong>−</strong> dan <strong>+</strong>; angka berubah langsung tanpa memuat ulang. Warna atau tanggal berbeda menjadi baris tersendiri.</p>
+            </div>
+            <p class="cart-head__count">
+                <strong data-cart-total-count aria-live="polite" aria-atomic="true">3 unit</strong>
+                <span>di keranjang</span>
+                <a href="#cart-next">Ke langkah berikutnya ↓</a>
+            </p>
+        </header>
+
+        <div class="cart-shell">
+            <div class="items cart-list">
+                <article class="card body cart-item" data-cart-group="papanjumbo1|none|2026-12-20|2026-12-21">
+                    <img class="cart-image" src="../../public/images/logo-104.png" alt="Contoh papanjumbo1" loading="lazy">
+                    <div class="cart-row">
+                        <div class="cart-row__head">
+                            <h2>papanjumbo1</h2>
+                            <p class="cart-variant"><span class="bk-swatch bk-swatch--sm" style="--bk-swatch:#2b3fb0" aria-hidden="true"></span>Warna <strong>Biru</strong></p>
+                            <p class="cart-meta">papanjumbo · Ukuran 2×1 m · Rp 75.000 / hari</p>
+                            <p class="cart-dates">
+                                <span class="bk-i" aria-hidden="true">🗓</span>
+                                <span>20/12/2026–21/12/2026</span>
+                                <span class="cart-dates__note">bisa diubah saat checkout</span>
+                            </p>
+                        </div>
+                        <div class="cart-row__foot">
+                            <div class="cart-qty" role="group" aria-label="Jumlah unit papanjumbo1" data-demo-qty data-unit="75000">
+                                <button type="button" class="bk-qty-btn" data-demo-step="-1" aria-label="Kurangi satu unit papanjumbo1">−</button>
+                                <span class="bk-qty-num" aria-live="polite" data-cart-count>2</span>
+                                <span class="bk-qty-label">unit</span>
+                                <button type="button" class="bk-qty-btn" data-demo-step="1" aria-label="Tambah satu unit papanjumbo1">+</button>
+                            </div>
+                            <p class="cart-subtotal">Subtotal harga dasar <strong data-cart-subtotal>Rp 150.000</strong> <span class="muted">· belum termasuk durasi dan ongkos</span></p>
+                            <div class="cart-unit-actions">
+                                <a href="#">Lihat detail papan</a>
+                                <button type="button" class="bk-del" aria-label="Hapus semua unit papanjumbo1 dari keranjang"><span class="bk-del__icon" aria-hidden="true">🗑</span><span class="bk-del__text">Hapus</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card body cart-item" data-cart-group="moyu|none||">
+                    <img class="cart-image" src="../../public/images/logo-216.png" alt="Contoh moyu" loading="lazy">
+                    <div class="cart-row">
+                        <div class="cart-row__head">
+                            <h2>moyu</h2>
+                            <p class="cart-meta">moyu · Ukuran sesuai katalog · Rp 19.999 / hari</p>
+                            <p class="cart-meta">Tanggal belum dipilih; tentukan tanggal acara dan pengembalian saat checkout.</p>
+                        </div>
+                        <div class="cart-row__foot">
+                            <div class="cart-qty" role="group" aria-label="Jumlah unit moyu" data-demo-qty data-unit="19999">
+                                <button type="button" class="bk-qty-btn" data-demo-step="-1" aria-label="Kurangi satu unit moyu">−</button>
+                                <span class="bk-qty-num" aria-live="polite" data-cart-count>1</span>
+                                <span class="bk-qty-label">unit</span>
+                                <button type="button" class="bk-qty-btn" data-demo-step="1" aria-label="Tambah satu unit moyu">+</button>
+                            </div>
+                            <p class="cart-subtotal">Subtotal harga dasar <strong data-cart-subtotal>Rp 19.999</strong> <span class="muted">· belum termasuk durasi dan ongkos</span></p>
+                            <div class="cart-unit-actions">
+                                <a href="#">Lihat detail papan</a>
+                                <button type="button" class="bk-del" aria-label="Hapus semua unit moyu dari keranjang"><span class="bk-del__icon" aria-hidden="true">🗑</span><span class="bk-del__text">Hapus</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <aside class="cart-summary" id="cart-next" aria-labelledby="cart-summary-title">
+                <div class="cart-summary__head">
+                    <h2 id="cart-summary-title">Ringkasan</h2>
+                    <span class="cart-summary__chip">3 unit</span>
+                </div>
+                <div class="cart-total">
+                    <span>Total harga dasar</span>
+                    <strong data-cart-total aria-live="polite" aria-atomic="true">Rp 169.999</strong>
+                    <small>Tanggal ditahan setelah pesanan dikirim, bukan saat masuk keranjang. Durasi, item tambahan, dan ongkos dihitung di checkout.</small>
+                </div>
+                <div class="cart-actions">
+                    <a class="btn" href="#">Lanjut ke checkout</a>
+                    <a class="btn secondary" href="#">Tambah papan lain</a>
+                    <a class="btn secondary" href="#">Tanya keranjang ini lewat WhatsApp</a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<script src="../../public/js/berkah-scramble.js"></script>
+<script>
+    /* Tiruan berkah-cart-live.js: server sungguhan mengirim angka; di pratinjau
+       angkanya dihitung di sini supaya efek mendaratnya bisa dicoba. */
+    (function () {
+        var format = new Intl.NumberFormat('id-ID');
+        var rupiah = function (n) { return 'Rp ' + format.format(Math.max(0, Math.round(n))); };
+
+        function refresh() {
+            var total = 0;
+            var units = 0;
+
+            document.querySelectorAll('[data-demo-qty]').forEach(function (group) {
+                var qty = Number(group.querySelector('[data-cart-count]').textContent) || 1;
+                var unit = Number(group.getAttribute('data-unit')) || 0;
+                var row = group.closest('[data-cart-group]');
+                var subtotal = row.querySelector('[data-cart-subtotal]');
+
+                units += qty;
+                total += qty * unit;
+
+                if (subtotal) window.bkScramble(subtotal, rupiah(qty * unit));
+            });
+
+            var totalNode = document.querySelector('[data-cart-total]');
+            if (totalNode) window.bkScramble(totalNode, rupiah(total));
+
+            var countNode = document.querySelector('[data-cart-total-count]');
+            if (countNode) window.bkScramble(countNode, units + ' unit');
+        }
+
+        document.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-demo-step]');
+            if (!button) return;
+
+            var group = button.closest('[data-demo-qty]');
+            var node = group.querySelector('[data-cart-count]');
+            var qty = Math.max(1, Math.min(9, (Number(node.textContent) || 1) + Number(button.getAttribute('data-demo-step'))));
+
+            window.bkScramble(node, String(qty));
+            refresh();
+        });
+
+        refresh();
+    })();
+</script>
+</body>
+</html>

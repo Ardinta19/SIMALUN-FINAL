@@ -144,6 +144,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
      tanpa memuat ulang. Keduanya berhenti sendiri bila elemennya tidak ada. --}}
 <script src="{{ $asset('js/berkah-variants.js') }}" defer></script>
 <script src="{{ $asset('js/berkah-search.js') }}" defer></script>
+{{-- Angka yang mendarat dengan efek acak (dipakai harga & keranjang). --}}
+<script src="{{ $asset('js/berkah-scramble.js') }}" defer></script>
 <script src="{{ $asset('js/berkah-cart-live.js') }}" defer></script>
 {{-- Harga di kartu katalog dan halaman detail mengikuti jumlah unit. --}}
 <script src="{{ $asset('js/berkah-price.js') }}" defer></script>

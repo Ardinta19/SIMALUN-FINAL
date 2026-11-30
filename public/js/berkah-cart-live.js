@@ -8,7 +8,8 @@
    dihitung ulang dari sesi — bukan angka kiriman peramban.
 
    Yang diperbarui di tempat: angka unit baris, subtotal baris, total keranjang,
-   dan jumlah unit di kepala halaman. Baris yang habis dihapus; keranjang yang
+   dan jumlah unit di kepala halaman. Angka-angka itu mendarat dengan efek acak
+   singkat (berkah-scramble.js#bkScramble) — tanpa skala, tanpa warna berkedip. Baris yang habis dihapus; keranjang yang
    menjadi kosong memuat ulang halaman supaya tampilan "masih kosong" muncul.
 
    Bila permintaan gagal (stok habis, tanggal lewat, jaringan putus), halaman
@@ -20,6 +21,17 @@
 
     function rupiah(value) {
         return 'Rp ' + Math.max(0, Math.round(Number(value) || 0)).toLocaleString('id-ID');
+    }
+
+    /* Satu pintu untuk menulis angka: pakai efek acak bila tersedia. */
+    function write(node, text) {
+        if (typeof window.bkScramble === 'function') {
+            window.bkScramble(node, text);
+
+            return;
+        }
+
+        node.textContent = text;
     }
 
     function rowFor(key) {
@@ -34,14 +46,15 @@
     function apply(payload) {
         if (!payload || typeof payload !== 'object') return window.location.reload();
 
-        /* Angka uang tidak dianimasikan: permintaan pemilik usaha adalah harga
-           tidak berubah dengan efek. Angka berganti seketika; pembaca layar tetap
-           diberi tahu lewat aria-live pada elemennya di markup. */
+        /* Angka mendarat lewat efek acak singkat (berkah-scramble.js): digitnya
+           berputar ± 0,4 detik lalu berhenti di nilai dari server. Tanpa skrip
+           itu, angka berganti seketika. Pembaca layar tetap diberi tahu sekali
+           di akhir lewat aria-live pada elemennya di markup. */
         var total = document.querySelector('[data-cart-total]');
-        if (total) total.textContent = payload.total_label || rupiah(payload.total);
+        if (total) write(total, payload.total_label || rupiah(payload.total));
 
         var counter = document.querySelector('[data-cart-total-count]');
-        if (counter) counter.textContent = payload.count + ' unit';
+        if (counter) write(counter, payload.count + ' unit');
 
         (payload.groups || []).forEach(function (group) {
             var row = rowFor(group.key);
@@ -52,9 +65,9 @@
                 return;
             }
             var count = row.querySelector('[data-cart-count]');
-            if (count) count.textContent = String(group.count);
+            if (count) write(count, String(group.count));
             var subtotal = row.querySelector('[data-cart-subtotal]');
-            if (subtotal) subtotal.textContent = rupiah(group.subtotal);
+            if (subtotal) write(subtotal, rupiah(group.subtotal));
         });
 
         // Tampilan keranjang kosong hanya ada di markup server.

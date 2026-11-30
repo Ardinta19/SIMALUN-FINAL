@@ -180,3 +180,54 @@ Perbaikan yang dipilih menjaga dua keputusan yang tampak bertentangan:
 Kalimat cadangan itu hanya muncul bila kartu berisi baris lain, sehingga kasus
 "semua kosong" tetap satu kalimat tenang. Dikunci tes baru
 `AdminPolishTest::test_antrean_toleransi_pembayaran_tetap_disebut_saat_nol`.
+
+---
+
+## 8. Angka "scramble" + relayout keranjang
+
+**Permintaan:** saat jumlah ditambah/dikurangi, angka berubah dengan efek
+*scramble text*; terapkan juga di halaman pelanggan; keranjang perlu relayout
+dan redesign.
+
+### 8.1 Efek angka (`public/js/berkah-scramble.js`)
+
+- `window.bkScramble(elemen, teks)` — digit diacak ± 0,42 detik lalu mendarat.
+  Hanya digit yang diganti; `Rp`, titik, dan spasi tetap → **tata letak tidak
+  bergeser**. Angka memakai `font-variant-numeric: tabular-nums`.
+- Tanpa pustaka, tanpa build step (bukan GSAP ScrambleText); urutan piksel
+  dihitung dengan `requestAnimationFrame`, permintaan sebelumnya dibatalkan.
+- `prefers-reduced-motion: reduce` → angka langsung ditulis.
+- Pembaca layar: `aria-live` dimatikan selama digit diacak, dinyalakan lagi
+  **sebelum** angka final ditulis → satu perubahan, satu pengumuman.
+
+Dipasang di dua tempat:
+
+| Tempat | Berkas | Angka |
+|---|---|---|
+| Kartu katalog & halaman detail | `berkah-price.js` | total harga (unit × jumlah × hari) |
+| Keranjang | `berkah-cart-live.js` | jumlah unit baris, subtotal, total, penghitung kepala halaman |
+
+Keputusan putaran 39 ("angka uang tidak dianimasikan") tidak dibatalkan
+seluruhnya: yang dilarang adalah *pop* — angka membesar/berkedip dan menggeser
+mata (`.is-updated`, `@keyframes bk-total-pop`). Tes `CartQuietNumbersTest`
+diperbarui: pop tetap dilarang, scramble diwajibkan, `aria-live` tetap ada.
+
+### 8.2 Keranjang (`resources/views/catalog/cart.blade.php`)
+
+| Sebelum | Sesudah |
+|---|---|
+| Satu kolom 900 px; total & tombol lanjut jauh di bawah daftar | ≥ 960 px: daftar di kiri, ringkasan **menempel** di kanan (336 px) |
+| Semua isi baris menumpuk dalam satu kolom teks | Dua bagian per baris: identitas papan (atas) · baris kendali stepper + subtotal + aksi (bawah, bergaris pemisah) |
+| Tanggal pilihan berupa kalimat panjang | Chip bertanggal dengan ikon kalender |
+| Foto 112 px `contain` | 96 px (72 px di ponsel) `contain`, tidak dipotong |
+| Penghitung unit berupa strip penuh | Menempel pada judul sebagai chip "3 unit · di keranjang" |
+| Keranjang kosong: kartu teks | Kartu tenang dengan ikon, satu kalimat, satu tombol |
+
+Kelas penanda tetap: `card body cart-item`, `cart-qty`, `bk-qty-num`,
+`cart-subtotal`, `data-cart-*`, `id="cart-next"` — skrip keranjang dan tes lama
+tidak perlu diubah. Tema gelap: permukaan ringkasan, chip tanggal, dan keadaan
+kosong memakai `--theme-*` (aksen memakai `--theme-accent-light` yang
+saturasinya sudah diturunkan).
+
+Pratinjau: `docs/preview/keranjang.html` (375 px dan 1100 px, angka bisa
+ditekan − / +).
