@@ -110,6 +110,40 @@ class AdminDashboardLayoutTest extends TestCase
         $this->assertStringContainsString('Tidak ada unit yang menunggu persetujuan pelanggan saat ini.', $dasbor);
     }
 
+    public function test_ponsel_dan_tablet_memakai_urutan_pemantauan(): void
+    {
+        $css = $this->cssDasbor();
+
+        // Di layar sempit wadah dua-kolom dibuka supaya semua blok menjadi satu
+        // tumpukan; urutannya lalu ditata untuk pemantauan di ponsel:
+        // tugas dulu, grafik menyusul, hari ini setelahnya.
+        $this->assertMatchesRegularExpression(
+            '/@container dash \(max-width: 820px\) \{.*?\.dash-stack \{ display: contents; \}/s',
+            $css
+        );
+        $this->assertMatchesRegularExpression('/\.dash-queue-card \{ order: 1; \}/', $css);
+        $this->assertMatchesRegularExpression('/\.dash-chart-card \{ order: 2; \}/', $css);
+        $this->assertMatchesRegularExpression('/\.dash-today-card \{ order: 3; \}/', $css);
+
+        // Empat petak tetap 2×2 di ponsel: empat angka utama terlihat sekaligus.
+        $this->assertMatchesRegularExpression(
+            '/@container dash \(max-width: 520px\) \{\s*\.dash-kpis \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s',
+            $css
+        );
+
+        // "Hari ini" tetap tiga kolom di ponsel; hanya petunjuk panjang yang hilang.
+        $this->assertMatchesRegularExpression(
+            '/@container dash \(max-width: 640px\) \{.*?\.dash-today \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/s',
+            $css
+        );
+
+        // Kelas penanda urutan memang dipakai view.
+        $dasbor = $this->dasbor();
+        foreach (['dash-stack', 'dash-chart-card', 'dash-today-card', 'dash-waiting-card', 'dash-orders-card'] as $kelas) {
+            $this->assertStringContainsString($kelas, $dasbor, 'Kelas tata letak hilang: '.$kelas);
+        }
+    }
+
     public function test_css_dasbor_memakai_token_dan_hormati_preferensi_pengguna(): void
     {
         $css = $this->cssDasbor();

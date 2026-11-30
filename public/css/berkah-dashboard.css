@@ -53,8 +53,10 @@
     .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Ponsel tetap 2×2: empat angka terpenting harus terlihat di layar pertama.
+   Satu kolom berarti 4 × 118 px = hampir setengah layar sebelum grafik. */
 @container dash (max-width: 520px) {
-    .dash-kpis { grid-template-columns: minmax(0, 1fr); }
+    .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 
 .dash-kpi {
@@ -201,15 +203,28 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
 
 .dash-grid--main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
 
-@container dash (max-width: 900px) {
+@container dash (max-width: 820px) {
     .dash-grid--main { grid-template-columns: minmax(0, 1fr); }
+
+    /* Di layar sempit, tiga wadah dua-kolom dibuka (`display: contents`)
+       sehingga semua blok menjadi satu tumpukan. Urutannya lalu disusun
+       menurut yang paling sering dipantau di ponsel: tugas hari ini lebih
+       dulu, grafik tren menyusul, pesanan terakhir paling bawah. */
+    .dash-stack { display: contents; }
+
+    .dash-queue-card { order: 1; }
+    .dash-chart-card { order: 2; }
+    .dash-today-card { order: 3; }
+    .dash-waiting-card { order: 4; }
+    .dash-orders-card { order: 5; }
+    .dash-side { order: 6; }
 }
 
 /* Antrean menempel saat halaman digulir: tugas berikutnya selalu terjangkau
-   tanpa menggulir balik ke atas. Dimatikan begitu kolomnya menumpuk. */
+   tanpa menggulir balik ke atas. Dimatikan begitu kolomnya menumpuk (≤ 820 px: tablet potret dan ponsel). */
 .dash-queue-card { position: sticky; top: calc(var(--adm-topbar) + 12px); }
 
-@container dash (max-width: 900px) {
+@container dash (max-width: 820px) {
     .dash-queue-card { position: static; }
 }
 
@@ -378,6 +393,7 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
 /* Di perangkat sentuh, chip naik ke 44 px — sama dengan kendali kecil admin lain. */
 @media (pointer: coarse) {
     .dash-mix__chip { min-height: 44px; padding: 8px 14px; }
+    .dash-jump, .dash-order, .dash-today__cell { min-height: 44px; }
 }
 
 /* --------------------------------------------------------------------------
@@ -387,7 +403,13 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
 .dash-today { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 @container dash (max-width: 640px) {
-    .dash-today { grid-template-columns: minmax(0, 1fr); }
+    .dash-today { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    /* Petunjuk panjang di bawah angka disembunyikan di layar sempit: tiga
+       petak bertumpuk membuat "Hari ini" setinggi setengah layar, padahal
+       yang dipantau hanya angkanya. */
+    .dash-today .dash-today__meta { display: none; }
+    .dash-today .dash-today__cell { padding: 8px 9px; }
+    .dash-today__num { font-size: 1.32rem; }
 }
 
 .dash-today .dash-today__cell {
@@ -528,6 +550,65 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
 
 .dash-jump strong { display: block; font-size: var(--adm-fs-sm); }
 .dash-jump small { display: block; font-size: var(--adm-fs-2xs); color: var(--adm-ink-2); }
+
+/* Kalimat penjelas di bawah judul hanya tampil bila ada ruang. */
+@container dash (max-width: 520px) {
+    .dash-board .adm-page-sub .dash-sub__extra { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   5b. Pemadatan untuk ponsel (≤ 520 px)
+   --------------------------------------------------------------------------
+   Di ponsel, satu layar hanya memuat ± 3 blok. Semua yang bukan angka atau
+   aksi dipangkas: padding kartu, tinggi petak, ikon, dan jarak antarbaris.
+   Tidak ada informasi yang dihapus — hanya satu petunjuk panjang di "Hari ini"
+   (lihat bagian 5) yang disembunyikan karena angka + labelnya sudah lengkap.
+   -------------------------------------------------------------------------- */
+
+@container dash (max-width: 520px) {
+    .dash-board { gap: 12px; }
+
+    .dash-board .adm-card { padding: 13px 13px 14px; border-radius: var(--adm-r-md); }
+
+    .dash-kpi { min-height: 0; padding: 10px 11px 11px; border-radius: var(--adm-r-md); }
+    .dash-kpi__top { min-height: 0; gap: 6px; }
+    .dash-kpi__label { letter-spacing: .05em; }
+    .dash-kpi__value { font-size: clamp(1.02rem, 5.4cqi, 1.32rem); }
+    .dash-kpi__note { line-height: 1.4; }
+
+    /* Garis tren tetap ada, tetapi hanya selebar ruang yang tersisa di kanan
+       label; di ponsel bentuknya lebih penting daripada detailnya. */
+    .dash-spark { width: 46px; height: 18px; }
+
+    /* Petak stok: busur disembunyikan, angka persen dan "x dari y" yang bicara. */
+    .dash-kpi--stock .adm-gauge { display: none; }
+    .dash-kpi__stock { grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+    .dash-queue { gap: 5px; }
+    .dash-queue__link { padding: 8px 9px; gap: 8px; grid-template-columns: 24px minmax(0, 1fr) auto; }
+    .dash-queue__icon { width: 24px; height: 24px; border-radius: 8px; }
+    .dash-queue__icon svg { width: 16px; height: 16px; }
+    .dash-queue__link--quiet { grid-template-columns: 24px minmax(0, 1fr); }
+
+    .dash-mix { margin-top: 8px; }
+    .dash-mix__chip { padding: 2px 8px; }
+    .dash-mix__hint { margin-top: 4px; }
+
+    .adm-bars { height: 104px; }
+
+    .dash-figure { gap: 6px 10px; margin-top: 8px; padding-top: 8px; }
+    .dash-figure__value { font-size: var(--adm-fs-xs); }
+
+    .dash-orders { gap: 5px; }
+    .dash-order { padding: 7px 9px; gap: 8px; }
+
+    .dash-jumps { gap: 6px; }
+    .dash-jump { padding: 8px; gap: 7px; grid-template-columns: 24px minmax(0, 1fr); }
+    .dash-jump__icon { width: 24px; height: 24px; border-radius: 8px; }
+    .dash-jump__icon svg { width: 16px; height: 16px; }
+
+    .dash-today__foot { margin-top: 6px; }
+}
 
 /* --------------------------------------------------------------------------
    6. Gerak dikurangi & kontras paksa

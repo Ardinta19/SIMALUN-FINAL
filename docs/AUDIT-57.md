@@ -265,3 +265,41 @@ dilewati tetap tes yang butuh aplikasi/DB). Blade diubah ke PHP lalu
 6. Mode kontras paksa (Windows): batas petak, batas segmen bilah, dan chip
    memakai warna sistem; tidak ada informasi yang hanya bergantung pada warna.
 7. Gulir: antrean tugas menempel di kanan sampai baris grafik selesai.
+
+## Dasbor: penyesuaian ponsel & tablet (putaran 60)
+
+Tangkapan layar pengguna menunjukkan masalahnya jelas: di 375 px keempat petak
+metrik turun menjadi satu kolom, jadi layar pertama hanya memuat tiga angka —
+antrean, grafik, dan "Hari ini" baru muncul setelah menggulir jauh. Tata letak
+desktop memang sudah rapi; yang belum adalah versi sempitnya.
+
+### Yang berubah
+
+| Masalah di ponsel | Perbaikan |
+|---|---|
+| 4 petak menumpuk 1 kolom (≈ 560 px tinggi) | tetap **2×2**; tinggi petak turun ke ± 96 px, garis tren 46 × 18 px |
+| Urutan mengikuti desktop | di ≤ 820 px wadah dua-kolom dibuka (`display: contents`) dan blok diurutkan ulang: **antrean tugas → grafik → Hari ini → menunggu pelanggan → pesanan → pintasan** |
+| Kartu penuh padding 18 px | 13 px + radius `--adm-r-md`; jarak antarb lok 12 px |
+| Busur stok 56 px memakan tempat | busur disembunyikan di ≤ 520 px; angka persen + "x dari y" papan tetap tampil |
+| "Hari ini" jadi 3 kartu bertumpuk | tetap **3 kolom**; hanya petunjuk panjang ("Buka lembar serah terima…") yang disembunyikan |
+| Catatan petak panjang | kalimat dipendekkan: "Belum ada pemasukan kemarin", "Belum ada papan aktif" |
+| Kalimat penjelas di kepala 2 baris | klausa "— pantau unit sewa…" disembunyikan di ≤ 520 px; tanggal tetap |
+| Grafik 132 px | 104 px di ponsel |
+| Sasaran sentuh | chip 44 px (sudah), ditambah baris pintasan/pesanan/petak "Hari ini" ≥ 44 px di `pointer: coarse` |
+
+Ambang ditentukan lebar **wadah** (`@container dash`), bukan lebar jendela:
+dengan sidebar 252 px, laptop 1024 px hanya menyisakan ± 712 px isi — pada
+kondisi itu dasbor ikut memakai tumpukan satu kolom supaya antrean tidak
+menyempit jadi 245 px.
+
+Tidak ada data yang dihapus demi ruang: yang dipangkas hanya pengulangan
+petunjuk dan padding. Angka, tautan, dan aksi tetap sama di semua lebar.
+
+### Perlu dilihat di mesin pengguna
+
+1. Ponsel 375 px: empat petak terlihat tanpa menggulir, "Perlu tindakanmu"
+   muncul tepat setelahnya, "Hari ini" tiga angka sejajar.
+2. Tablet potret 768 px: satu kolom rapi dengan urutan yang sama.
+3. Laptop 1024 px dan desktop 1440 px: kembali dua kolom (grafik + antrean).
+4. Perangkat sentuh: chip saring, baris pintasan, dan petak "Hari ini" minimal
+   44 px; tidak ada yang perlu ditekan dua kali.

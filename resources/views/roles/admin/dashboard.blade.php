@@ -133,7 +133,7 @@
         <div class="adm-page-head__text">
             <span class="adm-kicker">{{ $sapaan }}, {{ $adminName }}</span>
             <h1>Ringkasan operasional</h1>
-            <p class="adm-page-sub">{{ $tanggal }} · WIB — pantau unit sewa dan tugas yang menunggu tindakan.</p>
+            <p class="adm-page-sub">{{ $tanggal }} · WIB<span class="dash-sub__extra"> — pantau unit sewa dan tugas yang menunggu tindakan.</span></p>
         </div>
         <div class="adm-actions">
             <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.cashbook.index') }}">
@@ -167,7 +167,7 @@
                     {{ $selisihKemarin >= 0 ? '▲' : '▼' }} Rp {{ number_format(abs($selisihKemarin), 0, ',', '.') }}
                     {{ $selisihKemarin >= 0 ? 'di atas' : 'di bawah' }} kemarin
                 @else
-                    Belum ada pemasukan kemarin untuk dibandingkan
+                    Belum ada pemasukan kemarin
                 @endif
             </p>
         </a>
@@ -229,7 +229,7 @@
                         @if($stokTotal > 0)
                             {{ max(0, $stokTotal - $papanKeluar) }} masih di tempat · {{ $rentalActive }} unit aktif
                         @else
-                            Belum ada papan aktif di katalog
+                            Belum ada papan aktif
                         @endif
                     </p>
                 </div>
@@ -237,11 +237,11 @@
         </a>
     </section>
 
-    <div class="dash-grid dash-grid--main">
+    <div class="dash-grid dash-grid--main dash-stack">
         {{-- Arus kas: 30 hari dikirim sekali sebagai atribut data, lalu pulau
              React menambahkan sakelar 7/14/30 dan sorotan per hari. Batang
              cadangan dirender server, jadi tetap terbaca tanpa JavaScript. --}}
-        <section class="adm-card" data-adm-reveal="arus" aria-labelledby="adm-arus-title">
+        <section class="adm-card dash-chart-card" data-adm-reveal="arus" aria-labelledby="adm-arus-title">
             <div class="adm-card__head">
                 <h2 id="adm-arus-title">Arus kas</h2>
                 <span class="adm-legend">
@@ -378,8 +378,8 @@
         </section>
     </div>
 
-    <div class="adm-grid adm-grid--2">
-        <section class="adm-card" aria-labelledby="adm-today-title" data-adm-reveal="today">
+    <div class="adm-grid adm-grid--2 dash-stack">
+        <section class="adm-card dash-today-card" aria-labelledby="adm-today-title" data-adm-reveal="today">
             <div class="adm-card__head">
                 <h2 id="adm-today-title">Hari ini</h2>
                 <span class="adm-chip">{{ $hariIniLabel }}</span>
@@ -409,7 +409,7 @@
             </p>
         </section>
 
-        <section class="adm-card" data-adm-reveal="waiting" aria-labelledby="adm-waiting-title">
+        <section class="adm-card dash-waiting-card" data-adm-reveal="waiting" aria-labelledby="adm-waiting-title">
             <div class="adm-card__head">
                 <h2 id="adm-waiting-title">Menunggu pelanggan</h2>
                 <span class="adm-chip">Bukan tugas admin</span>
@@ -450,8 +450,8 @@
         </section>
     </div>
 
-    <div class="adm-grid adm-grid--2">
-        <section class="adm-card" data-adm-reveal="recent" aria-labelledby="adm-recent-title">
+    <div class="adm-grid adm-grid--2 dash-stack">
+        <section class="adm-card dash-orders-card" data-adm-reveal="recent" aria-labelledby="adm-recent-title">
             <div class="adm-card__head">
                 <h2 id="adm-recent-title">Pesanan sewa terbaru</h2>
                 <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.orders') }}">Semua pesanan</a>
