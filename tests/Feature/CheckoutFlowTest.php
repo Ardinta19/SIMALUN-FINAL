@@ -126,12 +126,16 @@ class CheckoutFlowTest extends TestCase
     {
         $index = (string) file_get_contents(resource_path('views/catalog/index.blade.php'));
         $show = (string) file_get_contents(resource_path('views/catalog/show.blade.php'));
+        $price = (string) file_get_contents(resource_path('views/catalog/_price.blade.php'));
         $script = (string) file_get_contents(public_path('js/berkah-variants.js'));
 
         foreach ([$index, $show] as $view) {
             $this->assertStringNotContainsString('data-bk-line-total', $view);
-            $this->assertStringContainsString('class="price"', $view, 'Harga satuan tetap harus tampil.');
+            $this->assertStringContainsString("@include('catalog._price'", $view, 'Harga satuan tetap harus tampil.');
         }
+        // Harga ditulis satu partial; totalnya mengikuti jumlah unit tanpa animasi.
+        $this->assertStringContainsString('class="price"', $price, 'Harga satuan tetap harus tampil.');
+        $this->assertStringNotContainsString('data-bk-line-total', $price);
         $this->assertStringNotContainsString('data-bk-line-total', $script);
         $this->assertStringNotContainsString('updateTotal', $script);
     }

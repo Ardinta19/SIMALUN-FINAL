@@ -8,10 +8,10 @@
    server, jadi formulir tetap bisa dikirim.
 
    Harga TIDAK berubah antarvarians (keputusan pemilik usaha): varian hanya
-   menentukan warna, stok, dan foto. Kolom "Total" yang berubah setiap kali
-   jumlah disentuh sudah dicabut pada putaran 36 — harga satuan ditulis sekali
-   oleh server dan tidak beranimasi; hitungan uang terjadi di keranjang dan di
-   halaman pesanan.
+   menentukan warna, stok, dan foto. Total yang mengikuti jumlah unit diurus
+   berkah-price.js — angka berganti seketika tanpa animasi, dan server tetap
+   menulis angka awal. Skrip ini hanya memastikan batas stok ikut berganti
+   saat warna lain dipilih.
    ══════════════════════════════════════════════════════════════════════════ */
 (function () {
     'use strict';

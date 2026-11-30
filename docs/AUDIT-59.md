@@ -122,3 +122,40 @@ Perbaikan (di `public/css/berkah-experience.css`, `@media (max-width: 620px)`):
 
 Pratinjau: `docs/preview/katalog.html` (bingkai 375 px dan 768 px, memakai CSS
 asli aplikasi).
+
+### 6b. Putaran lanjutan: harga hidup, foto utuh, kisi otomatis
+
+Permintaan pemilik usaha, "kenapa tidak kalau ditambah jadi 2 harganya juga
+berubah jadi total sesuai jumlahnya" dan "full size, gambar tidak terpotong,
+otomatis terlayout", membatalkan dua keputusan lama:
+
+| Keputusan lama | Sekarang |
+|---|---|
+| Kolom "Total" yang berubah dicabut (putaran 36) | Total ikut jumlah unit & jumlah hari, tanpa animasi |
+| Jumlah kolom dikunci titik henti 4 → 3 → 2 | `repeat(auto-fill, minmax(min(100%, clamp(158px,19vw,250px)), 1fr))` |
+| Label "Tambah ke keranjang" (terpotong jadi "Tambah ke…") | Label pendek "Tambah" di dalam kartu; nama lengkap di `aria-label` |
+
+Yang berubah:
+
+1. **`resources/views/catalog/_price.blade.php`** — satu partial harga untuk
+   kartu katalog dan halaman detail. Server menulis angka awal (harga × jumlah
+   hari bila tanggal dipilih); `data-unit-price`, `data-unit-days`, dan
+   `data-unit-label` menjadi bahan hitung skrip.
+2. **`public/js/berkah-price.js`** — saat − atau + ditekan (atau isian jumlah
+   diketik), baris pertama menjadi total, baris kedua menjelaskan asalnya
+   ("Rp 75.000 × 2 unit"), dan keterangan berubah menjadi "untuk 3 hari" bila
+   tanggal dipilih. Memakai `Intl.NumberFormat('id-ID')`, `textContent`, dan
+   tanpa animasi uang. `pageshow` menggambar ulang setelah tombol kembali.
+3. **Kisi otomatis** di `catalog/layout`: dua kolom di ponsel, empat di tablet
+   dan desktop, tanpa lonjakan kartu 580 px pada layar 1024–1200 px.
+4. **Foto** kartu: `height: auto` + `object-fit: contain` pada bidang 4:3 —
+   seluruh foto terlihat, tidak pernah dipotong. Penyebab foto terlihat
+   terpotong sebelumnya adalah `height: 100%` pada kartu mendatar.
+5. **Kontrol kartu** dirapikan: stepper 38 px, tombol Tambah berisi wine
+   (aksi utama), tautan "Masuk untuk menyukai" tetap tautan teks, tombol hati
+   pelanggan 32 px.
+6. **Tes baru** `tests/Feature/CatalogCardPriceTest.php` (3 tes) mengunci
+   partial harga, skrip tanpa animasi, dan kisi otomatis. Dua tes lama
+   (`ProductVariantTest`, `CheckoutFlowTest`) diperbarui: harga kini satu
+   partial, bukan markup sebaris di dua view.
+

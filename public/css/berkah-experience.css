@@ -2645,10 +2645,104 @@ html[data-theme="dark"] .bk-order-items {
     text-wrap: pretty;
 }
 
-/* Ajakan "Masuk untuk menyukai" pada kartu katalog adalah tautan teks, bukan
-   pil selebar kartu: pil itu terbaca sebagai tombol utama dan mengalahkan
-   tombol Tambah yang justru aksi sebenarnya. Berlaku di semua lebar; tombol
-   hati untuk pelanggan yang sudah masuk tidak terpengaruh (`.bk-heart`). */
+/* ==========================================================================
+   KARTU KATALOG — satu pola untuk semua lebar
+   --------------------------------------------------------------------------
+   Masalah yang diperbaiki (tangkapan layar 148-150):
+   · Pada layar 1024-1200 px jumlah kolom dikunci oleh titik henti sehingga
+     hanya tersisa dua kolom: kartu selebar ± 580 px dengan foto raksasa.
+     Sekarang `.grid` memakai auto-fill, jadi jumlah kolom mengikuti lebar
+     layar tanpa lonjakan.
+   · Foto pada kartu mendatar sebelumnya ditarik memenuhi tinggi kartu
+     (`height:100%`) sehingga logonya terlihat terpotong. Sekarang foto selalu
+     duduk pada bidang 4:3 dengan `object-fit: contain` dan `height:auto`:
+     seluruh gambar terlihat, tidak pernah dipotong.
+   · Harga tidak berubah saat jumlah unit ditambah. Sekarang baris harga
+     menampilkan total (harga × unit × hari) dan keterangan asal angkanya.
+   · Label "Tambah ke keranjang" terpotong menjadi "Tambah ke…" pada kartu
+     sempit. Di dalam kartu, label pendek "Tambah" dipakai di semua lebar;
+     nama lengkap tetap ada di aria-label tombol.
+   ========================================================================== */
+
+/* 1. Foto: utuh, tidak pernah dipotong. */
+.bk-experience .grid .bk-product-card .photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    object-position: center;
+    padding: 10px;
+    background: #f8ecec;
+}
+
+/* 2. Isi kartu: rapat, tetapi tidak berdesakan pada kartu 158 px. */
+.bk-experience .grid .bk-product-card .body {
+    padding: clamp(10px, 2.6vw, 16px);
+    gap: 2px;
+}
+
+.bk-experience .grid .bk-product-card .body > .muted:first-child {
+    font-size: var(--bk-fs-2xs);
+    line-height: 1.4;
+    letter-spacing: .02em;
+}
+
+.bk-experience .grid .bk-product-card .body h3 {
+    margin: 0 0 4px;
+    font-size: clamp(0.97rem, 2.2vw, 1.06rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* 3. Baris harga: total di depan, asal angka di belakang. */
+.bk-experience .grid .bk-product-card .price,
+.bk-experience .bk-product-detail .price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 6px;
+    margin: 2px 0 6px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-experience .grid .bk-product-card .price__per,
+.bk-experience .bk-product-detail .price__per {
+    font-size: var(--bk-fs-xs);
+    font-weight: 600;
+    color: #806975;
+}
+
+.bk-experience .grid .bk-product-card .price__calc,
+.bk-experience .bk-product-detail .price__calc {
+    flex-basis: 100%;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 600;
+    color: #806975;
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-experience .grid .bk-product-card .price__calc:empty,
+.bk-experience .bk-product-detail .price__calc:empty {
+    display: none;
+}
+
+/* 4. Umpan balik: rating (bila ada) dan jumlah suka dalam satu baris. */
+.bk-experience .grid .bk-product-card .bk-feedback {
+    gap: 2px 10px;
+    margin: 2px 0 0;
+}
+
+.bk-experience .grid .bk-product-card .bk-feedback-summary {
+    margin: 0;
+    font-size: var(--bk-fs-2xs);
+    line-height: 1.5;
+}
+
+/* Ajakan "Masuk untuk menyukai" adalah tautan teks, bukan pil selebar kartu:
+   pil itu terbaca sebagai tombol utama dan mengalahkan tombol Tambah yang
+   justru aksi sebenarnya. Tombol hati untuk pelanggan yang sudah masuk tidak
+   terpengaruh (`.bk-heart`). */
 .bk-experience .grid .bk-product-card a.bk-like {
     min-height: 32px;
     padding: 0;
@@ -2661,111 +2755,107 @@ html[data-theme="dark"] .bk-order-items {
     text-underline-offset: 2px;
 }
 
-.bk-experience .grid .bk-product-card a.bk-like:hover { color: var(--bk-wine, #85092d); }
+.bk-experience .grid .bk-product-card a.bk-like:hover {
+    color: var(--bk-wine, #85092d);
+}
 
-/* ==========================================================================
-   KARTU KATALOG DI PONSEL — satu kolom, gambar di kiri
-   --------------------------------------------------------------------------
-   Masalah yang diperbaiki (tangkapan layar 375 px): pada ≤ 650 px kisi tetap
-   dua kolom, jadi tiap kartu hanya ± 190 px. Di dalamnya bertumpuk kategori,
-   nama, harga, rating, jumlah suka, ajakan "Masuk untuk menyukai" berbentuk
-   pil, stepper jumlah, dan tombol Tambah. Empat baris kontrol dalam 190 px
-   membuat kartu setinggi ± 380 px dan tombol Tambah kalah menonjol dari pil
-   ajakan masuk.
+/* Ikon dan angka tidak bergantung pada spasi putih di markup. */
+.bk-experience .grid .bk-product-card :is(.bk-like-total, .bk-rating-total) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
 
-   Sekarang, di bawah 620 px:
-   - kisi satu kolom;
-   - kartu mendatar: gambar 100 px di kiri, isi di kanan;
-   - stepper jumlah disembunyikan (tambah 1 unit, jumlah diatur di keranjang
-     yang sudah punya stepper per baris);
-   - tombol Tambah menjadi aksi utama kartu (isian wine, teks putih);
-   - ajakan masuk menjadi tautan teks biasa.
+/* Tombol hati pelanggan: lebih kecil di kartu supaya seimbang dengan
+   angka "n suka" dan tidak menyaingi tombol Tambah. */
+.bk-experience .grid .bk-product-card .bk-heart {
+    width: 32px;
+    height: 32px;
+}
 
-   Spesifisitas sengaja `.bk-experience .grid .bk-product-card` (0,3,0) agar
-   mengalahkan `.bk-experience .grid .card` (0,3,0) yang datang lebih dulu.
-   ========================================================================== */
+.bk-experience .grid .bk-product-card .bk-heart svg {
+    width: 18px;
+    height: 18px;
+}
 
-@media (max-width: 620px) {
-    .bk-experience .grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
+/* 5. Jumlah unit + tombol Tambah: muat dalam satu baris bila ada ruang,
+   bertumpuk rapi bila kartu sempit (flex-wrap, tanpa titik henti tambahan). */
+.bk-experience .grid .bk-product-card .bk-product-add {
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 10px;
+}
 
-    .bk-experience .grid .bk-product-card {
-        display: grid;
-        grid-template-columns: 100px minmax(0, 1fr);
-        align-items: stretch;
-        --bk-atc-bg: linear-gradient(180deg, #9a1136, #85092d);
-        --bk-atc-ink: #fff;
-        --bk-atc-line: #85092d;
-    }
+.bk-experience .grid .bk-product-card .bk-qty {
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+}
 
-    html[data-theme="dark"] .bk-experience .grid .bk-product-card {
-        --bk-atc-bg: linear-gradient(180deg, #b32048, #96173c);
-        --bk-atc-line: #b32048;
-    }
+.bk-experience .grid .bk-product-card .bk-qty__btn {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+    border-radius: 9px;
+}
 
-    .bk-experience .grid .bk-product-card .bk-product-image-link {
-        height: 100%;
-        border-inline-end: 1px solid var(--line, #f0dfe1);
-        background: #f8ecec;
-    }
+.bk-experience .grid .bk-product-card .bk-qty__input {
+    width: 3.2ch;
+    font-size: 0.95rem;
+}
 
-    .bk-experience .grid .bk-product-card .photo {
-        width: 100%;
-        height: 100%;
-        min-height: 120px;
-        aspect-ratio: auto;
-        padding: 10px;
-        background: transparent;
-    }
+.bk-experience .grid .bk-product-card .bk-atc {
+    flex: 1 1 108px;
+    min-height: 44px;
+    padding-inline: 10px;
+}
 
-    .bk-experience .grid .bk-product-card .body {
-        padding: 10px 12px 12px;
-        gap: 2px;
-    }
+/* Tombol Tambah adalah aksi utama kartu: isian wine pekat + teks putih. */
+.bk-experience .grid .bk-product-card {
+    --bk-atc-bg: linear-gradient(180deg, #9a1136, #85092d);
+    --bk-atc-ink: #fff;
+    --bk-atc-line: #85092d;
+}
 
-    .bk-experience .grid .bk-product-card .body > .muted {
-        font-size: var(--bk-fs-2xs);
-        letter-spacing: .02em;
-    }
+html[data-theme="dark"] .bk-experience .grid .bk-product-card {
+    --bk-atc-bg: linear-gradient(180deg, #b32048, #96173c);
+    --bk-atc-line: #b32048;
+}
 
-    .bk-experience .grid .bk-product-card .body h3 {
-        margin: 0;
-        font-size: 1rem;
-        line-height: 1.3;
-    }
+/* Label pendek di dalam kartu: "Tambah ke keranjang" tidak muat dan dulu
+   terpotong menjadi "Tambah ke…". */
+.bk-experience .grid .bk-product-card .bk-atc__label-long {
+    display: none;
+}
 
-    .bk-experience .grid .bk-product-card .body .price {
-        margin: 1px 0 4px;
-        font-size: 1rem;
-    }
+.bk-experience .grid .bk-product-card .bk-atc__label-short {
+    display: inline;
+}
 
-    .bk-experience .grid .bk-product-card .bk-feedback-summary {
-        margin: 0;
-        gap: 2px 10px;
-    }
+.bk-experience .grid .bk-product-card .bk-product-unavailable {
+    margin: 2px 0 0;
+    font-size: var(--bk-fs-2xs);
+}
 
-    /* Satu unit per ketuk; jumlah diatur di keranjang. */
-    .bk-experience .grid .bk-product-card .bk-qty {
-        display: none;
-    }
-
-    .bk-experience .grid .bk-product-card .bk-product-add {
-        margin-top: auto;
-        padding-top: 8px;
-    }
-
+/* 6. Kartu sangat sempit (di bawah 190 px): semua kontrol bertumpuk penuh. */
+@media (max-width: 460px) {
+    .bk-experience .grid .bk-product-card .bk-qty,
     .bk-experience .grid .bk-product-card .bk-atc {
-        width: 100%;
-        min-height: 44px;
+        flex: 1 1 100%;
     }
 
-    .bk-experience .grid .bk-product-card .bk-atc__label-long { display: none; }
-    .bk-experience .grid .bk-product-card .bk-atc__label-short { display: inline; }
+    .bk-experience .grid .bk-product-card .bk-qty {
+        justify-content: space-between;
+    }
 
-    .bk-experience .grid .bk-product-card .bk-product-unavailable {
-        margin: 4px 0 0;
-        font-size: var(--bk-fs-2xs);
+    .bk-experience .grid .bk-product-card .bk-qty__input {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-experience .grid .bk-product-card .photo {
+        transition: none;
     }
 }

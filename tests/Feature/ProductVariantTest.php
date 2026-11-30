@@ -80,16 +80,21 @@ class ProductVariantTest extends TestCase
         $index = File::get(resource_path('views/catalog/index.blade.php'));
         $show = File::get(resource_path('views/catalog/show.blade.php'));
         $picker = File::get(resource_path('views/catalog/_variant_picker.blade.php'));
+        $price = File::get(resource_path('views/catalog/_price.blade.php'));
 
         foreach ([$index, $show] as $view) {
             $this->assertStringContainsString("@include('catalog._variant_picker'", $view);
             $this->assertStringContainsString('name="variant_id"', $view);
-            // Putaran 36: pemilik usaha meminta kolom "Total" yang berubah
-            // setiap kali jumlah disentuh dicabut. Harga satuan tetap ditulis
-            // server, dan hitungan uang terjadi di keranjang & halaman pesanan.
-            $this->assertStringContainsString('class="price"', $view);
+            // Putaran 36 mencabut kolom "Total" yang beranimasi. Sejak kartu
+            // katalog dirapikan, harga ditulis satu partial (catalog/_price)
+            // yang menampilkan total mengikuti jumlah unit — tanpa animasi,
+            // angkanya berganti seketika dan server tetap menulis angka awal.
+            $this->assertStringContainsString("@include('catalog._price'", $view);
             $this->assertStringNotContainsString('data-bk-line-total', $view);
         }
+
+        $this->assertStringContainsString('class="price"', $price);
+        $this->assertStringContainsString('data-bk-price-total', $price);
 
         // Pemilih: satu tombol per warna, cincin lewat variabel CSS (bukan
         // gaya sebaris bebas), dan warna habis tidak bisa dipilih.

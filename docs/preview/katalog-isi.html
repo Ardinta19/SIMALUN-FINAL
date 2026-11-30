@@ -4,36 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Isi pratinjau katalog</title>
-<!-- Berkas CSS yang sama dengan aplikasi. Aturan tingkat halaman (yang di
-     aplikasi masih sebaris di catalog/layout) ditulis lebih dulu supaya
-     urutan kaskade pratinjau sama dengan aplikasi. -->
+<!-- Aturan tingkat halaman (di aplikasi sebaris di catalog/layout) ditulis
+     lebih dulu, lalu berkas CSS aplikasi — supaya urutan kaskade pratinjau
+     sama dengan halaman aslinya. -->
 <style>
-    /* Potongan dari catalog/layout (masih sebaris di aplikasi). */
-    :root{--wine:#85092d;--dark:#54051f;--rose:#b63050;--paper:#fffaf8;--line:#f0dfe1;--ink:#301722}
+    :root{--wine:#85092d;--dark:#54051f;--paper:#fffaf8;--line:#f0dfe1;--ink:#301722}
     *{box-sizing:border-box}
-    body{margin:0;color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.6}
+    body{margin:0;background:#faf4f3;color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.6}
     .wrap{max-width:1200px;margin:auto;padding:16px}
     .card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 20px #54051f0a;overflow:hidden}
-    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(158px,19vw,250px)),1fr));gap:18px}
     .photo{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;object-position:center;background:#f8ecec;padding:8px}
     .body{padding:18px}
-    .body h2,.body h3{margin:0 0 8px;font-size:1rem}
+    .body h3{margin:0 0 8px;font-size:1rem}
     .muted{color:#806975;font-size:var(--bk-fs-sm);line-height:1.5}
     .price{font-weight:800;color:var(--wine)}
-    .bk-rating-total,.bk-like-total{display:inline-flex;align-items:center;gap:4px}
-    .bk-feedback-summary{display:flex;gap:8px 14px;flex-wrap:wrap;color:#75515d;font-size:var(--bk-fs-2xs);font-weight:700;line-height:1.5;margin:8px 0}
-    .bk-like{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid #e9cfd4;border-radius:12px;background:#fffaf8;color:#85092d;font:inherit;font-size:var(--bk-fs-2xs);font-weight:700;text-decoration:none;cursor:pointer}
-    .bk-product-image-link{display:block;line-height:0;overflow:hidden}
+    .btn{display:inline-flex;justify-content:center;align-items:center;background:var(--wine);color:white;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
+    .bk-product-image-link{display:block;line-height:0}
     .bk-product-name{color:inherit;text-decoration:none}
-    .bk-product-add{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}
-    .bk-product-add .bk-qty{flex:0 0 auto}
-    .bk-product-add .bk-atc{flex:1 1 132px;width:auto;min-width:0}
     .bk-experience .grid .card{display:flex;flex-direction:column}
     .bk-experience .grid .body{display:flex;flex:1;flex-direction:column}
-    @media(max-width:1024px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wrap{padding:16px}.body{padding:12px}}
-    @media(max-width:350px){.grid{grid-template-columns:1fr}}
-    .pv-hint{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fdf1dc;color:#7a5410;font-size:12px;font-weight:700}
+    @media(max-width:650px){.grid{gap:10px}.wrap{padding:16px}.body{padding:12px}}
+    .pv-hint{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#fdf1dc;color:#7a5410;font-size:12px;font-weight:700;line-height:1.5}
 </style>
 <link rel="stylesheet" href="../../public/css/berkah-fonts.css">
 <link rel="stylesheet" href="../../public/css/berkah-theme.css">
@@ -42,28 +34,32 @@
 </head>
 <body class="bk-experience">
 <div class="wrap">
-    <p class="pv-hint">Kartu katalog hasil perbaikan — dua kolom di 768 px, satu kolom mendatar di 375 px.</p>
+    <p class="pv-hint">Kartu katalog asli: kisi mengatur kolomnya sendiri, foto utuh, dan angka harga mengikuti jumlah unit — coba tekan − atau +.</p>
 
     <div class="grid">
-        <article class="card bk-product-card">
+        <article class="card bk-product-card" data-bk-product>
             <a class="bk-product-image-link" href="#" aria-label="Lihat detail papanjumbo1">
-                <img class="photo" src="../../public/images/logo-104.png" alt="">
+                <img class="photo" src="../../public/images/logo-104.png" alt="" loading="lazy">
             </a>
             <div class="body">
                 <p class="muted">papanjumbo</p>
                 <h3><a class="bk-product-name" href="#">papanjumbo1</a></h3>
-                <p class="price">Rp 75.000 <span class="muted">/ hari</span></p>
-                <div class="bk-feedback">
+                <p class="price" data-bk-price data-unit-price="75000" data-unit-label="hari" data-unit-days="1">
+                    <span class="price__total" data-bk-price-total aria-live="polite" aria-atomic="true">Rp 75.000</span>
+                    <span class="price__per" data-bk-price-per>/ hari</span>
+                    <span class="price__calc" data-bk-price-calc></span>
+                </p>
+                <div class="bk-feedback" data-bk-feedback>
                     <div class="bk-feedback-summary">
-                        <span class="bk-like-total"><span class="bk-i" aria-hidden="true">♡</span> 0 suka</span>
+                        <span class="bk-like-total"><span class="bk-i" aria-hidden="true">♡</span> <span>0 suka</span></span>
                     </div>
                     <a class="bk-like" href="#">Masuk untuk menyukai</a>
                 </div>
                 <form class="bk-product-add">
-                    <div class="bk-qty">
-                        <button class="bk-qty__btn" type="button" aria-label="Kurangi jumlah unit">−</button>
-                        <input class="bk-qty__input" type="number" value="1" min="1" aria-label="Jumlah unit">
-                        <button class="bk-qty__btn" type="button" aria-label="Tambah jumlah unit">+</button>
+                    <div class="bk-qty" data-bk-qty>
+                        <button class="bk-qty__btn" type="button" data-bk-qty-step="-1" aria-label="Kurangi jumlah unit papanjumbo1">−</button>
+                        <input class="bk-qty__input" type="number" name="quantity" value="1" min="1" max="20" step="1" inputmode="numeric" aria-label="Jumlah unit papanjumbo1">
+                        <button class="bk-qty__btn" type="button" data-bk-qty-step="1" aria-label="Tambah jumlah unit papanjumbo1">+</button>
                     </div>
                     <button class="bk-atc" type="button" aria-label="Tambah papanjumbo1 ke keranjang">
                         <span class="bk-atc__icon" aria-hidden="true">🛒</span>
@@ -73,26 +69,30 @@
             </div>
         </article>
 
-        <article class="card bk-product-card">
+        <article class="card bk-product-card" data-bk-product>
             <a class="bk-product-image-link" href="#" aria-label="Lihat detail moyu">
-                <img class="photo" src="../../public/images/logo-216.png" alt="">
+                <img class="photo" src="../../public/images/logo-216.png" alt="" loading="lazy">
             </a>
             <div class="body">
                 <p class="muted">moyu</p>
                 <h3><a class="bk-product-name" href="#">moyu</a></h3>
-                <p class="price">Rp 19.999 <span class="muted">/ hari</span></p>
-                <div class="bk-feedback">
+                <p class="price" data-bk-price data-unit-price="19999" data-unit-label="hari" data-unit-days="1">
+                    <span class="price__total" data-bk-price-total aria-live="polite" aria-atomic="true">Rp 19.999</span>
+                    <span class="price__per" data-bk-price-per>/ hari</span>
+                    <span class="price__calc" data-bk-price-calc></span>
+                </p>
+                <div class="bk-feedback" data-bk-feedback>
                     <div class="bk-feedback-summary">
-                        <span class="bk-rating-total">★ 4,7 / 5 · 12 rating</span>
-                        <span class="bk-like-total">♥ 1 suka</span>
+                        <span class="bk-rating-total"><span class="bk-i" aria-hidden="true">★</span> 4,7 / 5 · 12 rating</span>
+                        <span class="bk-like-total"><span class="bk-i" aria-hidden="true">♥</span> <span>1 suka</span></span>
                     </div>
                     <a class="bk-like" href="#">Masuk untuk menyukai</a>
                 </div>
                 <form class="bk-product-add">
-                    <div class="bk-qty">
-                        <button class="bk-qty__btn" type="button" aria-label="Kurangi jumlah unit">−</button>
-                        <input class="bk-qty__input" type="number" value="1" min="1" aria-label="Jumlah unit">
-                        <button class="bk-qty__btn" type="button" aria-label="Tambah jumlah unit">+</button>
+                    <div class="bk-qty" data-bk-qty>
+                        <button class="bk-qty__btn" type="button" data-bk-qty-step="-1" aria-label="Kurangi jumlah unit moyu">−</button>
+                        <input class="bk-qty__input" type="number" name="quantity" value="1" min="1" max="3" step="1" inputmode="numeric" aria-label="Jumlah unit moyu">
+                        <button class="bk-qty__btn" type="button" data-bk-qty-step="1" aria-label="Tambah jumlah unit moyu">+</button>
                     </div>
                     <button class="bk-atc" type="button" aria-label="Tambah moyu ke keranjang">
                         <span class="bk-atc__icon" aria-hidden="true">🛒</span>
@@ -101,7 +101,62 @@
                 </form>
             </div>
         </article>
+
+        <article class="card bk-product-card" data-bk-product>
+            <a class="bk-product-image-link" href="#" aria-label="Lihat detail rangkaian meja">
+                <div class="photo placeholder" aria-hidden="true"><span class="bk-i">✿</span></div>
+            </a>
+            <div class="body">
+                <p class="muted">standing flower</p>
+                <h3><a class="bk-product-name" href="#">rangkaian meja</a></h3>
+                <p class="price" data-bk-price data-unit-price="150000" data-unit-label="hari" data-unit-days="3">
+                    <span class="price__total" data-bk-price-total aria-live="polite" aria-atomic="true">Rp 450.000</span>
+                    <span class="price__per" data-bk-price-per>untuk 3 hari</span>
+                    <span class="price__calc" data-bk-price-calc></span>
+                </p>
+                <div class="bk-feedback" data-bk-feedback>
+                    <div class="bk-feedback-summary">
+                        <span class="bk-like-total"><span class="bk-i" aria-hidden="true">♥</span> <span>4 suka</span></span>
+                    </div>
+                </div>
+                <form class="bk-product-add">
+                    <div class="bk-qty" data-bk-qty>
+                        <button class="bk-qty__btn" type="button" data-bk-qty-step="-1" aria-label="Kurangi jumlah unit rangkaian meja">−</button>
+                        <input class="bk-qty__input" type="number" name="quantity" value="1" min="1" max="5" step="1" inputmode="numeric" aria-label="Jumlah unit rangkaian meja">
+                        <button class="bk-qty__btn" type="button" data-bk-qty-step="1" aria-label="Tambah jumlah unit rangkaian meja">+</button>
+                    </div>
+                    <button class="bk-atc" type="button" aria-label="Tambah rangkaian meja ke keranjang">
+                        <span class="bk-atc__icon" aria-hidden="true">🛒</span>
+                        <span class="bk-atc__label"><span class="bk-atc__label-long">Tambah ke keranjang</span><span class="bk-atc__label-short">Tambah</span></span>
+                    </button>
+                </form>
+            </div>
+        </article>
+
+        <article class="card bk-product-card" data-bk-product>
+            <a class="bk-product-image-link" href="#" aria-label="Lihat detail papan duka">
+                <img class="photo" src="../../public/images/logo-216.png" alt="" loading="lazy">
+            </a>
+            <div class="body">
+                <p class="muted">dukacita</p>
+                <h3><a class="bk-product-name" href="#">papan duka cita</a></h3>
+                <p class="price" data-bk-price data-unit-price="55000" data-unit-label="hari" data-unit-days="1">
+                    <span class="price__total" data-bk-price-total aria-live="polite" aria-atomic="true">Rp 55.000</span>
+                    <span class="price__per" data-bk-price-per>/ hari</span>
+                    <span class="price__calc" data-bk-price-calc></span>
+                </p>
+                <div class="bk-feedback" data-bk-feedback>
+                    <div class="bk-feedback-summary">
+                        <span class="bk-like-total"><span class="bk-i" aria-hidden="true">♡</span> <span>0 suka</span></span>
+                    </div>
+                    <a class="bk-like" href="#">Masuk untuk menyukai</a>
+                </div>
+                <p class="bk-product-unavailable">Belum tersedia untuk dipesan</p>
+            </div>
+        </article>
     </div>
 </div>
+<script src="../../public/js/berkah-ui-kit.js" defer></script>
+<script src="../../public/js/berkah-price.js" defer></script>
 </body>
 </html>
