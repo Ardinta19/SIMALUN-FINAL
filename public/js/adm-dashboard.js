@@ -193,7 +193,9 @@
                     <p className="adm-chart__sum">${rentang} hari · masuk ${rupiah(ringkas.masuk)} · keluar ${rupiah(ringkas.keluar)}</p>
                 </div>
 
-                <div className="adm-bars adm-bars--live" data-sorot=${aktif >= 0 ? 'true' : 'false'} ref=${wadah}>
+                <div className="adm-bars adm-bars--live" role="group"
+                    aria-label=${'Grafik arus kas ' + rentang + ' hari, ' + baris.length + ' batang'}
+                    data-sorot=${aktif >= 0 ? 'true' : 'false'} ref=${wadah}>
                     ${simpul}
                 </div>
 
@@ -323,6 +325,31 @@
         teruskan();
     }
 
+    /* ── 3b. Cahaya petak mengikuti kursor ───────────────────────────────── */
+
+    function pasangCahaya() {
+        if (reduced()) return;
+        if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+
+        var kartu = document.querySelectorAll('.dash-kpi');
+        Array.prototype.forEach.call(kartu, function (el) {
+            var menunggu = 0;
+
+            el.addEventListener('pointermove', function (event) {
+                // Satu pembaruan per bingkai: pointermove bisa datang puluhan
+                // kali per detik, dan menulis dua properti CSS tiap kali
+                // memaksa tata letak ulang di tengah gulir.
+                if (menunggu) return;
+                menunggu = window.requestAnimationFrame(function () {
+                    menunggu = 0;
+                    var kotak = el.getBoundingClientRect();
+                    el.style.setProperty('--mx', Math.round(event.clientX - kotak.left) + 'px');
+                    el.style.setProperty('--my', Math.round(event.clientY - kotak.top) + 'px');
+                });
+            });
+        });
+    }
+
     /* ── 4. Koreografi GSAP ──────────────────────────────────────────────── */
 
     function pemicu(el) {
@@ -431,6 +458,7 @@
         pasangGrafik();
         pasangHud();
         pasangAntrean();
+        pasangCahaya();
         gerak();
     }
 

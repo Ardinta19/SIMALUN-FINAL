@@ -134,3 +134,84 @@ sandbox) — bukan tes yang gagal.
 3. **Guest + auth**: halaman masuk/daftar/lupa sandi — satu putaran.
 4. Baru kembali ke penambahan gerak/fisika yang lebih berani di panel admin,
    karena tanpa tata letak yang rapi gerak hanya menutupi masalah.
+
+---
+
+## 5. Putaran 63 — penyempurnaan dasbor (halaman ini dituntaskan lebih dulu)
+
+Permintaan berikutnya: naikkan level **dasbor** sampai tidak ada detail yang
+terlewat, baru pindah ke guest+auth, customer+checkout, lalu kembali ke admin.
+Bagian ini mencatat detail yang ditutup pada putaran tersebut.
+
+### 5.1 CTA menyebut tindakan, bukan keadaan
+
+Sebelumnya: “1 unit menunggu”. Itu status — admin masih harus menebak apa yang
+terjadi setelah ditekan. Sekarang: **“Tangani 1 unit”**, dan saat antrean kosong
+tombolnya berbunyi **“Cek antrean pesanan”** (tidak pernah “Tangani 0 unit”).
+
+### 5.2 Satu kalimat, satu rentang
+
+Baris bantuan di bawah grafik menyebut total **tujuh hari** lalu “hari terbaik”
+yang dihitung dari **30 hari** — dua rentang dalam satu kalimat, dan totalnya pun
+sudah terbaca di grafik serta label aksesibilitasnya. Kini tinggal satu kalimat:
+“Hari terbaik 30 hari: 18/11 · Rp 1.600.000”, dan hilang sama sekali bila belum
+ada pemasukan.
+
+### 5.3 Catatan hanya muncul saat relevan
+
+“Pembatalan karena penjual mencakup seluruh riwayat…” dulu selalu tampil,
+termasuk saat tidak ada satu pun pembatalan. Sekarang dirender hanya bila baris
+`seller_cancelled` memang ada (`$adaBatalPenjual`).
+
+### 5.4 Keadaan “semua beres” punya jalan keluar
+
+Kartu antrean yang kosong dulu hanya berisi satu kalimat. Sekarang ditutup
+tombol “Lihat semua pesanan”, supaya halaman tidak berhenti di situ.
+
+### 5.5 Penutup halaman yang solid
+
+Catatan “Mode pengujian” mendapat baris penutup: tautan **“Buka panduan admin”**.
+Dasbor adalah halaman terakhir yang dibaca sebelum panel ditutup; baris terakhir
+sebaiknya memberi jalan keluar, bukan hanya peringatan.
+
+### 5.6 Cahaya mengikuti kursor (kedalaman ruang)
+
+Empat petak metrik mendapat sorot radial tipis yang mengikuti penunjuk
+(`--mx`/`--my`, satu pembaruan per bingkai lewat `requestAnimationFrame`).
+Hanya `opacity` yang dianimasikan; di perangkat sentuh dan saat “kurangi gerak”
+aktif efek ini dimatikan seluruhnya. Ini satu-satunya sorot di halaman — angka
+tetap raja.
+
+### 5.7 Ponsel: empat pintasan jadi 2 × 2
+
+Empat pintasan bertumpuk memakan ± 200 px hanya untuk tautan pendek. Dua kolom
+memangkas separuhnya tanpa menyembunyikan tujuan; keterangan kecil di bawah
+judul tetap tampil (ia membawa angka seperti “1 belum dibaca”), dipangkas satu
+baris dengan elipsis.
+
+### 5.8 Umpan balik tekan di semua kartu
+
+`.dash-queue__link`, `.dash-jump`, `.dash-order`, `.dash-today__cell`, dan chip
+saring kini menyusut sedikit saat ditekan — satu-satunya tanda “tekanan diterima”
+di perangkat sentuh, karena hover tidak pernah muncul di sana. Semua transfor-
+masi dimatikan pada `prefers-reduced-motion`.
+
+### 5.9 Rincian kecil yang ditutup
+
+| Detail | Sebelum | Sesudah |
+|---|---|---|
+| Grafik interaktif (React) | wadah `.adm-bars` tanpa peran/nama | `role="group"` + “Grafik arus kas 7 hari, 7 batang” yang ikut berubah saat rentang diganti |
+| Label tombol | bisa patah dua baris | satu baris (`nowrap`); varian `--block` tetap boleh membungkus |
+| Chip | “1 / dari / 6” tiga baris | satu baris |
+| HUD ≤ 345 px | tiga angka + tombol berdesakan | “Serah” dilepas lebih dulu (angkanya ada di kartu “Hari ini”) |
+| Aurora tema gelap | wine terang = kabut neon | opasitas 0,30 / 0,22 / 0,18 |
+| Label “Papan sedang keluar” | dua baris | “Papan keluar”, satu baris |
+
+### 5.10 Yang sengaia **tidak** diubah
+
+- Urutan blok dan ambang `@container` (820/640/520) hasil putaran sebelumnya.
+- Tidak ada kueri baru di view; semua angka tetap dari pengendali.
+- Tidak ada popup baru, tidak ada skeleton palsu: grafik tetap dirender server
+  sehingga isinya tidak pernah kosong saat JavaScript lambat.
+
+Suite sandbox setelah putaran ini: **365 lulus, 0 gagal, 354 dilewati**.

@@ -89,6 +89,30 @@ a.dash-kpi:focus-visible {
 a.dash-kpi:active { transform: translateY(0) scale(.995); }
 .dash-kpi:focus-visible { outline: 3px solid var(--adm-link); outline-offset: 2px; }
 
+/* Cahaya mengikuti kursor: titik terang tipis di permukaan petak. Ini satu-
+   satunya "sorot" yang dipakai di dasbor — cukup untuk memberi kesan bidang
+   yang punya kedalaman, tidak cukup untuk mengganggu angka. Posisi diatur
+   adm-dashboard.js lewat --mx/--my; tanpa JavaScript ia hanya diam di tengah. */
+.dash-kpi::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(170px circle at var(--mx, 50%) var(--my, 0%),
+        color-mix(in srgb, var(--kpi-tone, var(--adm-wine)) 12%, transparent),
+        transparent 72%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-kpi:hover::after,
+.dash-kpi:focus-visible::after { opacity: 1; }
+
+@media (hover: none) {
+    .dash-kpi::after { display: none; }
+}
+
 /* Nada warna: garis aksen kiri 3 px. Empat bidang berwarna penuh akan saling
    berteriak; satu garis cukup untuk membedakan tanpa mengganggu angka. */
 .dash-kpi::before {
@@ -599,6 +623,13 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
     to { translate: 2.4% -3%; }
 }
 
+/* Di tema gelap warna wine menjadi merah muda terang, jadi lapisan yang sama
+   akan terlihat seperti kabut neon. Opasitas diturunkan agar cahayanya tetap
+   terasa tanpa menabrak latar. */
+html[data-theme="dark"] .dash-atmos__blob--1 { opacity: .3; }
+html[data-theme="dark"] .dash-atmos__blob--2 { opacity: .22; }
+html[data-theme="dark"] .dash-atmos__blob--3 { opacity: .18; }
+
 /* Gulir → lapisan bergeser dengan kecepatan berbeda (dalam 640 px pertama). */
 @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
     .dash-atmos__blob {
@@ -779,6 +810,13 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
     .dash-hud__cta { padding-inline: 8px; }
 }
 
+/* Di bawah 345 px (iPhone SE generasi pertama) tiga angka + tombol tetap
+   terlalu rapat; "Serah" dilepas lebih dulu karena angkanya juga ada di kartu
+   "Hari ini" tepat di bawahnya. */
+@media (max-width: 344px) {
+    .dash-hud__item:nth-child(4) { display: none; }
+}
+
 /* ── Sorot grafik: batang lain meredup saat satu hari disorot ─────────────── */
 
 .dash-chart-card .adm-bars--live .adm-bars__fill {
@@ -853,12 +891,37 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
     .dash-orders { gap: 5px; }
     .dash-order { padding: 7px 9px; gap: 8px; }
 
-    .dash-jumps { gap: 6px; }
+    /* Empat pintasan dulu bertumpuk satu kolom: 4 × 44 px + jarak = ± 200 px
+       hanya untuk empat tautan pendek. Dua kolom memangkas separuhnya tanpa
+       menyembunyikan satu pun tujuan. */
+    .dash-jumps { gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Keterangan di bawah judul tetap ada (ia membawa angka: "1 belum
+       dibaca"), tetapi dipangkas satu baris supaya tinggi kotak seragam. */
+    .dash-jump small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dash-jump { padding: 8px; gap: 7px; grid-template-columns: 24px minmax(0, 1fr); }
     .dash-jump__icon { width: 24px; height: 24px; border-radius: 8px; }
     .dash-jump__icon svg { width: 16px; height: 16px; }
 
     .dash-today__foot { margin-top: 6px; }
+}
+
+/* ── Umpan balik tekan ──────────────────────────────────────────────────────
+   Setiap kartu/baris yang bisa ditekan menyusut sedikit saat ditekan, peredam
+   yang sama dengan tombol admin (180 ms). Di perangkat sentuh inilah satu-
+   satunya tanda bahwa tekanan diterima — bukan hover yang tidak pernah muncul. */
+
+.dash-queue__link:active,
+.dash-jump:active,
+.dash-order:active,
+.dash-today .dash-today__cell:active { transform: scale(.988); background: var(--adm-surface-3); }
+
+.dash-mix__chip:active { transform: scale(.96); }
+
+@media (hover: none) {
+    .dash-queue__link:active,
+    .dash-jump:active,
+    .dash-order:active,
+    .dash-today .dash-today__cell:active { transform: scale(.985); }
 }
 
 /* --------------------------------------------------------------------------
@@ -874,12 +937,18 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
     .dash-board .adm-page-head,
     .dash-board .dash-kpis { animation: none !important; }
     .dash-hud { transition: none; }
+    .dash-kpi::after { display: none; }
     .dash-hud[data-on="true"] { transition: none; }
     a.dash-kpi:hover,
     a.dash-kpi:active,
     .dash-queue__link:hover,
+    .dash-queue__link:active,
     .dash-today .dash-today__cell:hover,
-    .dash-jump:hover { transform: none; }
+    .dash-today .dash-today__cell:active,
+    .dash-jump:hover,
+    .dash-jump:active,
+    .dash-order:active,
+    .dash-mix__chip:active { transform: none; }
 }
 
 @media (forced-colors: active) {

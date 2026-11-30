@@ -464,7 +464,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-btn--quiet:hover { color: var(--adm-wine); background: var(--adm-wine-soft); }
 .adm-btn--danger { background: linear-gradient(140deg, #c93a31, var(--adm-danger-solid)); box-shadow: 0 10px 24px -16px rgba(179, 38, 30, .9); }
 .adm-btn--sm { min-height: 38px; padding: 8px 14px; font-size: var(--adm-fs-xs); border-radius: var(--adm-r-sm); }
-.adm-btn--block { width: 100%; }
+.adm-btn--block { width: 100%; white-space: normal; }
 
 /* Keadaan memuat (dipasang oleh berkah-admin.js saat submit) */
 .adm-btn.is-loading { color: transparent !important; pointer-events: none; }
@@ -776,6 +776,9 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-note--danger::before { background: var(--adm-danger); }
 .adm-note--ok::before { background: var(--adm-ok); }
 .adm-note__title { display: block; font-weight: 800; margin-bottom: 2px; }
+/* Baris penutup catatan: satu jalan keluar (mis. panduan) tanpa menambah
+   tombol baru di halaman yang sudah punya aksi utama. */
+.adm-note__foot { display: block; margin-top: 6px; font-size: var(--adm-fs-2xs); color: var(--adm-ink-2); }
 
 .adm-empty {
     display: grid; place-items: center; gap: 8px; text-align: center;

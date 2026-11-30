@@ -69,6 +69,11 @@
     ], fn (array $baris) => $baris['count'] > 0));
     $attentionTotal = array_sum(array_column($attention, 'count'));
 
+    /* Catatan penjelas hanya relevan bila baris pembatalan penjual ada. Dulu
+       kalimatnya selalu tampil — termasuk saat nol pembatalan — sehingga kartu
+       tugas ditutup keterangan tentang hal yang tidak ada di daftar. */
+    $adaBatalPenjual = collect($attention)->contains(fn (array $baris) => $baris['status'] === 'seller_cancelled');
+
     /* ── Angka turunan: dihitung dari data yang sudah dimuat pengendali ───────
        Tidak ada kueri tambahan. Semua agregat 30 hari diambil dari $arusBulanan
        yang juga dipakai grafik, jadi angkanya mustahil berbeda dengan batang. */
@@ -150,9 +155,12 @@
                 @include('layouts.component._icon', ['name' => 'receipt', 'size' => 16])
                 Buku kas
             </a>
+            {{-- Label tombol menyebut tindakan, bukan keadaan: "1 unit menunggu"
+                 membuat admin menebak apa yang terjadi setelah ditekan. Angkanya
+                 tetap ada supaya besarnya pekerjaan terbaca sekilas. --}}
             <a class="adm-btn adm-btn--primary" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}">
                 <span class="adm-dot" aria-hidden="true"></span>
-                {{ $rentalPending }} unit menunggu
+                {{ $rentalPending > 0 ? 'Tangani '.$rentalPending.' unit' : 'Cek antrean pesanan' }}
             </a>
         </div>
     </header>
@@ -315,13 +323,15 @@
                 </table>
             </details>
 
-            <p class="adm-help adm-flat">
-                Tujuh hari: masuk Rp {{ number_format((int) $arusMasukTujuhHari, 0, ',', '.') }} ·
-                keluar Rp {{ number_format((int) $arusKeluarTujuhHari, 0, ',', '.') }}
-                @if($hariTerbaik && $hariTerbaik['masuk'] > 0)
-                    · hari terbaik {{ $hariTerbaik['tanggal'] }} (Rp {{ number_format($hariTerbaik['masuk'], 0, ',', '.') }})
-                @endif
-            </p>
+            {{-- Satu kalimat, satu rentang. Dulu baris ini menyebut dua-duanya
+                 sekaligus: total tujuh hari (yang sudah terbaca di grafik dan
+                 di label aksesibilitasnya) lalu "hari terbaik" yang dihitung
+                 dari 30 hari — dua rentang berbeda dalam satu kalimat. --}}
+            @if($hariTerbaik && $hariTerbaik['masuk'] > 0)
+                <p class="adm-help adm-flat">
+                    Hari terbaik 30 hari: {{ $hariTerbaik['tanggal'] }} · Rp {{ number_format($hariTerbaik['masuk'], 0, ',', '.') }}
+                </p>
+            @endif
         </section>
 
         {{-- Antrean tugas menempel saat digulir: tugas berikutnya selalu terjangkau
@@ -335,7 +345,13 @@
             </div>
 
             @if($attention === [])
+                {{-- Keadaan "semua beres" tetap punya jalan keluar: kartu yang
+                     hanya berisi kalimat terima kasih membuat admin berhenti di
+                     situ, padahal ia mungkin ingin memeriksa pesanan lain. --}}
                 <p class="adm-help adm-flat">Tidak ada yang menunggu tindakan. Semua pesanan sudah ditangani.</p>
+                <p class="adm-mt-2">
+                    <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.orders') }}">Lihat semua pesanan</a>
+                </p>
             @else
                 <ol class="dash-queue">
                     @foreach($attention as $i => $tugas)
@@ -384,7 +400,9 @@
                 </div>
             @endif
 
-            <p class="adm-help adm-inline-note adm-inline-note--top">Pembatalan karena penjual mencakup seluruh riwayat, termasuk yang sudah ditindaklanjuti.</p>
+            @if($adaBatalPenjual)
+                <p class="adm-help adm-inline-note adm-inline-note--top">Pembatalan karena penjual mencakup seluruh riwayat, termasuk yang sudah ditindaklanjuti.</p>
+            @endif
         </section>
     </div>
 
@@ -519,9 +537,16 @@
                 </div>
             </section>
 
+            {{-- Penutup halaman. Dasbor adalah halaman terakhir yang dibaca
+                 admin sebelum menutup panel, jadi baris terakhirnya memberi dua
+                 hal: status sistem yang jujur dan satu jalan keluar bila ada
+                 yang belum jelas (panduan admin). --}}
             <div class="adm-note adm-note--warn adm-flat">
                 <span class="adm-note__title">Mode pengujian</span>
                 Sistem masih dalam pengujian dan belum untuk transaksi nyata. Ringkasan buku kas dapat mencakup data lama.
+                <span class="adm-note__foot">
+                    <a href="{{ route('admin.help') }}">Buka panduan admin</a> — langkah harian dan jawaban operasional.
+                </span>
             </div>
         </div>
     </div>

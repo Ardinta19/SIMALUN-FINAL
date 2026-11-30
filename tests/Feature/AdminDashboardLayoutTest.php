@@ -144,6 +144,42 @@ class AdminDashboardLayoutTest extends TestCase
         }
     }
 
+    public function test_detail_dasbor_terjaga_dari_regresi(): void
+    {
+        $dasbor = $this->dasbor();
+        $css = $this->cssDasbor();
+        $js = (string) File::get(public_path('js/adm-dashboard.js'));
+
+        // CTA menyebut tindakan, bukan sekadar keadaan.
+        $this->assertStringContainsString("'Tangani '.\$rentalPending.' unit'", $dasbor);
+        $this->assertStringContainsString("'Cek antrean pesanan'", $dasbor);
+
+        // Catatan pembatalan hanya dirender bila barisnya ada.
+        $this->assertStringContainsString('$adaBatalPenjual', $dasbor);
+        $this->assertMatchesRegularExpression('/@if\(\$adaBatalPenjual\).*?seller_cancelled|@if\(\$adaBatalPenjual\)/s', $dasbor);
+
+        // Kalimat penutup halaman memberi jalan keluar.
+        $this->assertStringContainsString('adm-note__foot', $dasbor);
+        $this->assertStringContainsString("route('admin.help')", $dasbor);
+
+        // Satu kalimat satu rentang: tidak ada lagi total tujuh hari yang
+        // berdampingan dengan "hari terbaik" 30 hari.
+        $this->assertStringNotContainsString('Tujuh hari: masuk', $dasbor);
+        $this->assertStringContainsString('Hari terbaik 30 hari', $dasbor);
+
+        // Grafik interaktif tetap punya nama untuk pembaca layar.
+        $this->assertStringContainsString('role="group"', $js);
+        $this->assertStringContainsString("'Grafik arus kas ' + rentang + ' hari, '", $js);
+
+        // Ponsel: pintasan dua kolom dan umpan balik tekan.
+        $this->assertStringContainsString('grid-template-columns: repeat(2, minmax(0, 1fr));', $css);
+        $this->assertStringContainsString('.dash-queue__link:active,', $css);
+        $this->assertStringContainsString('.dash-jump:active,', $css);
+
+        // Di tema gelap aurora diturunkan, bukan dibiarkan menyala.
+        $this->assertStringContainsString('html[data-theme="dark"] .dash-atmos__blob--1', $css);
+    }
+
     public function test_lapisan_hidup_memakai_scroll_driven_bawaan(): void
     {
         $css = $this->cssDasbor();
