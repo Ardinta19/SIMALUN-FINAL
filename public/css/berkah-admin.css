@@ -581,11 +581,39 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
    dikembalikan sebagai ButtonText supaya tanda “perhatikan ini” tidak hilang,
    dan chip aktif dibalik supaya pilihannya tetap terlihat. */
 @media (forced-colors: active) {
+    /* Peta token ke kata kunci sistem. Tanpa ini sebagian teks admin memakai
+       heksa yang dihapus peramban (mis. latar krem) sehingga tinta wine
+       tercetak di atas latar sistem yang bisa terang atau gelap. */
+    .adm-app {
+        --adm-ink: CanvasText;
+        --adm-ink-2: CanvasText;
+        --adm-ink-3: GrayText;
+        --adm-line: ButtonBorder;
+        --adm-line-strong: ButtonBorder;
+        --adm-wine: ButtonText;
+        --adm-wine-deep: ButtonText;
+        --adm-link: LinkText;
+        --adm-ok: CanvasText;
+        --adm-warn: CanvasText;
+        --adm-danger: CanvasText;
+        --adm-info: CanvasText;
+    }
+
     .adm-note::before,
     .adm-app .notice::before { background: ButtonText; }
     .adm-chip--link,
     .adm-chip { border-color: ButtonBorder; }
     .adm-chip--link.is-active { background: Highlight; border-color: Highlight; color: HighlightText; }
+
+    /* Tombol isi memakai gradien wine + teks putih. Di mode kontras paksa
+       gradien dihapus, jadi pasangan ButtonFace/ButtonText diambil langsung;
+       tombol bahaya dibedakan lewat garis 2 px, bukan warna saja. */
+    .adm-app :is(.adm-btn, .btn) {
+        background: ButtonFace;
+        color: ButtonText;
+        border-color: ButtonText;
+    }
+    .adm-app :is(.adm-btn--danger, .btn.danger) { border-width: 2px; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1873,9 +1901,17 @@ html[data-theme="dark"] .adm-app {
     gap: 2px;
 }
 
+/* Satu baris utuh: angka, kalimat, lalu (opsional) catatan tenggat. Tanpa
+   pembungkus ini teks inline menjadi dua item grid — "1" di baris pertama. */
+.adm-attention__line { display: block; }
+
 .adm-attention__text small {
-    color: var(--adm-ink-3);
+    /* Batas konfirmasi adalah fakta paling menentukan di kartu ini, bukan
+       petunjuk tambahan — jadi --adm-ink-2 (8,4:1 di kartu gelap), bukan
+       --adm-ink-3 yang paling samar. */
+    color: var(--adm-ink-2);
     font-size: var(--adm-fs-xs, .8125rem);
+    font-weight: 600;
     line-height: 1.35;
 }
 

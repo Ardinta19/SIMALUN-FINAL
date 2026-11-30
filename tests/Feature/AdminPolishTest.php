@@ -240,4 +240,26 @@ class AdminPolishTest extends TestCase
         // Pengguna yang meminta gerak dikurangi tidak digeser-geser.
         $this->assertStringContainsString('if (!reduced) {', $js);
     }
+
+    public function test_dasbor_tidak_menampilkan_angka_yang_menggantung(): void
+    {
+        $dasbor = (string) File::get(resource_path('views/roles/admin/dashboard.blade.php'));
+        $css = preg_replace('/\s+/', ' ', preg_replace('!/\*.*?\*/!s', '', $this->css()));
+
+        // `display: grid` pada .adm-attention__text memecah teks inline jadi dua
+        // baris: angka "1" sendirian di atas, kalimatnya di bawah.
+        $this->assertStringContainsString('<span class="adm-attention__line">', $dasbor);
+        $this->assertStringContainsString('.adm-attention__line { display: block; }', $css);
+    }
+
+    public function test_dasbor_tidak_menampilkan_baris_berangka_nol(): void
+    {
+        $dasbor = (string) File::get(resource_path('views/roles/admin/dashboard.blade.php'));
+
+        // Tiga baris "0 unit" dulu selalu tampil; sekarang disaring dan diganti
+        // satu kalimat tenang.
+        $this->assertStringContainsString("fn (array \$baris) => \$baris['count'] > 0", $dasbor);
+        $this->assertStringContainsString('Tidak ada unit yang menunggu persetujuan pelanggan saat ini.', $dasbor);
+        $this->assertStringContainsString('@forelse($menungguPelanggan as $baris)', $dasbor);
+    }
 }

@@ -381,7 +381,11 @@ html:not(.bk-enhanced) .bk-header-space{height:auto!important;min-height:0;paddi
 .bk-addon__price {
     font-size: var(--bk-fs-sm);
     font-weight: 800;
-    color: var(--theme-brand-strong, #85092d);
+    /* --bk-wine, bukan --theme-brand-strong: token brand-strong adalah warna
+       isi tombol (wine pekat). Sebagai tinta di atas kartu gelap ia hanya
+       3,5:1, sedangkan --bk-wine berubah menjadi rose terang di tema gelap
+       (8,5:1) dan tetap wine pekat di tema terang. */
+    color: var(--bk-wine, #85092d);
 }
 
 .bk-addon__text small {

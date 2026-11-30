@@ -215,7 +215,13 @@
             @foreach($attention as $item)
                 <a class="adm-listlink" href="{{ route($item['route'], ['status' => $item['status']]) }}">
                     <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => $item['icon'], 'size' => 18])</span>
-                    <span class="adm-attention__text"><strong>{{ $item['count'] }}</strong> {{ $item['text'] }}
+                    {{-- Angka dan kalimat dibungkus satu baris. Tanpa pembungkus,
+                         `display: grid` pada .adm-attention__text memecah teks
+                         inline menjadi dua baris: "1" sendirian di atas, lalu
+                         "unit menunggu konfirmasi" — angka tampak seperti label
+                         yang menggantung. --}}
+                    <span class="adm-attention__text">
+                        <span class="adm-attention__line"><strong>{{ $item['count'] }}</strong> {{ $item['text'] }}</span>
                         @if($item['note'])<small>{{ $item['note'] }}</small>@endif
                     </span>
                     <span class="adm-push-icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'next', 'size' => 16])</span>
@@ -259,25 +265,40 @@
             <h2 id="adm-waiting-title">Menunggu pelanggan</h2>
             <span class="adm-chip">Bukan tugas admin</span>
         </div>
+        @php
+            /* Baris berangka nol tidak ditampilkan. Dulu tiga baris "0 unit"
+               tampil setiap kali tidak ada yang menunggu pelanggan: kartu
+               penuh angka nol membuat mata memindai tiga baris untuk
+               menyimpulkan "tidak ada apa-apa". */
+            $menungguPelanggan = array_values(array_filter([
+                [
+                    'status' => 'design_pending', 'icon' => 'package', 'count' => $rentalWaitingDesign,
+                    'text' => 'unit menunggu persetujuan desain',
+                    'note' => $rentalWaitingDesignSince ? '· menunggu sejak '.$rentalWaitingDesignSince->format('d/m H:i').' WIB' : '',
+                ],
+                [
+                    'status' => 'transport_approval', 'icon' => 'location', 'count' => $rentalWaitingTransport,
+                    'text' => 'unit menunggu persetujuan ongkos',
+                    'note' => $rentalWaitingTransportSince ? '· penawaran tertua '.$rentalWaitingTransportSince->format('d/m H:i').' WIB' : '',
+                ],
+                [
+                    'status' => 'grace', 'icon' => 'clock', 'count' => $rentalWaitingGrace,
+                    'text' => 'unit dalam toleransi pembayaran',
+                    'note' => $rentalWaitingGraceNearest
+                        ? '· batas terdekat '.$rentalWaitingGraceNearest->copy()->timezone('Asia/Jakarta')->format('d/m H:i').' WIB'
+                        : '· sampai H+1 pukul 12.00 WIB',
+                ],
+            ], fn (array $baris) => $baris['count'] > 0));
+        @endphp
         <div class="adm-stack adm-stack--tight">
-            <a class="adm-listlink" href="{{ route('admin.rental.orders', ['status' => 'design_pending']) }}">
-                <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'package', 'size' => 18])</span>
-                <span class="adm-min0"><strong>{{ $rentalWaitingDesign }}</strong> unit menunggu persetujuan desain
-                    @if($rentalWaitingDesignSince)· menunggu sejak {{ $rentalWaitingDesignSince->format('d/m H:i') }} WIB @endif
-                </span>
-            </a>
-            <a class="adm-listlink" href="{{ route('admin.rental.orders', ['status' => 'transport_approval']) }}">
-                <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'location', 'size' => 18])</span>
-                <span class="adm-min0"><strong>{{ $rentalWaitingTransport }}</strong> unit menunggu persetujuan ongkos
-                    @if($rentalWaitingTransportSince)· penawaran tertua {{ $rentalWaitingTransportSince->format('d/m H:i') }} WIB @endif
-                </span>
-            </a>
-            <a class="adm-listlink" href="{{ route('admin.rental.orders', ['status' => 'grace']) }}">
-                <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'clock', 'size' => 18])</span>
-                <span class="adm-min0"><strong>{{ $rentalWaitingGrace }}</strong> unit dalam toleransi pembayaran
-                    @if($rentalWaitingGraceNearest)· batas terdekat {{ $rentalWaitingGraceNearest->copy()->timezone('Asia/Jakarta')->format('d/m H:i') }} WIB @else· sampai H+1 pukul 12.00 WIB @endif
-                </span>
-            </a>
+            @forelse($menungguPelanggan as $baris)
+                <a class="adm-listlink" href="{{ route('admin.rental.orders', ['status' => $baris['status']]) }}">
+                    <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => $baris['icon'], 'size' => 18])</span>
+                    <span class="adm-min0"><strong>{{ $baris['count'] }}</strong> {{ $baris['text'] }}{{ $baris['note'] ? ' '.$baris['note'] : '' }}</span>
+                </a>
+            @empty
+                <p class="adm-meta adm-flat">Tidak ada unit yang menunggu persetujuan pelanggan saat ini.</p>
+            @endforelse
         </div>
     </section>
 
@@ -292,7 +313,13 @@
                     <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'package', 'size' => 18])</span>
                     <span class="adm-min0">
                         <strong>{{ $order->customer?->name ?? 'Pelanggan tidak tersedia' }}</strong> · {{ $order->units_count }} unit
-                        <span class="adm-help adm-block">{{ $order->reference }}</span>
+                        {{-- Nomor pesanan adalah penanda, bukan petunjuk: warnanya
+                             --adm-ink-2 (bukan --adm-ink-3 yang lebih samar), dan
+                             nomor sepanjang UUID dipotong — 36 karakter tak
+                             terbaca sekilas dan mendorong kartu jadi tiga baris.
+                             Nomor penuh tetap ada di atribut title. --}}
+                        @php $refPenuh = (string) $order->reference; @endphp
+                        <span class="adm-ref adm-block" title="{{ $refPenuh }}">{{ \Illuminate\Support\Str::limit($refPenuh, 16, '…') }}</span>
                     </span>
                 </a>
             @empty

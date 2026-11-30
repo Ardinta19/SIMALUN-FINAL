@@ -897,7 +897,12 @@ html[data-theme="dark"] :is(.rating-existing__star) {
 }
 
 html[data-theme="dark"] :is(.rating-existing__star--off) {
-    color: var(--theme-line);
+    /* Bintang kosong tetap harus bisa dihitung matanya. --theme-line hanya
+       2,0:1 di permukaan gelap (garis batas memang boleh samar, teks tidak),
+       jadi dipakai --theme-ink-lt dengan opasitas: masih jelas lebih redup
+       daripada bintang terisi yang kuning, tetapi lolos 3:1 sebagai grafik. */
+    color: var(--theme-ink-lt);
+    opacity: .55;
 }
 
 html[data-theme="dark"] :is(.queue-link, .rating-error) {
