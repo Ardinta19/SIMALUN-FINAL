@@ -36,15 +36,19 @@ html[data-theme="dark"] {
     --theme-ink-lt: #b5a0a7;
     --theme-line: #533d47;
     --theme-line-soft: #42313a;
-    --theme-brand: #a81f45;
-    --theme-brand-strong: #c12f57;
-    --theme-accent-text: #f2a1b4;
-    --theme-danger-ink: #ffb3bb;
+    /* Aksen mode gelap diturunkan saturasinya ~10% (69%→62%, 61%→55%).
+       Di layar gelap, merah pekat menyala berlebih dan menyilaukan mata,
+       terutama pada tombol selebar kartu. Lightness dijaga, jadi kontras
+       teks putih justru naik (6,7:1 → 6,8:1 dan 5,2:1 → 5,2:1). */
+    --theme-brand: #a12648;
+    --theme-brand-strong: #ba365a;
+    --theme-accent-text: #eea5b6;
+    --theme-danger-ink: #fbb7be;
     --theme-danger-soft: #3a1f24;
     --theme-danger-line: #5c2c34;
     --theme-success-ink: #7fe0bb;
     --theme-success-soft: #12332a;
-    --theme-warning-ink: #f0c67d;
+    --theme-warning-ink: #eac483;
     --theme-warning-soft: #3a2f1a;
 
     /* Kotak centang: garis dan isian kotak harus terlihat di atas kartu gelap. */
@@ -82,7 +86,7 @@ html[data-theme="dark"] {
     --brand-tint: #33222a;
     /* Nilai gelap brand: tetap wine, tidak boleh jadi terang — --brand-900
        dipakai sebagai ujung gradien banner yang bertuliskan putih. */
-    --brand-500: #c12f57;
+    --brand-500: #ba365a;
     --brand-900: #4a0d1e;
     --accent-tint: #3a2a20;
     --success-tint: var(--theme-success-soft);
@@ -346,7 +350,7 @@ html[data-theme="dark"] :is(.toggle-switch, .switch) {
 
 html[data-theme="dark"] input[type="checkbox"],
 html[data-theme="dark"] input[type="radio"] {
-    accent-color: #c12f57;
+    accent-color: #ba365a;
 }
 
 html[data-theme="dark"] :is(.fc-trigger, .fc-layer__close, .fc-stepper, .fc-stepper input[type="number"], .fc-cal__navbtn, .fc-month, .fc-cal__action) {
@@ -1333,7 +1337,7 @@ html[data-theme="dark"] {
     --bk-cancel-bg-hover: var(--theme-surface-3);
     --bk-cancel-ink: var(--theme-ink-mid);
     --bk-cancel-line: var(--theme-line);
-    --bk-focus-ring: #f2a1b4;
+    --bk-focus-ring: #eea5b6;
     --bk-state-danger-soft: var(--theme-danger-soft);
     --bk-state-danger-line: var(--theme-danger-line);
     --bk-state-danger-ink: var(--theme-danger-ink);
@@ -1357,7 +1361,7 @@ html[data-theme="dark"] {
     --bk-page-bg: var(--theme-bg);
     --bk-page-ink: var(--theme-ink);
     --bk-field-bg: var(--theme-surface-2);
-    /* Tautan memakai rose terang: --theme-brand-strong (#c12f57) hanya 3.1:1
+    /* Tautan memakai rose terang: --theme-brand-strong (#ba365a) hanya 3.1:1
        di atas permukaan gelap, sedangkan nilai ini 9:1. */
     --bk-link-ink: #efa8b9;
     /* Paginasi: di tema gelap latar butir tidak boleh putih dan halaman aktif

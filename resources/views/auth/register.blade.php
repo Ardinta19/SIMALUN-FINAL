@@ -110,6 +110,13 @@ html, body {
 
 /* ── FORM ── */
 .form-step { display:block; }
+/* Judul tiap langkah: titik 1-2-3 saja tidak memberi tahu apa yang diminta.
+   Judul ini juga yang dibaca pembaca layar saat berpindah langkah. */
+.step-title {
+  font-size:var(--bk-fs-sm); font-weight:800; color:#fff;
+  letter-spacing:.2px; line-height:1.35; margin:0 0 .9rem;
+  text-wrap:balance;
+}
 .step-indicator, .btn-next-step, .btn-back-step, .pw-toggle { display:none; }
 .register-enhanced .form-step { display:none; }
 .register-enhanced .form-step.active { display:block; }
@@ -398,6 +405,7 @@ $oldText = function (string $key, $fallback = '') {
 
       <!-- ══ STEP 1: Data Diri ══ -->
       <div class="form-step active" id="step-1">
+        <h2 class="step-title">Data diri</h2>
         <div class="form-group">
           <label class="form-label" for="name">Nama lengkap</label>
           <div class="input-wrap">
@@ -453,6 +461,7 @@ $oldText = function (string $key, $fallback = '') {
 
       <!-- ══ STEP 2: Akun & Kata sandi ══ -->
       <div class="form-step" id="step-2">
+        <h2 class="step-title">Akun dan kata sandi</h2>
         <div class="form-group">
           <label class="form-label" for="email">
             Email <span style="font-weight:700;color:rgba(255,255,255,.72);text-transform:none;letter-spacing:0;">(opsional)</span>
@@ -518,6 +527,7 @@ $oldText = function (string $key, $fallback = '') {
 
       <!-- ══ STEP 3: Alamat & Konfirmasi ══ -->
       <div class="form-step" id="step-3">
+        <h2 class="step-title">Alamat dan persetujuan</h2>
         <div class="form-group">
           <label class="form-label" for="address">Alamat lengkap</label>
           <div class="input-wrap">

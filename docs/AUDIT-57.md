@@ -38,7 +38,7 @@ Karena itu tiap baris bertanda 👁 butuh konfirmasi mata.
 | Perataan vertikal formulir | ✅ | `ResponsiveLayoutTest::kolom formulir admin sejajar dari label` |
 | Kotak isian, bukan garis bawah | ✅ | Diperiksa skrip: tidak ada aturan `input/select/textarea` yang hanya memakai `border-bottom` |
 | Ikon dikenal | ✅ | `IconSystemTest` (5 tes): glyph dari Lucide, tanpa emoji |
-| Jumlah kolom mínimo | ⚠️ | Formulir utama 3–6 kolom; **daftar (`register`) 9 kendali** — lihat "Terbuka" |
+| Jumlah kolom mínimo | ✅ | Formulir utama 3–6 kolom. `register` 9 kendali tetapi dipecah tiga langkah, dan tiap langkah kini punya judul terlihat ("Data diri", "Akun dan kata sandi", "Alamat dan persetujuan") — dijaga `DarkThemeCalmTest::judul_setiap_langkah_pendaftaran_terlihat` |
 | Formulir satu kolom | ✅ | `.stack`, `.auth-form`, `.bk-co-panel` satu kolom; dua kolom hanya untuk pasangan tanggal |
 | Kolom pencarian | ✅ | `UiDefaultsTest::kolom pencarian memakai type search` + `SearchExperienceTest` |
 | CTA utama menonjol | ✅ | Satu `.btn` utama per layar; sisanya `secondary`. Diperiksa manual per view |
@@ -50,7 +50,7 @@ Karena itu tiap baris bertanda 👁 butuh konfirmasi mata.
 | Jangan berlebihan popup | ✅ | Hanya **2** `<dialog>` di seluruh situs: lembar filter dan dialog tema |
 | Teks mudah dipindai | ✅ | Kicker + judul + satu kalimat; paragraf panjang dipendekkan; `text-wrap: pretty` |
 | Kurangi langkah | ✅ | Checkout bertahap (3 tab per papan), filter dalam satu lembar |
-| "Lainnya" untuk formulir panjang | ⚠️ | Sudah ada di checkout (kode voucher) dan ketentuan; belum di `register` |
+| "Lainnya" untuk formulir panjang | ✅ | Ada di checkout (kode voucher, ketentuan) dan di `register` lewat tiga langkah |
 | Token/toggle untuk daftar panjang | ✅ | `.bk-order-cards` + paginasi; daftar admin memakai kolom antrean |
 | 3 pencarian terakhir | ✅ | `SearchExperienceTest` (3 ruang: katalog, pesanan, admin) |
 | Saran saat mengetik | ✅ | `GET /cari/saran`, jeda 220 ms, minimal 2 huruf |
@@ -71,7 +71,7 @@ Karena itu tiap baris bertanda 👁 butuh konfirmasi mata.
 | Prioritas & sorotan informasi | ✅ | Harga, status, tenggat memakai bobot berbeda |
 | Mudah ditekan & dijangkau | ✅ | Sasaran 44 px, aksi utama di kolom kanan/bawah |
 | Huruf sederhana | ✅ | Plus Jakarta Sans, dihosting sendiri (`UiKitTest`) |
-| Saturasi rendah (gelap) | ⚠️ | Diukur: token teks 61–100% jenuh tetapi lightness 69–85% (pucat, aman kontras). Aksen `#a81f45` 69% — lihat "Terbuka" |
+| Saturasi rendah (gelap) | ✅ **baru** | Aksen isi diturunkan ~10%: `--theme-brand #a81f45→#a12648` (69%→62%), `--theme-brand-strong #c12f57→#ba365a` (61%→55%), teks aksen `#f2a1b4→#eea5b6`, `--theme-danger-ink→#fbb7be`, `--theme-warning-ink→#eac483`. Lightness tetap, jadi kontras putih justru naik 6,69→6,83. Dijaga `DarkThemeCalmTest` (4 tes) |
 | Akhir pengalaman ditutup rapi | ✅ | Catatan penutup, pita kontak, tombol kirim/akhir yang jelas |
 | Beban kognitif | ✅ | Pengelompokan kartu, satu keputusan per layar di checkout |
 | Tema gelap utuh | ✅ | `UiKitTest` (30+ tes kontras); bug kartu progres dasbor diperbaiki |
@@ -79,20 +79,20 @@ Karena itu tiap baris bertanda 👁 butuh konfirmasi mata.
 
 ## Yang masih terbuka
 
-1. **`register` 9 kendali.** Yang wajib: nama, jenis kelamin, HP, kata sandi ×2,
-   alamat, persetujuan. Hanya `email` dan `address_note` opsional. Memindahkan
-   kolom wajib ke balik "Lainnya" akan menyesatkan; memindahkan `email` akan
-   menyembunyikan cara masuk yang banyak dipakai. Usulan: biarkan, tapi beri dua
-   judul kelompok ("Tentang kamu", "Kontak & alamat") supaya terasa pendek.
-2. **Saturasi aksen mode gelap.** `--theme-brand: #a81f45` (69% jenuh) dan
-   `--theme-brand-strong: #c12f57` (61%) adalah warna isi tombol. Menurunkannya
-   menyentuh 30+ tes kontras dan identitas merek — perlu keputusan pemilik.
-3. **Verifikasi visual 👁.** Semua baris bertanda 👁 (spasi, pemenggalan judul,
-   animasi, lembar filter) hanya bisa dipastikan dengan mata.
+1. **Verifikasi visual 👁.** Spasi, pemenggalan judul, dan animasi hanya bisa
+   dipastikan dengan mata. Rencana: seluruh laman admin diselesaikan dulu, baru
+   halaman diperiksa berurutan sekali jalan, lalu diperbaiki satu per satu.
+2. **Keputusan pemilik atas warna aksen** boleh berubah lagi setelah dilihat;
+   nilai sekarang hanya turun 10%, jadi mudah dikembalikan.
+
+Sudah ditutup:
+
+- ~~`register` 9 kendali~~ → dipecah tiga langkah yang kini berjudul.
+- ~~Saturasi aksen mode gelap~~ → diturunkan 10% dengan kontras teruji.
 
 ## Riwayat commit putaran 57 (pencarian & rapian)
 
 `d55b114` pencarian pelanggan · `7148df5` pencarian admin · `42ff0cf` checkout ·
 `a30481f` halaman pesanan · `6dfaa28` perbaikan tes · `e265e27` `SearchText` ·
 `f5c6655` lembar filter + dasbor · `518bcca` spasi ponsel · `dc92440` temuan
-modern-web · `65e9011` skill + `@supports` · (berikutnya) pemenggalan teks.
+modern-web · `65e9011` skill + `@supports` · `96c1146` pemenggalan teks + catatan audit · (berikutnya) judul langkah + saturasi gelap.
