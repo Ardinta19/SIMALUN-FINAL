@@ -65,4 +65,81 @@ class SitemapTest extends TestCase
             ->assertDontSee(route('catalog.show', $nonaktif), false)
             ->assertDontSee('/admin', false);
     }
+
+    private function papan(string $nama, bool $aktif = true, bool $kategoriAktif = true): RentalProduct
+    {
+        $kategori = RentalCategory::firstOrCreate(
+            ['name' => $kategoriAktif ? 'Ucapan' : 'Arsip'],
+            ['is_active' => $kategoriAktif]
+        );
+
+        return RentalProduct::create([
+            'rental_category_id' => $kategori->id,
+            'name' => $nama,
+            'base_price' => 350000,
+            'price_unit' => 'event',
+            'stock' => 2,
+            'is_active' => $aktif,
+        ]);
+    }
+
+    /** Bentuk XML harus sah dan tidak membawa kolom yang diabaikan Google. */
+    public function test_peta_situs_xml_sah_dan_ramping(): void
+    {
+        $papan = $this->papan('Papan Ucapan Baru');
+
+        $isi = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertNotFalse(simplexml_load_string($isi), 'XML tidak terbaca.');
+        $this->assertStringContainsString('xmlns="'.\App\Support\SitemapAudit::NAMESPACE.'"', $isi);
+        $this->assertStringContainsString('<loc>'.route('catalog.show', $papan).'</loc>', $isi);
+
+        // `changefreq`/`priority` diabaikan mesin pencari sejak 2022; menyimpannya
+        // hanya menambah dua kolom yang bisa memicu keluhan validator.
+        $this->assertStringNotContainsString('<changefreq>', $isi);
+        $this->assertStringNotContainsString('<priority>', $isi);
+
+        preg_match_all('#<lastmod>(.*?)</lastmod>#', $isi, $cocok);
+        $this->assertNotEmpty($cocok[1]);
+        foreach ($cocok[1] as $nilai) {
+            $this->assertMatchesRegularExpression(
+                '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/',
+                $nilai,
+                'lastmod bukan ISO 8601: '.$nilai
+            );
+        }
+    }
+
+    /** Papan di kategori nonaktif tidak boleh ditawarkan ke perayap. */
+    public function test_papan_di_kategori_nonaktif_tidak_terdaftar(): void
+    {
+        $papan = $this->papan('Papan Kategori Arsip', true, false);
+
+        $this->get('/sitemap.xml')->assertDontSee(route('catalog.show', $papan), false);
+    }
+
+    /** Perayap yang sudah punya salinan cukup dibalas 304 tanpa isi. */
+    public function test_perayap_dengan_salinan_lama_dibalas_304(): void
+    {
+        $this->papan('Papan Ucapan');
+
+        $pertama = $this->get('/sitemap.xml')->assertOk();
+        $etag = (string) $pertama->headers->get('ETag');
+
+        $this->assertNotSame('', $etag, 'ETag wajib ada supaya crawler bisa memakai If-None-Match.');
+
+        $kedua = $this->get('/sitemap.xml', ['If-None-Match' => $etag]);
+        $kedua->assertStatus(304);
+        $this->assertSame('', (string) $kedua->getContent());
+    }
+
+    /** Cache pendek: papan yang dinonaktifkan tidak boleh bertahan sejam. */
+    public function test_cache_peta_situs_pendek(): void
+    {
+        $cache = (string) $this->get('/sitemap.xml')->headers->get('Cache-Control');
+
+        $this->assertStringContainsString('max-age=300', $cache);
+        $this->assertStringContainsString('public', $cache);
+    }
 }
+

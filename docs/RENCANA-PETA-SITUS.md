@@ -1,6 +1,8 @@
 # Rencana perbaikan peta situs (`/sitemap.xml`)
 
-Ditulis 2026-11-22 · branch `arena/abd2ecb2-simalun-final` · status: **rencana, belum dieksekusi**
+Ditulis 2026-11-22 · branch `arena/abd2ecb2-simalun-final`
+
+Status: **L2, L3, L4, dan L6 sudah dieksekusi** (lihat §9.163). Yang belum: L1 (butuh tiga baris error dari pemilik) dan L5 (robots.txt dinamis).
 
 ---
 

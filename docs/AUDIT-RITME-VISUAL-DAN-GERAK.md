@@ -4134,6 +4134,11 @@ kategori aktif), jadi papan yang disembunyikan admin tidak ikut terdaftar.
 `Cache-Control: public, max-age=3600` agar perayap tidak membebani server,
 dan halaman pesanan/akun/admin sengaja tidak didaftarkan.
 
+> **Direvisi di §9.163.** `max-age` 3600 ternyata terlalu panjang dan
+> `changefreq`/`priority` hanya menambah kebisingan; keduanya sudah dihapus dan
+> cache dipendekkan menjadi 300 detik dengan `ETag`. Riwayatnya dibiarkan di
+> sini supaya alasan perubahannya terbaca.
+
 Tampilannya di `resources/views/catalog/sitemap.blade.php`. Deklarasi XML
 ditulis lewat `{!! '<?xml … ?>' !!}`, bukan tag mentah: PHP memperlakukan
 `<?xml` sebagai tag pendek sehingga berkas gagal dirender bila ditulis apa
@@ -6786,3 +6791,80 @@ dirender server.
 **Dikunci oleh tes** (`tests/Feature/AdminDashboardFinanceTest.php`): keberadaan
 dan ukuran setiap aset, urutan pemuatan, tidak adanya CDN, penjaga "pustaka
 tidak lengkap", serta `prefers-reduced-motion` di skrip.
+
+## 9.163 Peta situs: periksa sendiri sebelum menyalahkan Google (putaran 53)
+
+**Masalahnya.** Pemilik melaporkan "3 error" pada `/sitemap.xml` tanpa bisa
+menyebut URL mana, dan alat pemeriksa luar tidak bisa menjangkau situs lokal.
+Setelah berkasnya dibaca baris per baris, ternyata **bentuk XML-nya sah**:
+deklarasi `<?xml` di byte 0, namespace 0.9, urutan `loc → lastmod` sesuai skema,
+`&` pada URL sudah di-escape, dan `lastmod` memakai ISO 8601. Jadi yang salah
+bukan berkasnya, melainkan **tiga URL di dalamnya** — dan itu hanya bisa
+diketahui dengan membuka URL-nya satu per satu. Maka yang dibangun lebih dulu
+adalah alat untuk menemukannya.
+
+### 1. `php artisan sitemap:check`
+
+```
+$ php artisan sitemap:check
+Peta situs : http://localhost/sitemap.xml
+Respons    : HTTP 200 · 1.204 bita
+
+Isi        : 4 URL
+
++-----------------+------+---------+
+| Jalur           | HTTP | Catatan |
++-----------------+------+---------+
+| /               | 200  | ok      |
+| /katalog/7      | 200  | ok      |
+...
+Ringkasan : 0 galat, 0 peringatan.
+```
+
+Yang diperiksa: `Content-Type` XML, bentuk dokumen, `<loc>` absolut dan satu
+host, skema HTTPS bila `APP_URL` HTTPS, `<loc>` ganda, format `<lastmod>`,
+status setiap URL (404/500 = galat, 301/302 = peringatan), dan apakah URL itu
+justru dilarang `robots.txt`. Ada `--no-fetch` untuk memeriksa bentuk saja,
+`--basis=` untuk membandingkan dengan domain lain, dan `--strict` bila
+peringatan harus menggagalkan CI.
+
+Logikanya dipisah ke `App\Support\SitemapAudit` (murni atas teks XML, tanpa
+basis data dan tanpa jaringan) supaya bisa diuji dengan string — sembilan tes di
+`tests/Feature/SitemapAuditTest.php`. Perintahnya sendiri diuji di
+`tests/Feature/CheckSitemapCommandTest.php`.
+
+### 2. Cache: berhenti menawarkan URL yang sudah mati
+
+`max-age=3600` berarti papan yang baru dinonaktifkan masih ditawarkan perayap
+hingga satu jam, lalu dibalas 404 — persis keluhan "URL tidak dapat dirayapi".
+Sekarang:
+
+- `Cache-Control: public, max-age=300, stale-while-revalidate=3600`;
+- `ETag` dari `sha1(id papan + waktu ubah terbaru)` dan `Last-Modified` dari
+  `updated_at` terbaru;
+- `If-None-Match` yang cocok dibalas **304 tanpa isi** (diuji).
+
+### 3. Skema HTTPS saat produksi
+
+`route()` mengikuti skema permintaan. Di belakang proxy TLS yang tidak
+meneruskan `X-Forwarded-Proto`, `<loc>` bisa lahir sebagai `http://…` dan
+ditolak perayap. `AppServiceProvider` kini memanggil `URL::forceScheme('https')`
+**hanya** saat `app()->isProduction()` dan `APP_URL` memang berawalan `https://`,
+jadi pengembangan lokal tidak berubah.
+
+### 4. Berkas peta situs dirampingkan
+
+`<changefreq>` dan `<priority>` dihapus dari `catalog/sitemap.blade.php`:
+Google menyatakan keduanya diabaikan, dan menyimpannya hanya menambah dua kolom
+yang membingungkan saat berkas diperiksa alat lain. `lastmod` dipertahankan
+karena itulah satu-satunya petunjuk yang benar-benar dipakai. Papan dengan
+`updated_at` kosong (data impor) juga tidak lagi didaftarkan.
+
+### Yang belum dikerjakan
+
+Baris `Sitemap:` di `robots.txt` tetap **tidak** ditambahkan: berkas itu statis
+dan tidak tahu domain pemasangan, sementara direktif itu menuntut alamat
+absolut. Pilihannya ada dua — didaftarkan manual di Search Console (kondisi
+sekarang) atau memindahkan `robots.txt` ke rute dinamis; yang kedua belum
+diambil karena `public/robots.txt` masih dipakai `UiDefaultsTest` dan beberapa
+server produksi melayani berkas statis lebih dulu.

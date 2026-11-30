@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Support\TrustedProxies;
 use Illuminate\Http\Middleware\TrustProxies as TrustProxiesMiddleware;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,5 +30,15 @@ class AppServiceProvider extends ServiceProvider
         // `config()` belum bisa dipanggil di sana. `TrustProxies::at()` adalah
         // pemanggilan yang sama yang dilakukan `$middleware->trustProxies()`.
         TrustProxiesMiddleware::at(config('app.trusted_proxies', TrustedProxies::DEFAULT));
+
+        // Pemasangan di produksi hampir selalu di belakang proxy HTTPS. Kalau
+        // proxy tidak meneruskan skema asli, `route()` menghasilkan alamat
+        // `http://…` — termasuk di `<loc>` peta situs — dan perayap menolaknya
+        // sebagai "URL tidak dapat dirayapi". Dipaksa hanya saat produksi dan
+        // hanya bila APP_URL memang sudah https, jadi pengembangan lokal tidak
+        // berubah.
+        if ($this->app->isProduction() && str_starts_with(strtolower((string) config('app.url')), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }

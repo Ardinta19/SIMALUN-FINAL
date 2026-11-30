@@ -66,18 +66,38 @@ class RentalCatalogController extends Controller
      * yang aktif di kategori aktif. Halaman pesanan, akun, dan panel admin
      * memang tertutup di robots.txt, jadi tidak didaftarkan di sini.
      */
-    public function sitemap()
+    public function sitemap(Request $request)
     {
         $products = RentalProduct::query()
             ->where('is_active', true)
             ->whereHas('category', fn ($q) => $q->where('is_active', true))
+            ->whereNotNull('updated_at')
             ->orderByDesc('updated_at')
             ->get(['id', 'updated_at']);
 
-        return response()
+        $terakhir = $products->max('updated_at');
+
+        /*
+         * Cache pendek + ETag: papan yang baru dinonaktifkan tidak boleh masih
+         * ditawarkan perayap selama satu jam penuh (itu sumber error "404"
+         * yang paling sering terlewat). Perayap yang datang lagi cukup membawa
+         * `If-None-Match` dan dibalas 304 tanpa isi.
+         */
+        $respons = response()
             ->view('catalog.sitemap', compact('products'))
             ->header('Content-Type', 'application/xml; charset=UTF-8')
-            ->header('Cache-Control', 'public, max-age=3600');
+            ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+
+        $respons->setEtag(sha1($products->pluck('id')->implode(',').'|'.($terakhir?->getTimestamp() ?? 0)));
+        if ($terakhir !== null) {
+            $respons->setLastModified($terakhir->toDateTime());
+        }
+
+        if ($respons->isNotModified($request)) {
+            return $respons;
+        }
+
+        return $respons;
     }
 
     private function validateRentalPeriod(array $data): void
