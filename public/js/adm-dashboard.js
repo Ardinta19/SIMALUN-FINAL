@@ -15,7 +15,13 @@
       literal menjadi pemanggilan `React.createElement`. Tidak ada CDN, tidak
       ada `unsafe-eval`.
 
-   2. KOREOGRAFI GSAP — busur jam, batang, dan angka berjalan.
+   2. ANTREAN TUGAS — saring dan sorot.
+      Daftar "Perlu tindakanmu" bisa disaring dari bilah komposisi di bawahnya:
+      menyorot segmen menandai barisnya, menekan segmen menyembunyikan baris
+      lain, menekan sekali lagi (atau Escape) mengembalikan semuanya. Semua
+      tombol asli, jadi pengguna papan ketik mendapat perilaku yang sama.
+
+   3. KOREOGRAFI GSAP — busur jam, batang, dan angka berjalan.
       Memakai GSAP + ScrollTrigger + SplitText yang sudah ada di
       `public/vendor/gsap` dan dimuat global lewat partial `_form_controls`.
       Begitu GSAP tersedia, `body.adm-gsap` menyala dan keyframe CSS untuk
@@ -191,7 +197,77 @@
         ReactDOM.createRoot(host).render(html`<${Grafik} />`);
     }
 
-    /* ── 2. Koreografi GSAP ──────────────────────────────────────────────── */
+    /* ── 2. Antrean tugas: saring + sorot ────────────────────────────────── */
+
+    function pasangAntrean() {
+        var wadah = document.querySelector('[data-dash-queue]');
+        if (!wadah) return;
+
+        var baris = Array.prototype.slice.call(wadah.querySelectorAll('[data-dash-row]'));
+        var chip = Array.prototype.slice.call(wadah.querySelectorAll('[data-dash-chip]'));
+        var bagian = Array.prototype.slice.call(wadah.querySelectorAll('[data-dash-part]'));
+        var status = wadah.querySelector('[data-dash-status]');
+        if (!baris.length || !chip.length) return;
+
+        var aktif = -1;
+
+        function sorot(mana) {
+            baris.forEach(function (li, i) {
+                li.classList.toggle('is-sorot', mana >= 0 && i === mana);
+            });
+            bagian.forEach(function (seg, i) {
+                seg.classList.toggle('is-sorot', mana >= 0 && i === mana);
+            });
+            chip.forEach(function (tombol, i) {
+                tombol.classList.toggle('is-sorot', mana >= 0 && i === mana);
+            });
+        }
+
+        function label(nomor) {
+            var tombol = chip[nomor];
+            return tombol ? (tombol.getAttribute('title') || '').replace(/^Saring:\s*/, '') : '';
+        }
+
+        function teruskan() {
+            baris.forEach(function (li, i) {
+                li.hidden = aktif >= 0 && i !== aktif;
+            });
+            chip.forEach(function (tombol, i) {
+                tombol.setAttribute('aria-pressed', i === aktif ? 'true' : 'false');
+            });
+            if (status) {
+                status.textContent = aktif < 0
+                    ? 'Semua ' + baris.length + ' jenis tugas ditampilkan.'
+                    : 'Menyaring antrean: ' + label(aktif) + '. Tekan chip yang sama untuk menampilkan semuanya.';
+            }
+        }
+
+        chip.forEach(function (tombol, i) {
+            ['pointerenter', 'focus'].forEach(function (nama) {
+                tombol.addEventListener(nama, function () { sorot(i); });
+            });
+            ['pointerleave', 'blur'].forEach(function (nama) {
+                tombol.addEventListener(nama, function () { if (aktif < 0) sorot(-1); });
+            });
+            tombol.addEventListener('click', function () {
+                aktif = aktif === i ? -1 : i;
+                sorot(aktif < 0 ? -1 : i);
+                teruskan();
+            });
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && aktif >= 0) {
+                aktif = -1;
+                sorot(-1);
+                teruskan();
+            }
+        });
+
+        teruskan();
+    }
+
+    /* ── 3. Koreografi GSAP ──────────────────────────────────────────────── */
 
     function pemicu(el) {
         if (!window.ScrollTrigger || !el) return undefined;
@@ -285,19 +361,19 @@
             });
         }
 
-        // Angka utama: pemasukan hari ini berjalan dari nol.
-        var utama = document.querySelector('[data-adm-nilai]');
-        if (utama) {
-            angkaBerjalan(utama, utama.getAttribute('data-adm-nilai'), '');
-        }
+        // Angka utama: setiap petak metrik berjalan dari nol, sekali saat masuk layar.
+        Array.prototype.forEach.call(document.querySelectorAll('[data-adm-nilai]'), function (angka) {
+            angkaBerjalan(angka, angka.getAttribute('data-adm-nilai'), '', { el: angka.closest('.dash-kpi') });
+        });
 
         judulDipecah(gsap);
     }
 
-    /* ── 3. Mulai ────────────────────────────────────────────────────────── */
+    /* ── 4. Mulai ────────────────────────────────────────────────────────── */
 
     function mulai() {
         pasangGrafik();
+        pasangAntrean();
         gerak();
     }
 

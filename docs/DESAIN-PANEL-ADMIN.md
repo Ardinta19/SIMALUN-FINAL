@@ -164,7 +164,8 @@ kelompok **"Modul laundry lama"** agar tidak ada halaman yatim.
    `UiKitTest::test_secondary_actions_use_the_design_system`), lengkap dengan gaya
    `.adm-app .bk-back` (berkah-admin.css bagian 20) karena `berkah-experience.css`
    tidak dimuat di panel admin.
-9. Dasbor admin memuat **kedua** tautan aksi cepat: Voucher **dan** Panduan admin
+9. Dasbor admin memuat tautan aksi cepat Voucher dan Notifikasi di kartu
+   **Pintasan** (putaran 59), sedangkan Panduan admin datang dari sidebar/topbar
    (`RentalAdminDashboardTest::test_admin_navigation_reaches_the_help_guide`).
 
 ## 9. Pemeriksaan statis yang dijalankan

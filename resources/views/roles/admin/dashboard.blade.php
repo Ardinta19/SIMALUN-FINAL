@@ -5,9 +5,20 @@
 @section('crumbs')<strong>Ringkasan</strong>@endsection
 
 {{-- Dulu halaman mandiri `<style>` ~300 baris + `_navbar_admin`. Semua gaya
-     sekarang datang dari `berkah-admin.css` (shell admin), jadi topbar,
-     sidebar, toast, dan tema gelap otomatis sama dengan halaman admin lain.
-     Angka dan tautan status tidak berubah. --}}
+     sekarang datang dari `berkah-admin.css` (shell admin) ditambah satu berkas
+     khusus dasbor, jadi topbar, sidebar, toast, dan tema gelap otomatis sama
+     dengan halaman admin lain.
+
+     Susunan (putaran 58): papan kerja empat petak metrik → grafik arus kas
+     berdampingan dengan antrean tugas yang bisa disaring → baris ringan
+     "Hari ini", "Menunggu pelanggan", pesanan terbaru, dan pintasan. Tujuannya
+     memangkas gulir: informasi yang paling sering dicari admin muat dalam satu
+     layar, sisanya satu gulir pendek. --}}
+@push('head')
+    @php $berkasDasbor = public_path('css/berkah-dashboard.css'); @endphp
+    <link rel="stylesheet" href="{{ asset('css/berkah-dashboard.css') }}{{ $berkasDasbor ? '?v='.filemtime($berkasDasbor) : '' }}">
+@endpush
+
 @section('content')
 @php
     $fullName = trim(auth()->user()->name ?? 'Admin');
@@ -18,322 +29,491 @@
 
     /* Baris yang angkanya nol tidak ditampilkan: daftar "perlu tindakan" yang
        penuh baris kosong membuat admin memindai tujuh baris untuk menemukan dua
-       tugas. Urutan mengikuti tenggat — konfirmasi paling mendesak lebih dulu. */
+       tugas. Urutan mengikuti tenggat — konfirmasi paling mendesak lebih dulu.
+       `short` dipakai sebagai label ringkas di legenda bilah komposisi. */
     $attention = array_values(array_filter([
         [
             'route' => 'admin.rental.orders', 'status' => 'pending', 'icon' => 'orders', 'count' => $rentalPending,
-            'text' => 'unit menunggu konfirmasi',
+            'text' => 'unit menunggu konfirmasi', 'short' => 'Konfirmasi',
             'note' => $rentalPendingNearest
                 ? 'batas konfirmasi terdekat '.$rentalPendingNearest->format('d/m H:i').' WIB'
                 : null,
         ],
         [
             'route' => 'admin.rental.orders', 'status' => 'payment_pending', 'icon' => 'payment', 'count' => $rentalPaymentPending,
-            'text' => 'bukti menunggu pemeriksaan',
+            'text' => 'bukti menunggu pemeriksaan', 'short' => 'Bukti bayar',
             'note' => $paymentPendingOldest
                 ? 'bukti tertua '.$paymentPendingOldest->format('d/m H:i').' WIB'
                 : null,
         ],
         [
-            'route' => 'admin.rental.orders', 'status' => 'return_overdue', 'icon' => 'clock', 'count' => $rentalReturnOverdue,
-            'text' => 'unit sudah lewat tanggal kembali · tandai sudah dikembalikan', 'note' => null,
+            'route' => 'admin.rental.orders', 'status' => 'return_overdue', 'icon' => 'time', 'count' => $rentalReturnOverdue,
+            'text' => 'unit sudah lewat tanggal kembali · tandai sudah dikembalikan', 'short' => 'Lewat kembali', 'note' => null,
         ],
         [
             'route' => 'admin.rental.orders', 'status' => 'review', 'icon' => 'search', 'count' => $rentalReview,
-            'text' => 'unit dalam peninjauan manual', 'note' => null,
+            'text' => 'unit dalam peninjauan manual', 'short' => 'Tinjau', 'note' => null,
         ],
         [
             'route' => 'admin.rental.orders', 'status' => 'transport_quote', 'icon' => 'location', 'count' => $rentalQuoteNeeded,
-            'text' => 'unit memerlukan penawaran ongkos', 'note' => null,
+            'text' => 'unit memerlukan penawaran ongkos', 'short' => 'Ongkos', 'note' => null,
         ],
         [
-            'route' => 'admin.rental.orders', 'status' => 'design_initial', 'icon' => 'package', 'count' => $rentalDesignNeeded,
-            'text' => 'unit memerlukan pratinjau awal', 'note' => null,
+            'route' => 'admin.rental.orders', 'status' => 'design_initial', 'icon' => 'archive', 'count' => $rentalDesignNeeded,
+            'text' => 'unit memerlukan pratinjau awal', 'short' => 'Pratinjau', 'note' => null,
         ],
         [
-            'route' => 'admin.rental.orders', 'status' => 'seller_cancelled', 'icon' => 'arrow-left', 'count' => $rentalSellerCancelled,
-            'text' => 'unit dibatalkan karena penjual · periksa tindak lanjut', 'note' => null,
+            'route' => 'admin.rental.orders', 'status' => 'seller_cancelled', 'icon' => 'undo', 'count' => $rentalSellerCancelled,
+            'text' => 'unit dibatalkan karena penjual · periksa tindak lanjut', 'short' => 'Batal penjual', 'note' => null,
         ],
-    ], fn (array $item) => $item['count'] > 0));
+    ], fn (array $baris) => $baris['count'] > 0));
     $attentionTotal = array_sum(array_column($attention, 'count'));
+
+    /* ── Angka turunan: dihitung dari data yang sudah dimuat pengendali ───────
+       Tidak ada kueri tambahan. Semua agregat 30 hari diambil dari $arusBulanan
+       yang juga dipakai grafik, jadi angkanya mustahil berbeda dengan batang. */
+    $masuk30 = array_sum(array_column($arusBulanan, 'masuk'));
+    $keluar30 = array_sum(array_column($arusBulanan, 'keluar'));
+    $net30 = $masuk30 - $keluar30;
+    $rataMasuk = (int) round($masuk30 / max(1, count($arusBulanan)));
+    $hariTerbaik = collect($arusBulanan)->sortByDesc('masuk')->first();
+    $netBulan = (int) $pemasukanBulan - (int) $pengeluaranBulan;
+    $marjinBulan = (int) $pemasukanBulan > 0 ? (int) round($netBulan / (int) $pemasukanBulan * 100) : null;
+    $netBulanTeks = ($netBulan < 0 ? '−' : '').'Rp '.number_format(abs($netBulan), 0, ',', '.');
+
+    $netHari = (int) $pemasukanHari - (int) $pengeluaranHari;
+    $selisihKemarin = (int) $pemasukanHari - (int) $arusKemarin;
+    $porsiKeluar = (int) $pemasukanHari > 0
+        ? min(999, (int) round((int) $pengeluaranHari / (int) $pemasukanHari * 100))
+        : null;
+
+    /* Garis tren: polyline + poligon isian dihitung di server, jadi petak
+       metrik tetap punya bentuk grafik tanpa JavaScript. Panjang garis ikut
+       dihitung supaya animasi gambar (stroke-dashoffset) pas di kedua tema. */
+    $spark = function (array $nilai, int $lebar = 120, int $tinggi = 40, bool $bertanda = false): array {
+        $nilai = array_values(array_map('intval', $nilai));
+        if ($nilai === []) {
+            return ['line' => '0,'.$tinggi.' '.$lebar.','.$tinggi, 'area' => '', 'len' => 1];
+        }
+
+        $n = count($nilai);
+        // Grafik selisih bisa negatif: skala dihitung dari titik terendah, bukan
+        // dari nol, supaya hari minus tetap terlihat (bukan garis rata di dasar).
+        $bawah = $bertanda ? min(0, min($nilai)) : 0;
+        $skala = max(1, max($nilai) - $bawah);
+        $langkah = $n > 1 ? $lebar / ($n - 1) : 0;
+        $titik = [];
+        $panjang = 0.0;
+        $sebelum = null;
+
+        foreach ($nilai as $i => $v) {
+            $x = round($i * $langkah, 1);
+            $y = round($tinggi - 2 - (($v - $bawah) / $skala) * ($tinggi - 6), 1);
+            if ($sebelum !== null) {
+                $panjang += sqrt((($x - $sebelum[0]) ** 2) + (($y - $sebelum[1]) ** 2));
+            }
+            $sebelum = [$x, $y];
+            $titik[] = $x.','.$y;
+        }
+
+        return [
+            'line' => implode(' ', $titik),
+            'area' => '0,'.$tinggi.' '.implode(' ', $titik).' '.$lebar.','.$tinggi,
+            'len' => (int) ceil($panjang),
+        ];
+    };
+
+    $sparkMasuk = $spark(array_column($arusBulanan, 'masuk'));
+    $sparkKeluar = $spark(array_column($arusBulanan, 'keluar'));
+    $sparkNet = $spark(array_map(fn (array $hari) => $hari['masuk'] - $hari['keluar'], $arusBulanan), 120, 40, true);
 @endphp
 
-<div class="adm-page-head" data-adm-reveal="head">
-    <div class="adm-page-head__text">
-        <span class="adm-kicker">{{ $sapaan }}, {{ $adminName }}</span>
-        <h1>Ringkasan operasional</h1>
-        <p class="adm-page-sub">{{ $tanggal }} · WIB — pantau unit sewa dan tugas yang menunggu tindakan.</p>
-    </div>
-    <div class="adm-actions">
-        <a class="adm-btn" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}">
-            <span class="adm-dot" aria-hidden="true"></span>
-            {{ $rentalPending }} unit menunggu
-        </a>
-    </div>
-</div>
-
-<div class="adm-grid adm-grid--2 adm-mb-gap">
-    {{-- Uang hari ini: pertanyaan pertama admin saat membuka panel. Pemasukan
-         dan pengeluaran ditampilkan berdampingan supaya "masuk besar" tidak
-         menyembunyikan "keluar juga besar". --}}
-    <section class="adm-card adm-money" data-adm-reveal="uang" aria-labelledby="adm-uang-title">
-        @php
-            $netHari = (int) $pemasukanHari - (int) $pengeluaranHari;
-            $selisihKemarin = (int) $pemasukanHari - (int) $arusKemarin;
-        @endphp
-        <div class="adm-card__head">
-            <h2 id="adm-uang-title">Uang hari ini</h2>
-            <span class="adm-chip">{{ $hariIniLabel }}</span>
+<div class="dash-board">
+    <header class="adm-page-head" data-adm-reveal="head">
+        <div class="adm-page-head__text">
+            <span class="adm-kicker">{{ $sapaan }}, {{ $adminName }}</span>
+            <h1>Ringkasan operasional</h1>
+            <p class="adm-page-sub">{{ $tanggal }} · WIB — pantau unit sewa dan tugas yang menunggu tindakan.</p>
         </div>
-
-        <div>
-            <span class="adm-money__label">Pemasukan</span>
-            <p class="adm-amount-hero"><span class="adm-amount-hero__unit">Rp</span><span data-adm-nilai="{{ (int) $pemasukanHari }}">{{ number_format((int) $pemasukanHari, 0, ',', '.') }}</span></p>
-            @if($arusKemarin > 0)
-                <p class="adm-delta {{ $selisihKemarin >= 0 ? 'adm-delta--up' : 'adm-delta--down' }}">
-                    {{ $selisihKemarin >= 0 ? '▲' : '▼' }}
-                    Rp {{ number_format(abs($selisihKemarin), 0, ',', '.') }}
-                    {{ $selisihKemarin >= 0 ? 'lebih tinggi' : 'lebih rendah' }} dari kemarin
-                    (Rp {{ number_format((int) $arusKemarin, 0, ',', '.') }})
-                </p>
-            @else
-                <p class="adm-delta">Belum ada pemasukan kemarin untuk dibandingkan.</p>
-            @endif
+        <div class="adm-actions">
+            <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.cashbook.index') }}">
+                @include('layouts.component._icon', ['name' => 'receipt', 'size' => 16])
+                Buku kas
+            </a>
+            <a class="adm-btn" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}">
+                <span class="adm-dot" aria-hidden="true"></span>
+                {{ $rentalPending }} unit menunggu
+            </a>
         </div>
+    </header>
 
-        <div class="adm-money__pair">
-            <div class="adm-money__cell">
-                <span>Pengeluaran</span>
-                <strong>Rp {{ number_format((int) $pengeluaranHari, 0, ',', '.') }}</strong>
-            </div>
-            <div class="adm-money__cell adm-money__cell--net">
-                <span>Selisih hari ini</span>
-                <strong>{{ $netHari < 0 ? '− ' : '' }}Rp {{ number_format(abs($netHari), 0, ',', '.') }}</strong>
-            </div>
-        </div>
-
-        <p class="adm-help adm-flat">
-            Bulan ini: masuk Rp {{ number_format((int) $pemasukanBulan, 0, ',', '.') }} ·
-            keluar Rp {{ number_format((int) $pengeluaranBulan, 0, ',', '.') }}
-        </p>
-        <div><a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.cashbook.index') }}">Buka buku kas</a></div>
-    </section>
-
-    {{-- Jam pemakaian: seberapa penuh stok hari ini. Angka persen tanpa konteks
-         tidak berarti, jadi selalu disertai "X dari Y papan". --}}
-    <section class="adm-card" data-adm-reveal="jam" aria-labelledby="adm-jam-title">
-        <div class="adm-card__head">
-            <h2 id="adm-jam-title">Papan sedang keluar</h2>
-            <span class="adm-chip">{{ $papanKeluar }} dari {{ $stokTotal }}</span>
-        </div>
-        <div class="adm-gauge" style="--arc:{{ $pemakaianPersen }}">
-            <svg class="adm-gauge__svg" viewBox="0 0 200 116" role="img"
-                 aria-label="Pemakaian stok hari ini {{ $pemakaianPersen }} persen: {{ $papanKeluar }} dari {{ $stokTotal }} papan">
-                <path class="adm-gauge__track" d="M16 104 A84 84 0 0 1 184 104"></path>
-                <path class="adm-gauge__value" d="M16 104 A84 84 0 0 1 184 104"></path>
-            </svg>
-            <p class="adm-gauge__num"><span data-adm-persen="{{ $pemakaianPersen }}">{{ $pemakaianPersen }}</span>%</p>
-            <p class="adm-gauge__foot">
-                @if($stokTotal > 0)
-                    {{ $papanKeluar }} papan sedang di luar, {{ max(0, $stokTotal - $papanKeluar) }} masih di tempat.
+    {{-- Petak metrik: empat angka yang paling sering dicari saat panel dibuka.
+         Uang masuk, uang keluar, selisihnya, dan seberapa penuh stok hari ini —
+         semuanya berkait ke halaman yang memuat rinciannya. --}}
+    <section class="dash-kpis" aria-label="Metrik hari ini">
+        <a class="dash-kpi dash-kpi--in" data-adm-reveal="kpi" href="{{ route('admin.rental.cashbook.index') }}">
+            <span class="dash-kpi__top">
+                <span class="dash-kpi__label">Uang hari ini</span>
+                <span class="dash-spark" aria-hidden="true">
+                    <svg viewBox="0 0 120 40" preserveAspectRatio="none" focusable="false">
+                        <polygon class="dash-spark__area" points="{{ $sparkMasuk['area'] }}"></polygon>
+                        <polyline class="dash-spark__line" style="--spark-len:{{ $sparkMasuk['len'] }}" points="{{ $sparkMasuk['line'] }}"></polyline>
+                    </svg>
+                </span>
+            </span>
+            <p class="dash-kpi__value"><small>Rp</small> <span data-adm-nilai="{{ (int) $pemasukanHari }}">{{ number_format((int) $pemasukanHari, 0, ',', '.') }}</span></p>
+            <p class="dash-kpi__note">
+                @if($arusKemarin > 0)
+                    {{ $selisihKemarin >= 0 ? '▲' : '▼' }} Rp {{ number_format(abs($selisihKemarin), 0, ',', '.') }}
+                    {{ $selisihKemarin >= 0 ? 'di atas' : 'di bawah' }} kemarin
                 @else
-                    Belum ada papan aktif di katalog, jadi pemakaian belum bisa dihitung.
+                    Belum ada pemasukan kemarin untuk dibandingkan
                 @endif
-                <br>Unit aktif seluruhnya: {{ $rentalActive }}.
             </p>
-            <p class="adm-flat"><a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.orders', ['status' => 'confirmed']) }}">Lihat papan yang sedang keluar</a></p>
-        </div>
-    </section>
-</div>
+        </a>
 
-{{-- Arus tujuh hari: menjawab "minggu ini naik atau turun", bukan sekadar
-     angka hari ini. Angka tiap hari tetap tersedia dalam tabel di bawah grafik. --}}
-<section class="adm-card adm-mb-gap" data-adm-reveal="arus" aria-labelledby="adm-arus-title">
-    <div class="adm-card__head">
-        <h2 id="adm-arus-title">Arus kas tujuh hari</h2>
-        <span class="adm-legend">
-            <span class="adm-legend__dot adm-legend__dot--in" aria-hidden="true"></span>Masuk
-            <span class="adm-legend__dot adm-legend__dot--out" aria-hidden="true"></span>Keluar
-        </span>
-    </div>
+        <a class="dash-kpi dash-kpi--out" data-adm-reveal="kpi" href="{{ route('admin.rental.cashbook.index') }}">
+            <span class="dash-kpi__top">
+                <span class="dash-kpi__label">Pengeluaran</span>
+                <span class="dash-spark" aria-hidden="true">
+                    <svg viewBox="0 0 120 40" preserveAspectRatio="none" focusable="false">
+                        <polygon class="dash-spark__area" points="{{ $sparkKeluar['area'] }}"></polygon>
+                        <polyline class="dash-spark__line" style="--spark-len:{{ $sparkKeluar['len'] }}" points="{{ $sparkKeluar['line'] }}"></polyline>
+                    </svg>
+                </span>
+            </span>
+            <p class="dash-kpi__value"><small>Rp</small> <span data-adm-nilai="{{ (int) $pengeluaranHari }}">{{ number_format((int) $pengeluaranHari, 0, ',', '.') }}</span></p>
+            <p class="dash-kpi__note">
+                @if($porsiKeluar === null)
+                    Belum ada uang masuk hari ini
+                @else
+                    {{ $porsiKeluar }}% dari uang masuk hari ini
+                @endif
+            </p>
+        </a>
 
-    {{-- Grafik cadangan dirender server: sudah terbaca sebelum skrip apa pun
-         jalan. Ketika React tersedia, isi wadah ini diganti versi interaktif
-         (sakelar 7/14/30 hari). Data 30 hari dikirim sebagai atribut, bukan
-         lewat permintaan tambahan. --}}
-    <div class="adm-chart" data-adm-chart data-adm-days='@json($arusBulanan)'>
-        <div class="adm-bars" role="img"
-             aria-label="Grafik batang arus kas tujuh hari. Masuk Rp {{ number_format((int) $arusMasukTujuhHari, 0, ',', '.') }}, keluar Rp {{ number_format((int) $arusKeluarTujuhHari, 0, ',', '.') }}.">
-            @foreach($arusHarian as $i => $hari)
-                <div class="adm-bars__day">
-                    <div class="adm-bars__pair">
-                        <span class="adm-bars__fill adm-bars__fill--in"
-                              style="height:{{ $hari['masuk'] > 0 ? max(3, (int) round($hari['masuk'] / $arusPuncak * 100)) : 0 }}%;--i:{{ $i }}"></span>
-                        <span class="adm-bars__fill adm-bars__fill--out"
-                              style="height:{{ $hari['keluar'] > 0 ? max(3, (int) round($hari['keluar'] / $arusPuncak * 100)) : 0 }}%;--i:{{ $i }}"></span>
-                    </div>
-                    <span class="adm-bars__label">{{ $hari['label'] }}</span>
+        <a class="dash-kpi dash-kpi--net {{ $netHari < 0 ? 'is-minus' : '' }}" data-adm-reveal="kpi" href="{{ route('admin.rental.cashbook.index') }}">
+            <span class="dash-kpi__top">
+                <span class="dash-kpi__label">Selisih hari ini</span>
+                <span class="dash-spark" aria-hidden="true">
+                    <svg viewBox="0 0 120 40" preserveAspectRatio="none" focusable="false">
+                        <polygon class="dash-spark__area" points="{{ $sparkNet['area'] }}"></polygon>
+                        <polyline class="dash-spark__line" style="--spark-len:{{ $sparkNet['len'] }}" points="{{ $sparkNet['line'] }}"></polyline>
+                    </svg>
+                </span>
+            </span>
+            <p class="dash-kpi__value">{{ $netHari < 0 ? '−' : '' }}<small>Rp</small> {{ number_format(abs($netHari), 0, ',', '.') }}</p>
+            <p class="dash-kpi__note">
+                Bulan ini net <b>{{ $netBulanTeks }}</b>{{ $marjinBulan !== null ? ' · marjin '.$marjinBulan.'%' : '' }}
+            </p>
+        </a>
+
+        {{-- Jam pemakaian: persen tanpa konteks tidak berarti, jadi selalu
+             disertai "X dari Y papan" dan tautan ke daftar papan yang keluar. --}}
+        <a class="dash-kpi dash-kpi--stock" data-adm-reveal="kpi" href="{{ route('admin.rental.orders', ['status' => 'confirmed']) }}">
+            <span class="dash-kpi__top">
+                <span class="dash-kpi__label">Papan sedang keluar</span>
+                <span class="adm-chip">{{ $papanKeluar }} dari {{ $stokTotal }}</span>
+            </span>
+            <div class="dash-kpi__stock">
+                <div class="adm-gauge" style="--arc:{{ $pemakaianPersen }}">
+                    <svg class="adm-gauge__svg" viewBox="0 0 200 116" role="img"
+                         aria-label="Pemakaian stok hari ini {{ $pemakaianPersen }} persen: {{ $papanKeluar }} dari {{ $stokTotal }} papan">
+                        <path class="adm-gauge__track" d="M16 104 A84 84 0 0 1 184 104"></path>
+                        <path class="adm-gauge__value" d="M16 104 A84 84 0 0 1 184 104"></path>
+                    </svg>
                 </div>
-            @endforeach
-        </div>
+                <div>
+                    <p class="dash-kpi__value"><span data-adm-persen="{{ $pemakaianPersen }}">{{ $pemakaianPersen }}</span>%</p>
+                    <p class="dash-kpi__note">
+                        @if($stokTotal > 0)
+                            {{ max(0, $stokTotal - $papanKeluar) }} masih di tempat · {{ $rentalActive }} unit aktif
+                        @else
+                            Belum ada papan aktif di katalog
+                        @endif
+                    </p>
+                </div>
+            </div>
+        </a>
+    </section>
+
+    <div class="dash-grid dash-grid--main">
+        {{-- Arus kas: 30 hari dikirim sekali sebagai atribut data, lalu pulau
+             React menambahkan sakelar 7/14/30 dan sorotan per hari. Batang
+             cadangan dirender server, jadi tetap terbaca tanpa JavaScript. --}}
+        <section class="adm-card" data-adm-reveal="arus" aria-labelledby="adm-arus-title">
+            <div class="adm-card__head">
+                <h2 id="adm-arus-title">Arus kas</h2>
+                <span class="adm-legend">
+                    <span class="adm-legend__dot adm-legend__dot--in" aria-hidden="true"></span>Masuk
+                    <span class="adm-legend__dot adm-legend__dot--out" aria-hidden="true"></span>Keluar
+                </span>
+            </div>
+
+            <div class="adm-chart" data-adm-chart data-adm-days='@json($arusBulanan)'>
+                <div class="adm-bars" role="img"
+                     aria-label="Grafik batang arus kas tujuh hari. Masuk Rp {{ number_format((int) $arusMasukTujuhHari, 0, ',', '.') }}, keluar Rp {{ number_format((int) $arusKeluarTujuhHari, 0, ',', '.') }}.">
+                    @foreach($arusHarian as $i => $hari)
+                        <div class="adm-bars__day">
+                            <div class="adm-bars__pair">
+                                <span class="adm-bars__fill adm-bars__fill--in"
+                                      style="height:{{ $hari['masuk'] > 0 ? max(3, (int) round($hari['masuk'] / $arusPuncak * 100)) : 0 }}%;--i:{{ $i }}"></span>
+                                <span class="adm-bars__fill adm-bars__fill--out"
+                                      style="height:{{ $hari['keluar'] > 0 ? max(3, (int) round($hari['keluar'] / $arusPuncak * 100)) : 0 }}%;--i:{{ $i }}"></span>
+                            </div>
+                            <span class="adm-bars__label">{{ $hari['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="dash-figure">
+                <div class="dash-figure__item">
+                    <span class="dash-figure__label">Masuk 30 hari</span>
+                    <span class="dash-figure__value">Rp {{ number_format($masuk30, 0, ',', '.') }}</span>
+                </div>
+                <div class="dash-figure__item">
+                    <span class="dash-figure__label">Keluar 30 hari</span>
+                    <span class="dash-figure__value">Rp {{ number_format($keluar30, 0, ',', '.') }}</span>
+                </div>
+                <div class="dash-figure__item">
+                    <span class="dash-figure__label">Selisih 30 hari</span>
+                    <span class="dash-figure__value">{{ $net30 < 0 ? '−' : '' }}Rp {{ number_format(abs($net30), 0, ',', '.') }}</span>
+                </div>
+                <div class="dash-figure__item">
+                    <span class="dash-figure__label">Rata-rata masuk</span>
+                    <span class="dash-figure__value">Rp {{ number_format($rataMasuk, 0, ',', '.') }}/hari</span>
+                </div>
+            </div>
+
+            <details class="adm-mt-3">
+                <summary class="bk-disclosure">Lihat angka tiap hari</summary>
+                <table class="adm-table adm-mt-2">
+                    <caption class="bk-sr-only">Arus kas masuk dan keluar per hari selama tujuh hari terakhir</caption>
+                    <thead>
+                        <tr><th scope="col">Tanggal</th><th scope="col">Masuk</th><th scope="col">Keluar</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach($arusHarian as $hari)
+                            <tr>
+                                <td>{{ $hari['tanggal'] }}</td>
+                                <td class="adm-table__num">Rp {{ number_format($hari['masuk'], 0, ',', '.') }}</td>
+                                <td class="adm-table__num">Rp {{ number_format($hari['keluar'], 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </details>
+
+            <p class="adm-help adm-flat">
+                Tujuh hari: masuk Rp {{ number_format((int) $arusMasukTujuhHari, 0, ',', '.') }} ·
+                keluar Rp {{ number_format((int) $arusKeluarTujuhHari, 0, ',', '.') }}
+                @if($hariTerbaik && $hariTerbaik['masuk'] > 0)
+                    · hari terbaik {{ $hariTerbaik['tanggal'] }} (Rp {{ number_format($hariTerbaik['masuk'], 0, ',', '.') }})
+                @endif
+            </p>
+        </section>
+
+        {{-- Antrean tugas menempel saat digulir: tugas berikutnya selalu terjangkau
+             tanpa kembali ke atas. Di bawahnya ada bilah komposisi (visual) dan
+             chip per jenis tugas; chip itulah yang menyaring daftar. --}}
+        <section class="adm-card adm-attention dash-queue-card" data-adm-reveal="attention"
+                 aria-labelledby="adm-attention-title" data-dash-queue>
+            <div class="adm-card__head">
+                <h2 id="adm-attention-title">Perlu tindakanmu</h2>
+                <span class="adm-chip">{{ $attentionTotal }} tugas</span>
+            </div>
+
+            @if($attention === [])
+                <p class="adm-help adm-flat">Tidak ada yang menunggu tindakan. Semua pesanan sudah ditangani.</p>
+            @else
+                <ol class="dash-queue">
+                    @foreach($attention as $i => $tugas)
+                        <li class="dash-queue__item" data-dash-row="{{ $i }}">
+                            <a class="dash-queue__link" href="{{ route($tugas['route'], ['status' => $tugas['status']]) }}">
+                                <span class="dash-queue__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => $tugas['icon'], 'size' => 20])</span>
+                                {{-- Angka dan kalimat dibungkus satu baris. Tanpa
+                                     pembungkus, `display: grid` pada induknya memecah
+                                     teks inline jadi dua baris: angka "1" sendirian di
+                                     atas, kalimatnya di bawah — angka tampak seperti
+                                     label yang menggantung. --}}
+                                <span class="adm-attention__text dash-queue__text">
+                                    <span class="adm-attention__line"><strong>{{ $tugas['count'] }}</strong> {{ $tugas['text'] }}</span>
+                                    @if($tugas['note'])
+                                        <small>{{ $tugas['note'] }}</small>
+                                    @endif
+                                </span>
+                                <span class="dash-queue__go" aria-hidden="true">@include('layouts.component._icon', ['name' => 'next', 'size' => 16])</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ol>
+
+                <div class="dash-mix" data-dash-mix>
+                    {{-- Bilah komposisi: panjang tiap bagian sebanding jumlah tugas.
+                         Murni visual (aria-hidden) — yang bisa ditekan adalah chip
+                         di bawahnya, supaya sasaran sentuh tetap besar. --}}
+                    <div class="dash-mix__bar" aria-hidden="true">
+                        @foreach($attention as $i => $tugas)
+                            <span class="dash-mix__seg" data-dash-part="{{ $i }}" style="flex:{{ $tugas['count'] }} 1 0"></span>
+                        @endforeach
+                    </div>
+                    <div class="dash-mix__legend" role="group" aria-label="Saring antrean per jenis tugas">
+                        @foreach($attention as $i => $tugas)
+                            <button type="button" class="dash-mix__chip" data-dash-chip="{{ $i }}"
+                                    aria-pressed="false"
+                                    aria-label="Saring antrean: {{ $tugas['count'] }} {{ $tugas['text'] }}"
+                                    title="Saring: {{ $tugas['count'] }} {{ $tugas['text'] }}">
+                                <span class="dash-mix__dot" aria-hidden="true"></span>
+                                {{ $tugas['short'] }} <b>{{ $tugas['count'] }}</b>
+                            </button>
+                        @endforeach
+                    </div>
+                    <p class="bk-sr-only" role="status" data-dash-status></p>
+                    <p class="adm-help adm-flat dash-mix__hint">Tekan nama antrean untuk menyaring daftar.</p>
+                </div>
+            @endif
+
+            <p class="adm-help adm-inline-note adm-inline-note--top">Pembatalan karena penjual mencakup seluruh riwayat, termasuk yang sudah ditindaklanjuti.</p>
+        </section>
     </div>
 
-    <details class="adm-mt-3">
-        <summary class="bk-disclosure">Lihat angka tiap hari</summary>
-        <table class="adm-table adm-mt-2">
-            <caption class="bk-sr-only">Arus kas masuk dan keluar per hari selama tujuh hari terakhir</caption>
-            <thead>
-                <tr><th scope="col">Tanggal</th><th scope="col">Masuk</th><th scope="col">Keluar</th></tr>
-            </thead>
-            <tbody>
-                @foreach($arusHarian as $hari)
-                    <tr>
-                        <td>{{ $hari['tanggal'] }}</td>
-                        <td class="adm-table__num">Rp {{ number_format($hari['masuk'], 0, ',', '.') }}</td>
-                        <td class="adm-table__num">Rp {{ number_format($hari['keluar'], 0, ',', '.') }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </details>
-
-    <p class="adm-help adm-flat">
-        Tujuh hari: masuk Rp {{ number_format((int) $arusMasukTujuhHari, 0, ',', '.') }} ·
-        keluar Rp {{ number_format((int) $arusKeluarTujuhHari, 0, ',', '.') }}
-    </p>
-</section>
-
-<section class="adm-card adm-attention adm-mb-gap" data-adm-reveal="attention" aria-labelledby="adm-attention-title">
-    <div class="adm-card__head">
-        <h2 id="adm-attention-title">Perlu tindakanmu</h2>
-        <span class="adm-chip">{{ $attentionTotal }} tugas</span>
-    </div>
-    @if($attention === [])
-        <p class="adm-help adm-flat">Tidak ada yang menunggu tindakan. Semua pesanan sudah ditangani.</p>
-    @else
-        <div class="adm-stack adm-stack--tight">
-            @foreach($attention as $item)
-                <a class="adm-listlink" href="{{ route($item['route'], ['status' => $item['status']]) }}">
-                    <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => $item['icon'], 'size' => 18])</span>
-                    {{-- Angka dan kalimat dibungkus satu baris. Tanpa pembungkus,
-                         `display: grid` pada .adm-attention__text memecah teks
-                         inline menjadi dua baris: "1" sendirian di atas, lalu
-                         "unit menunggu konfirmasi" — angka tampak seperti label
-                         yang menggantung. --}}
-                    <span class="adm-attention__text">
-                        <span class="adm-attention__line"><strong>{{ $item['count'] }}</strong> {{ $item['text'] }}</span>
-                        @if($item['note'])<small>{{ $item['note'] }}</small>@endif
-                    </span>
-                    <span class="adm-push-icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'next', 'size' => 16])</span>
+    <div class="adm-grid adm-grid--2">
+        <section class="adm-card" aria-labelledby="adm-today-title" data-adm-reveal="today">
+            <div class="adm-card__head">
+                <h2 id="adm-today-title">Hari ini</h2>
+                <span class="adm-chip">{{ $hariIniLabel }}</span>
+            </div>
+            <div class="adm-today dash-today">
+                <a class="adm-today__cell dash-today__cell" href="{{ route('admin.rental.schedule.daily-sheet', ['date' => $hariIni->toDateString()]) }}">
+                    <span class="adm-today__num dash-today__num">{{ $hariIniTerima }}</span>
+                    <span class="adm-today__label dash-today__label">papan diserahkan</span>
+                    <span class="adm-today__meta dash-today__meta">Buka lembar serah terima hari ini</span>
                 </a>
-            @endforeach
-        </div>
-    @endif
-    <p class="adm-help adm-inline-note adm-inline-note--top">Pembatalan karena penjual mencakup seluruh riwayat, termasuk yang sudah ditindaklanjuti.</p>
-</section>
+                {{-- Pengembalian menuju jadwal dengan kegiatan "pengembalian" aktif:
+                     lembar harian hanya memuat serah terima, jadi tautan lama membawa
+                     admin ke halaman yang tidak memuat angka di atasnya. --}}
+                <a class="adm-today__cell dash-today__cell" href="{{ route('admin.rental.schedule', ['month' => $hariIni->format('Y-m'), 'activity' => 'returning']) }}{{ $hariIniKembali > 0 ? '#hari-ini' : '' }}">
+                    <span class="adm-today__num dash-today__num">{{ $hariIniKembali }}</span>
+                    <span class="adm-today__label dash-today__label">papan dikembalikan</span>
+                    <span class="adm-today__meta dash-today__meta">Periksa kondisi papan yang kembali</span>
+                </a>
+                <a class="adm-today__cell dash-today__cell" href="{{ route('admin.rental.schedule', ['month' => $hariIni->format('Y-m'), 'activity' => 'event']) }}{{ $hariIniAcara > 0 ? '#hari-ini' : '' }}">
+                    <span class="adm-today__num dash-today__num">{{ $hariIniAcara }}</span>
+                    <span class="adm-today__label dash-today__label">papan dipakai acara</span>
+                    <span class="adm-today__meta dash-today__meta">Pastikan papan sudah di tangan pelanggan</span>
+                </a>
+            </div>
+            <p class="adm-help adm-flat dash-today__foot">
+                <a href="{{ route('admin.rental.schedule') }}">Buka jadwal sewa</a> untuk melihat seluruh tanggal.
+            </p>
+        </section>
 
-<section class="adm-card adm-mb-gap" aria-labelledby="adm-today-title" data-adm-reveal="today">
-    <div class="adm-card__head">
-        <h2 id="adm-today-title">Hari ini</h2>
-        <span class="adm-chip">{{ $hariIniLabel }}</span>
-    </div>
-    <div class="adm-today">
-        <a class="adm-today__cell" href="{{ route('admin.rental.schedule.daily-sheet', ['date' => $hariIni->toDateString()]) }}">
-            <span class="adm-today__num">{{ $hariIniTerima }}</span>
-            <span class="adm-today__label">papan diserahkan</span>
-            <span class="adm-today__meta">Buka lembar serah terima hari ini</span>
-        </a>
-        {{-- Pengembalian menuju jadwal dengan kegiatan "pengembalian" aktif:
-             lembar harian hanya memuat serah terima, jadi tautan lama membawa
-             admin ke halaman yang tidak memuat angka di atasnya. --}}
-        <a class="adm-today__cell" href="{{ route('admin.rental.schedule', ['month' => $hariIni->format('Y-m'), 'activity' => 'returning']) }}{{ $hariIniKembali > 0 ? '#hari-ini' : '' }}">
-            <span class="adm-today__num">{{ $hariIniKembali }}</span>
-            <span class="adm-today__label">papan dikembalikan</span>
-            <span class="adm-today__meta">Periksa kondisi papan yang kembali</span>
-        </a>
-        <a class="adm-today__cell" href="{{ route('admin.rental.schedule', ['month' => $hariIni->format('Y-m'), 'activity' => 'event']) }}{{ $hariIniAcara > 0 ? '#hari-ini' : '' }}">
-            <span class="adm-today__num">{{ $hariIniAcara }}</span>
-            <span class="adm-today__label">papan dipakai acara</span>
-            <span class="adm-today__meta">Pastikan papan sudah di tangan pelanggan</span>
-        </a>
-    </div>
-</section>
-
-<div class="adm-grid adm-grid--2 adm-mb-gap">
-    <section class="adm-card" data-adm-reveal="waiting" aria-labelledby="adm-waiting-title">
-        <div class="adm-card__head">
-            <h2 id="adm-waiting-title">Menunggu pelanggan</h2>
-            <span class="adm-chip">Bukan tugas admin</span>
-        </div>
-        @php
-            /* Baris berangka nol tidak ditampilkan. Dulu tiga baris "0 unit"
-               tampil setiap kali tidak ada yang menunggu pelanggan: kartu
-               penuh angka nol membuat mata memindai tiga baris untuk
-               menyimpulkan "tidak ada apa-apa". */
-            $menungguPelanggan = array_values(array_filter([
-                [
-                    'status' => 'design_pending', 'icon' => 'package', 'count' => $rentalWaitingDesign,
-                    'text' => 'unit menunggu persetujuan desain',
-                    'note' => $rentalWaitingDesignSince ? '· menunggu sejak '.$rentalWaitingDesignSince->format('d/m H:i').' WIB' : '',
-                ],
-                [
-                    'status' => 'transport_approval', 'icon' => 'location', 'count' => $rentalWaitingTransport,
-                    'text' => 'unit menunggu persetujuan ongkos',
-                    'note' => $rentalWaitingTransportSince ? '· penawaran tertua '.$rentalWaitingTransportSince->format('d/m H:i').' WIB' : '',
-                ],
-                [
-                    'status' => 'grace', 'icon' => 'clock', 'count' => $rentalWaitingGrace,
-                    'text' => 'unit dalam toleransi pembayaran',
-                    'note' => $rentalWaitingGraceNearest
-                        ? '· batas terdekat '.$rentalWaitingGraceNearest->copy()->timezone('Asia/Jakarta')->format('d/m H:i').' WIB'
-                        : '· sampai H+1 pukul 12.00 WIB',
-                ],
-            ], fn (array $baris) => $baris['count'] > 0));
-        @endphp
-        <div class="adm-stack adm-stack--tight">
+        <section class="adm-card" data-adm-reveal="waiting" aria-labelledby="adm-waiting-title">
+            <div class="adm-card__head">
+                <h2 id="adm-waiting-title">Menunggu pelanggan</h2>
+                <span class="adm-chip">Bukan tugas admin</span>
+            </div>
+            @php
+                /* Baris berangka nol tidak ditampilkan. Dulu tiga baris "0 unit"
+                   tampil setiap kali tidak ada yang menunggu pelanggan: kartu
+                   penuh angka nol membuat mata memindai tiga baris untuk
+                   menyimpulkan "tidak ada apa-apa". */
+                $menungguPelanggan = array_values(array_filter([
+                    [
+                        'status' => 'design_pending', 'icon' => 'archive', 'count' => $rentalWaitingDesign,
+                        'text' => 'unit menunggu persetujuan desain',
+                        'note' => $rentalWaitingDesignSince ? '· menunggu sejak '.$rentalWaitingDesignSince->format('d/m H:i').' WIB' : '',
+                    ],
+                    [
+                        'status' => 'transport_approval', 'icon' => 'location', 'count' => $rentalWaitingTransport,
+                        'text' => 'unit menunggu persetujuan ongkos',
+                        'note' => $rentalWaitingTransportSince ? '· penawaran tertua '.$rentalWaitingTransportSince->format('d/m H:i').' WIB' : '',
+                    ],
+                    [
+                        'status' => 'grace', 'icon' => 'time', 'count' => $rentalWaitingGrace,
+                        'text' => 'unit dalam toleransi pembayaran',
+                        'note' => $rentalWaitingGraceNearest
+                            ? '· batas terdekat '.$rentalWaitingGraceNearest->copy()->timezone('Asia/Jakarta')->format('d/m H:i').' WIB'
+                            : '· sampai H+1 pukul 12.00 WIB',
+                    ],
+                ], fn (array $baris) => $baris['count'] > 0));
+            @endphp
             @forelse($menungguPelanggan as $baris)
-                <a class="adm-listlink" href="{{ route('admin.rental.orders', ['status' => $baris['status']]) }}">
-                    <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => $baris['icon'], 'size' => 18])</span>
-                    <span class="adm-min0"><strong>{{ $baris['count'] }}</strong> {{ $baris['text'] }}{{ $baris['note'] ? ' '.$baris['note'] : '' }}</span>
+                <a class="dash-queue__link dash-queue__link--quiet" href="{{ route('admin.rental.orders', ['status' => $baris['status']]) }}">
+                    <span class="dash-queue__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => $baris['icon'], 'size' => 20])</span>
+                    <span class="dash-queue__text"><span><strong>{{ $baris['count'] }}</strong> {{ $baris['text'] }}{{ $baris['note'] ? ' '.$baris['note'] : '' }}</span></span>
                 </a>
             @empty
                 <p class="adm-meta adm-flat">Tidak ada unit yang menunggu persetujuan pelanggan saat ini.</p>
             @endforelse
-        </div>
-    </section>
+        </section>
+    </div>
 
-    <section class="adm-card" data-adm-reveal="recent" aria-labelledby="adm-recent-title">
-        <div class="adm-card__head">
-            <h2 id="adm-recent-title">Pesanan sewa terbaru</h2>
-            <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.orders') }}">Semua pesanan</a>
-        </div>
-        <div class="adm-stack adm-stack--tight">
-            @forelse($recentRentalOrders as $order)
-                <a class="adm-listlink" href="{{ route('admin.rental.orders', ['q' => $order->reference]) }}">
-                    <span class="adm-stat__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'package', 'size' => 18])</span>
-                    <span class="adm-min0">
-                        <strong>{{ $order->customer?->name ?? 'Pelanggan tidak tersedia' }}</strong> · {{ $order->units_count }} unit
-                        {{-- Nomor pesanan adalah penanda, bukan petunjuk: warnanya
-                             --adm-ink-2 (bukan --adm-ink-3 yang lebih samar), dan
-                             nomor sepanjang UUID dipotong — 36 karakter tak
-                             terbaca sekilas dan mendorong kartu jadi tiga baris.
-                             Nomor penuh tetap ada di atribut title. --}}
-                        @php $refPenuh = (string) $order->reference; @endphp
-                        <span class="adm-ref adm-block" title="{{ $refPenuh }}">{{ \Illuminate\Support\Str::limit($refPenuh, 16, '…') }}</span>
-                    </span>
-                </a>
-            @empty
-                <div class="adm-empty adm-pad-y">
-                    <p class="adm-empty__title">Belum ada pesanan sewa</p>
-                    <p class="adm-help adm-flat">Pesanan baru akan muncul di sini.</p>
+    <div class="adm-grid adm-grid--2">
+        <section class="adm-card" data-adm-reveal="recent" aria-labelledby="adm-recent-title">
+            <div class="adm-card__head">
+                <h2 id="adm-recent-title">Pesanan sewa terbaru</h2>
+                <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.orders') }}">Semua pesanan</a>
+            </div>
+            <div class="dash-orders">
+                @forelse($recentRentalOrders as $order)
+                    @php $refPenuh = (string) $order->reference; @endphp
+                    <a class="dash-order" href="{{ route('admin.rental.orders', ['q' => $refPenuh]) }}">
+                        <span class="adm-min0">
+                            <span class="dash-order__name">{{ $order->customer?->name ?? 'Pelanggan tidak tersedia' }}</span>
+                            <span class="dash-order__meta">
+                                {{ $order->units_count }} unit
+                                {{-- Nomor pesanan adalah penanda, bukan petunjuk: warnanya
+                                     --adm-ink-2 (bukan --adm-ink-3 yang lebih samar), dan
+                                     nomor sepanjang UUID dipotong — 36 karakter tak terbaca
+                                     sekilas dan mendorong kartu jadi tiga baris. Nomor penuh
+                                     tetap ada di atribut title. --}}
+                                <span class="adm-ref adm-block" title="{{ $refPenuh }}">{{ \Illuminate\Support\Str::limit($refPenuh, 16, '…') }}</span>
+                            </span>
+                        </span>
+                        <span class="dash-order__when">{{ $order->created_at?->timezone('Asia/Jakarta')->diffForHumans() ?? '—' }}</span>
+                    </a>
+                @empty
+                    <div class="adm-empty adm-pad-y">
+                        <p class="adm-empty__title">Belum ada pesanan sewa</p>
+                        <p class="adm-help adm-flat">Pesanan baru akan muncul di sini.</p>
+                    </div>
+                @endforelse
+            </div>
+        </section>
+
+        <div class="dash-side">
+            <section class="adm-card" aria-labelledby="adm-jump-title" data-adm-reveal="jump">
+                <div class="adm-card__head">
+                    <h2 id="adm-jump-title">Pintasan</h2>
+                    <span class="adm-chip">Halaman tersering</span>
                 </div>
-            @endforelse
-        </div>
-    </section>
+                <div class="dash-jumps">
+                    <a class="dash-jump" href="{{ route('admin.rental.cashbook.index') }}">
+                        <span class="dash-jump__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'finance', 'size' => 20])</span>
+                        <span><strong>Buku kas</strong><small>Catat masuk &amp; keluar</small></span>
+                    </a>
+                    <a class="dash-jump" href="{{ route('admin.rental.schedule') }}">
+                        <span class="dash-jump__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'date', 'size' => 20])</span>
+                        <span><strong>Jadwal sewa</strong><small>Serah terima &amp; acara</small></span>
+                    </a>
+                    <a class="dash-jump" href="{{ route('admin.rental.vouchers.index') }}">
+                        <span class="dash-jump__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'discount', 'size' => 20])</span>
+                        <span><strong>Voucher</strong><small>{{ $voucherAktif }} aktif</small></span>
+                    </a>
+                    <a class="dash-jump" href="{{ route('admin.notifications') }}">
+                        <span class="dash-jump__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'notifications', 'size' => 20])</span>
+                        <span><strong>Notifikasi</strong><small>{{ $adminUnread }} belum dibaca</small></span>
+                    </a>
+                </div>
+            </section>
 
-    <div class="adm-note adm-note--warn adm-flat">
-        <span class="adm-note__title">Mode pengujian</span>
-        Sistem masih dalam pengujian dan belum untuk transaksi nyata. Ringkasan buku kas dapat mencakup data lama.
+            <div class="adm-note adm-note--warn adm-flat">
+                <span class="adm-note__title">Mode pengujian</span>
+                Sistem masih dalam pengujian dan belum untuk transaksi nyata. Ringkasan buku kas dapat mencakup data lama.
+            </div>
+        </div>
     </div>
 </div>
 @endsection

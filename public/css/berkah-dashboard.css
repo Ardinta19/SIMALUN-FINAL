@@ -1,0 +1,566 @@
+/* ==========================================================================
+   BERKAH KREATIF — DASBOR ADMIN (berkah-dashboard.css)
+   --------------------------------------------------------------------------
+   Berkas ini HANYA dimuat oleh dasbor. Alasannya efisiensi: dasbor punya
+   komponen yang tidak dipakai halaman admin lain (petak metrik, garis tren,
+   bilah komposisi tugas), dan menaruhnya di berkah-admin.css berarti setiap
+   halaman admin ikut mengunduhnya.
+
+   Aturan:
+   - Semua warna, ukuran teks, jarak, dan radius memakai token --adm-* dari
+     berkah-admin.css, jadi tema gelap, mode kontras paksa, dan skala tipe
+     otomatis berlaku tanpa duplikasi.
+   - Tidak ada teks yang disembunyikan lewat CSS: tanpa JavaScript seluruh
+     isi tetap terbaca dan dapat dioperasikan.
+   - Tata letak memakai grid eksplisit + container query pada wadah dasbor,
+     bukan media query lebar layar, supaya petak tetap rapi saat sidebar
+     menutup/membuka tanpa mengubah lebar jendela.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Rangka dasbor: satu kolom, rapat
+   -------------------------------------------------------------------------- */
+
+.dash-board {
+    display: grid;
+    gap: var(--adm-gap);
+    container-type: inline-size;
+    container-name: dash;
+}
+
+.dash-board .adm-page-head {
+    margin-bottom: 0;
+    align-items: end;
+}
+
+/* Kartu dasbor lebih rapat dari halaman lain: halaman ini memuat lima blok
+   sekaligus, jadi setiap 4 px yang dihemat berarti satu baris tabel terselamatkan. */
+.dash-board .adm-card {
+    padding: clamp(14px, 1.6cqi, 18px);
+}
+
+/* --------------------------------------------------------------------------
+   2. Petak metrik (KPI)
+   -------------------------------------------------------------------------- */
+
+.dash-kpis {
+    display: grid;
+    gap: var(--adm-gap);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@container dash (max-width: 1080px) {
+    .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container dash (max-width: 520px) {
+    .dash-kpis { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dash-kpi {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    align-content: start;
+    min-height: 118px;
+    padding: 13px 15px 15px;
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-lg);
+    background: var(--adm-surface-2);
+    box-shadow: var(--adm-shadow-1);
+    color: var(--adm-ink);
+    text-decoration: none;
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform var(--adm-dur-2) var(--adm-ease),
+                box-shadow var(--adm-dur-2) var(--adm-ease),
+                border-color var(--adm-dur-2) var(--adm-ease);
+}
+
+a.dash-kpi:hover,
+a.dash-kpi:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--adm-line-strong);
+    box-shadow: var(--adm-shadow-2);
+}
+
+a.dash-kpi:active { transform: translateY(0) scale(.995); }
+.dash-kpi:focus-visible { outline: 3px solid var(--adm-link); outline-offset: 2px; }
+
+/* Nada warna: garis aksen kiri 3 px. Empat bidang berwarna penuh akan saling
+   berteriak; satu garis cukup untuk membedakan tanpa mengganggu angka. */
+.dash-kpi::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--kpi-tone, var(--adm-wine));
+    opacity: .85;
+}
+
+.dash-kpi--in { --kpi-tone: var(--adm-wine); }
+.dash-kpi--out { --kpi-tone: var(--adm-danger); }
+.dash-kpi--net { --kpi-tone: var(--adm-ok); }
+.dash-kpi--net.is-minus { --kpi-tone: var(--adm-danger); }
+.dash-kpi--stock { --kpi-tone: var(--adm-info); }
+
+.dash-kpi__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 22px;
+}
+
+.dash-kpi__label {
+    font-size: var(--adm-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--adm-ink-3);
+}
+
+.dash-kpi__value {
+    margin: 0;
+    font-size: clamp(1.3rem, 2.4cqi, 1.6rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.dash-kpi__value small {
+    font-size: var(--adm-fs-xs);
+    font-weight: 700;
+    color: var(--adm-ink-2);
+    letter-spacing: 0;
+}
+
+.dash-kpi__note {
+    margin: 0;
+    font-size: var(--adm-fs-2xs);
+    line-height: 1.45;
+    color: var(--adm-ink-2);
+}
+
+.dash-kpi__note b { color: var(--adm-ink); font-variant-numeric: tabular-nums; }
+
+/* Garis tren 30 hari: ditempatkan di kanan baris label, jadi tidak pernah
+   menimpa angka atau catatan di bawahnya. */
+.dash-spark {
+    flex: none;
+    width: 88px;
+    height: 26px;
+    pointer-events: none;
+    color: var(--kpi-tone, var(--adm-wine));
+}
+
+.dash-spark svg { display: block; width: 100%; height: 100%; }
+
+.dash-spark__line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: var(--spark-len, 1000);
+    stroke-dashoffset: 0;
+}
+
+.dash-spark__area { fill: currentColor; opacity: .12; stroke: none; }
+
+.dash-board .is-in .dash-spark__line { animation: dash-spark-draw .9s var(--adm-ease-out) both; }
+
+@keyframes dash-spark-draw {
+    from { stroke-dashoffset: var(--spark-len, 1000); }
+}
+
+/* Petak stok: busur kecil di kiri, angka di kanan. */
+.dash-kpi__stock {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    margin-top: 2px;
+}
+
+.dash-kpi--stock .adm-gauge { justify-items: start; gap: 0; }
+.dash-kpi--stock .adm-gauge__svg { width: 56px; }
+
+/* --------------------------------------------------------------------------
+   3. Grid utama: grafik + antrean tugas
+   -------------------------------------------------------------------------- */
+
+.dash-grid {
+    display: grid;
+    gap: var(--adm-gap);
+    align-items: start;
+}
+
+.dash-grid--main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+
+@container dash (max-width: 900px) {
+    .dash-grid--main { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Antrean menempel saat halaman digulir: tugas berikutnya selalu terjangkau
+   tanpa menggulir balik ke atas. Dimatikan begitu kolomnya menumpuk. */
+.dash-queue-card { position: sticky; top: calc(var(--adm-topbar) + 12px); }
+
+@container dash (max-width: 900px) {
+    .dash-queue-card { position: static; }
+}
+
+/* --------------------------------------------------------------------------
+   4. Antrean tugas
+   -------------------------------------------------------------------------- */
+
+.dash-queue { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dash-queue__item { margin: 0; }
+
+.dash-queue__link {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-md);
+    background: var(--adm-surface);
+    color: inherit;
+    text-decoration: none;
+    transition: background var(--adm-dur-2) var(--adm-ease),
+                border-color var(--adm-dur-2) var(--adm-ease),
+                transform var(--adm-dur-2) var(--adm-ease);
+}
+
+/* Baris "Menunggu pelanggan" memakai bentuk yang sama tanpa ikon panah. */
+.dash-queue__link--quiet { grid-template-columns: 28px minmax(0, 1fr); }
+.dash-queue__link--quiet + .dash-queue__link--quiet { margin-top: 6px; }
+
+.dash-queue__link:hover,
+.dash-queue__link:focus-visible {
+    background: var(--adm-surface-3);
+    border-color: var(--adm-line-strong);
+    transform: translateX(2px);
+}
+
+.dash-queue__link:focus-visible { outline: 3px solid var(--adm-link); outline-offset: 2px; }
+
+/* Sorotan silang dari chip saring: menunjuk baris tanpa menebak. */
+.dash-queue__item.is-sorot .dash-queue__link {
+    border-color: var(--adm-rose);
+    background: var(--adm-rose-soft);
+}
+
+.dash-mix__chip.is-sorot {
+    border-color: var(--adm-rose);
+    background: var(--adm-rose-soft);
+    color: var(--adm-ink);
+}
+
+.dash-queue__icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--adm-r-sm);
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
+}
+
+.dash-queue__text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    font-size: var(--adm-fs-sm);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.dash-queue__text strong { color: var(--adm-ink); font-variant-numeric: tabular-nums; }
+.dash-queue__text small { color: var(--adm-ink-2); font-size: var(--adm-fs-2xs); font-weight: 600; }
+.dash-queue__go { display: grid; place-items: center; color: var(--adm-ink-3); }
+
+/* Bilah komposisi: berapa bagian tiap antrean dari seluruh tugas.
+   Bilahnya visual; chip di bawahnya yang bisa ditekan (sasaran sentuh besar). */
+.dash-mix { margin-top: 10px; }
+
+.dash-mix__bar {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--adm-surface-3);
+}
+
+.dash-mix__seg {
+    display: block;
+    height: 100%;
+    min-width: 6px;
+    background: var(--seg-tone, var(--adm-wine));
+    transition: filter var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-mix__seg:nth-child(6n+1) { --seg-tone: var(--adm-wine); }
+.dash-mix__seg:nth-child(6n+2) { --seg-tone: var(--adm-danger); }
+.dash-mix__seg:nth-child(6n+3) { --seg-tone: var(--adm-warn); }
+.dash-mix__seg:nth-child(6n+4) { --seg-tone: var(--adm-info); }
+.dash-mix__seg:nth-child(6n+5) { --seg-tone: var(--adm-ok); }
+.dash-mix__seg:nth-child(6n) { --seg-tone: var(--adm-ink-3); }
+
+.dash-mix__seg.is-sorot { filter: brightness(1.25); }
+
+.dash-mix__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.dash-mix__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 3px 10px;
+    border: 1px solid var(--adm-line);
+    border-radius: 999px;
+    background: var(--adm-surface);
+    color: var(--adm-ink-2);
+    font: inherit;
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--adm-dur-2) var(--adm-ease),
+                border-color var(--adm-dur-2) var(--adm-ease),
+                color var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-mix__chip b { color: var(--adm-ink); font-variant-numeric: tabular-nums; }
+
+.dash-mix__chip:hover,
+.dash-mix__chip:focus-visible {
+    border-color: var(--adm-line-strong);
+    background: var(--adm-surface-3);
+    color: var(--adm-ink);
+}
+
+.dash-mix__chip:focus-visible { outline: 3px solid var(--adm-link); outline-offset: 2px; }
+
+/* Chip aktif: satu-satunya warna pekat di kartu antrean. */
+.dash-mix__chip[aria-pressed="true"] {
+    background: var(--adm-wine-soft);
+    border-color: var(--adm-wine);
+    color: var(--adm-ink);
+}
+
+.dash-mix__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--seg-tone, var(--adm-wine));
+    flex: none;
+}
+
+.dash-mix__chip:nth-child(6n+1) .dash-mix__dot { --seg-tone: var(--adm-wine); }
+.dash-mix__chip:nth-child(6n+2) .dash-mix__dot { --seg-tone: var(--adm-danger); }
+.dash-mix__chip:nth-child(6n+3) .dash-mix__dot { --seg-tone: var(--adm-warn); }
+.dash-mix__chip:nth-child(6n+4) .dash-mix__dot { --seg-tone: var(--adm-info); }
+.dash-mix__chip:nth-child(6n+5) .dash-mix__dot { --seg-tone: var(--adm-ok); }
+.dash-mix__chip:nth-child(6n) .dash-mix__dot { --seg-tone: var(--adm-ink-3); }
+
+.dash-mix__hint { margin-top: 6px; }
+
+/* Di perangkat sentuh, chip naik ke 44 px — sama dengan kendali kecil admin lain. */
+@media (pointer: coarse) {
+    .dash-mix__chip { min-height: 44px; padding: 8px 14px; }
+}
+
+/* --------------------------------------------------------------------------
+   5. Hari ini, pesanan, pintasan
+   -------------------------------------------------------------------------- */
+
+.dash-today { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@container dash (max-width: 640px) {
+    .dash-today { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dash-today .dash-today__cell {
+    gap: 1px;
+    padding: 10px 12px;
+    background: var(--adm-surface);
+    transition: border-color var(--adm-dur-2) var(--adm-ease),
+                background var(--adm-dur-2) var(--adm-ease),
+                transform var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-today .dash-today__cell:hover {
+    transform: translateY(-1px);
+    background: var(--adm-surface-3);
+}
+
+.dash-today__num {
+    font-size: clamp(1.3rem, 2.2cqi, 1.55rem);
+    font-weight: 900;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-today__label { font-size: var(--adm-fs-xs); font-weight: 700; color: var(--adm-ink-2); }
+.dash-today__meta { font-size: var(--adm-fs-2xs); color: var(--adm-ink-3); }
+.dash-today__foot { margin-top: 8px; }
+
+.dash-orders { display: grid; gap: 6px; }
+
+.dash-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-md);
+    background: var(--adm-surface);
+    color: inherit;
+    text-decoration: none;
+    transition: background var(--adm-dur-2) var(--adm-ease), border-color var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-order:hover,
+.dash-order:focus-visible {
+    background: var(--adm-surface-3);
+    border-color: var(--adm-line-strong);
+}
+
+.dash-order__name { display: block; font-weight: 700; font-size: var(--adm-fs-sm); }
+
+.dash-order__meta {
+    display: block;
+    font-size: var(--adm-fs-2xs);
+    color: var(--adm-ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-order__when {
+    font-size: var(--adm-fs-2xs);
+    color: var(--adm-ink-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Ringkasan 30 hari di bawah grafik: empat angka dalam satu baris tipis. */
+.dash-figure {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px dashed var(--adm-line);
+}
+
+.dash-figure__item { display: grid; gap: 1px; min-width: 0; }
+
+.dash-figure__label {
+    font-size: var(--adm-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--adm-ink-3);
+}
+
+.dash-figure__value {
+    font-size: var(--adm-fs-sm);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+@container dash (max-width: 700px) {
+    .dash-figure { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Kolom kanan baris terakhir: pintasan + catatan mode pengujian. */
+.dash-side { display: grid; gap: var(--adm-gap); align-content: start; }
+
+.dash-jumps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+@container dash (max-width: 460px) {
+    .dash-jumps { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dash-jump {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    padding: 9px 10px;
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-md);
+    background: var(--adm-surface);
+    color: inherit;
+    text-decoration: none;
+    transition: background var(--adm-dur-2) var(--adm-ease),
+                border-color var(--adm-dur-2) var(--adm-ease),
+                transform var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-jump:hover,
+.dash-jump:focus-visible {
+    background: var(--adm-surface-3);
+    border-color: var(--adm-line-strong);
+    transform: translateY(-1px);
+}
+
+.dash-jump__icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--adm-r-sm);
+    background: var(--adm-info-soft);
+    color: var(--adm-info);
+}
+
+.dash-jump strong { display: block; font-size: var(--adm-fs-sm); }
+.dash-jump small { display: block; font-size: var(--adm-fs-2xs); color: var(--adm-ink-2); }
+
+/* --------------------------------------------------------------------------
+   6. Gerak dikurangi & kontras paksa
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-board .is-in .dash-spark__line { animation: none; }
+    a.dash-kpi:hover,
+    a.dash-kpi:active,
+    .dash-queue__link:hover,
+    .dash-today .dash-today__cell:hover,
+    .dash-jump:hover { transform: none; }
+}
+
+@media (forced-colors: active) {
+    /* Warna merek hilang di mode kontras paksa. Yang harus bertahan adalah
+       BENTUK: batas petak, batas segmen, dan garis tren. Tidak ada pewarnaan
+       sistem yang dimatikan di sini. */
+    .dash-kpi,
+    .dash-queue__link,
+    .dash-today .dash-today__cell,
+    .dash-order,
+    .dash-jump { border: 1px solid CanvasText; }
+
+    .dash-kpi::before { background: Highlight; }
+
+    /* Segmen berbagi warna sistem, jadi setiap batas diberi garis agar
+       panjangnya tetap terbaca sebagai bagian-bagian berbeda. */
+    .dash-mix__bar { border: 1px solid CanvasText; }
+    .dash-mix__seg { border-inline-end: 1px solid CanvasText; }
+    .dash-mix__seg:last-child { border-inline-end: 0; }
+    .dash-mix__chip { border: 1px solid CanvasText; }
+    .dash-mix__chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px CanvasText; }
+
+    .dash-spark__area { opacity: .3; }
+}

@@ -170,3 +170,98 @@ warna sistem pada `@media (forced-colors: active)`.
 `a30481f` halaman pesanan · `6dfaa28` perbaikan tes · `e265e27` `SearchText` ·
 `f5c6655` lembar filter + dasbor · `518bcca` spasi ponsel · `dc92440` temuan
 modern-web · `65e9011` skill + `@supports` · `96c1146` pemenggalan teks · `7eb9f09` judul langkah + saturasi gelap · lalu admin: `d07c32f` kartu/radius/sentuh, `33d3e27` warna keadaan, `c06879a` skala tipe + geser sidebar · `89597d6` kontras dasbor + `ContrastAuditTest`.
+
+## Dasbor: tata letak ulang + redesain (putaran 59)
+
+**Masalahnya bukan kurang data.** `DashboardController@admin` sudah mengirim 30
+hari arus kas, pemasukan/pengeluaran hari & bulan, antrean dua arah, tenggat
+terdekat, stok terpakai, acara hari ini, voucher aktif, dan notifikasi belum
+dibaca. Yang salah adalah **bentuk halamannya**: tujuh kartu besar bertumpuk,
+masing-masing selebar layar, dengan satu kartu berisi satu angka. Admin harus
+menggulir tiga layar untuk menjawab dua pertanyaan yang selalu muncul saat panel
+dibuka — "hari ini uangnya bagaimana" dan "apa yang harus kukerjakan sekarang".
+
+### Bentuk baru: lima blok, satu layar pembuka
+
+| # | Blok | Isi | Tinggi kira-kira |
+|---|---|---|---|
+| 1 | Kepala | sapaan, tanggal, tombol Buku kas + jumlah unit menunggu | 88 px |
+| 2 | Petak metrik (4) | uang masuk, pengeluaran, selisih, stok terpakai — semuanya tautan | 118 px |
+| 3 | Grafik ‖ antrean | arus kas 30 hari + ringkasan ‖ "Perlu tindakanmu" yang bisa disaring | ± 330 px |
+| 4 | Hari ini ‖ menunggu pelanggan | tiga angka kegiatan hari ini ‖ tiga antrean milik pelanggan | ± 170 px |
+| 5 | Pesanan terbaru ‖ pintasan | lima pesanan ‖ buku kas, jadwal, voucher, notifikasi + catatan mode uji | ± 200 px |
+
+Yang dihapus: kartu "Uang hari ini" selebar setengah layar (angka pindah ke petak
+metrik, rincian tetap ada di buku kas), kartu busur setengah lingkaran raksasa
+(busur diperkecil ke 56 px di dalam petak stok), dan tiga kartu angka yang
+mengulang isi antrean.
+
+### Yang membuatnya terasa hidup, bukan berdenyut
+
+1. **Sakelar rentang 7/14/30 hari + sorot batang** (pulau React yang sudah ada;
+   markup Blade tetap jadi tampilan dasar bila satu pustaka gagal dimuat).
+2. **Chip saring antrean**: setiap jenis tugas punya chip berisi jumlahnya.
+   Menyorot chip menandai barisnya, menekannya menyembunyikan baris lain,
+   menekan lagi (atau `Escape`) mengembalikan semua. Status dibacakan lewat
+   `role="status"`, jadi perubahan tidak hanya terlihat.
+3. **Garis tren 30 hari** di tiap petak metrik, digambar di server (SVG
+   polyline) lalu dianimasikan sekali saat masuk layar. Petak selisih memakai
+   skala bertanda supaya hari minus tidak menempel di dasar grafik.
+4. **Angka berjalan** (`countUp`) untuk semua nilai rupiah dan persen, hanya bila
+   GSAP tersedia dan pengguna tidak meminta gerak dikurangi.
+5. **Kartu menempel**: antrean tugas tetap terlihat saat halaman digulir, jadi
+   tugas berikutnya bisa ditekan tanpa kembali ke atas.
+
+Tidak ada popup baru, tidak ada fitur bisnis baru, dan tidak ada permintaan
+jaringan tambahan: 30 hari arus kas tetap satu atribut `data-adm-days`.
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `resources/views/roles/admin/dashboard.blade.php` | disusun ulang; angka turunan dihitung di `@php`, bukan kueri baru |
+| `public/css/berkah-dashboard.css` | **baru** — hanya dimuat dasbor; token `--adm-*`, container query, forced-colors |
+| `public/js/adm-dashboard.js` | tambah penyaring antrean; countUp berlaku untuk semua petak |
+
+`berkah-admin.css` tidak disentuh, jadi halaman admin lain tidak ikut berubah dan
+tidak ada halaman yang mengunduh CSS yang tidak dipakainya.
+
+### Kontrak lama yang tetap dijaga
+
+- Teks & rute: `Uang hari ini`, `Pengeluaran`, `Selisih hari ini`,
+  `admin.rental.cashbook.index`, `Grafik batang arus kas tujuh hari`,
+  `Lihat angka tiap hari`, `<caption class="bk-sr-only">`, `adm-bars`,
+  `adm-gauge`, `--arc:{{ $pemakaianPersen }}`, `{{ $papanKeluar }} dari {{ $stokTotal }}`,
+  `Pemakaian stok hari ini`, `Hari ini`, `adm-today`,
+  `admin.rental.schedule.daily-sheet`, `papan dipakai acara`,
+  `Menunggu pelanggan`, `batas konfirmasi terdekat … WIB`, `menunggu sejak`,
+  `Tidak ada unit yang menunggu persetujuan pelanggan saat ini.`
+- Markup yang dikunci tes: `class="adm-ref adm-block"` + `Str::limit($refPenuh, 16, '…')`,
+  `<span class="adm-attention__line">`, `fn (array $baris) => $baris['count'] > 0`,
+  `@forelse($menungguPelanggan as $baris)`, `adm-grid adm-grid--2`
+  (tanpa `adm-grid--split`), `data-adm-nilai`, `data-adm-persen`,
+  `data-adm-days='@json($arusBulanan)'`.
+- Urutan skrip dasbor (React → ReactDOM → htm → SplitText → skrip dasbor, semua
+  `defer`, tanpa CDN) tidak berubah.
+
+### Pemeriksaan yang dijalankan di sandbox
+
+`node /tmp/wasm-php/... php-wasm.js /tmp/phpstub/run.php` →
+**357 lulus, 0 gagal, 354 dilewati** (sama dengan sebelum perubahan; yang
+dilewati tetap tes yang butuh aplikasi/DB). Blade diubah ke PHP lalu
+`php -l` → tanpa galat sintaks; `node --check public/js/adm-dashboard.js` → bersih.
+
+### Yang harus dilihat mata di mesin pengguna
+
+1. `php artisan serve` → masuk sebagai admin → buka dasbor.
+2. Tema **terang** dan **gelap**: petak metrik, garis tren, chip aktif, dan
+   sorotan baris harus tetap terbaca (chip aktif memakai `--adm-wine-soft`).
+3. Jendela 360 px: petak jadi satu kolom, antrean tidak menempel lagi, chip
+   naik ke 44 px (perangkat sentuh).
+4. Papan ketik: `Tab` ke chip → baris tersorot; `Enter` menyaring; `Escape`
+   mengembalikan semua; fokus tetap terlihat (`outline` 3 px).
+5. Aktifkan "kurangi gerak" di sistem: tidak ada angka berjalan, garis tren
+   langsung tampil, tidak ada pergeseran kartu saat disorot.
+6. Mode kontras paksa (Windows): batas petak, batas segmen bilah, dan chip
+   memakai warna sistem; tidak ada informasi yang hanya bergantung pada warna.
+7. Gulir: antrean tugas menempel di kanan sampai baris grafik selesai.

@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+/**
+ * Dasbor admin: tata letak padat dan interaktif (putaran 59).
+ *
+ * Latar belakang: pengendali sudah mengirim 30 hari arus kas, antrean dua arah,
+ * dan angka hari ini, tetapi halaman menyusunnya sebagai tujuh kartu besar
+ * bertumpuk — satu kartu untuk satu angka. Tes ini menjaga bentuk barunya
+ * supaya tidak kembali menjadi tumpukan:
+ *
+ *  - gaya khusus dasbor hidup di berkasnya sendiri dan hanya dimuat dasbor;
+ *  - empat petak metrik adalah tautan, dan semuanya memakai data yang sudah
+ *    dikirim pengendali (bukan kueri baru di dalam view);
+ *  - antrean tugas bisa disaring tanpa popup, dengan status yang dibacakan;
+ *  - CSS-nya memakai token admin, menghormati gerak dikurangi, dan tidak
+ *    menyembunyikan isi saat JavaScript mati.
+ *
+ * Semua pemeriksaan membaca berkas, jadi berjalan tanpa basis data.
+ */
+class AdminDashboardLayoutTest extends TestCase
+{
+    private function dasbor(): string
+    {
+        return (string) File::get(resource_path('views/roles/admin/dashboard.blade.php'));
+    }
+
+    private function cssDasbor(): string
+    {
+        return (string) File::get(public_path('css/berkah-dashboard.css'));
+    }
+
+    public function test_gaya_dasbor_berkas_sendiri_dan_hanya_dimuat_dasbor(): void
+    {
+        $dasbor = $this->dasbor();
+
+        $this->assertStringContainsString('css/berkah-dashboard.css', $dasbor);
+        $this->assertStringContainsString("@push('head')", $dasbor);
+
+        // Halaman admin lain tidak boleh ikut mengunduhnya.
+        $this->assertStringNotContainsString(
+            'berkah-dashboard.css',
+            (string) File::get(public_path('css/berkah-admin.css')),
+            'Berkas gaya dasbor tidak boleh dirujuk dari gaya bersama admin.'
+        );
+
+        $lain = [];
+        foreach (File::allFiles(resource_path('views/roles/admin')) as $file) {
+            if ($file->getFilename() === 'dashboard.blade.php') {
+                continue;
+            }
+            if (str_contains((string) File::get($file->getPathname()), 'berkah-dashboard.css')) {
+                $lain[] = $file->getFilename();
+            }
+        }
+
+        $this->assertSame([], $lain, 'Hanya dasbor yang memuat gaya dasbor.');
+    }
+
+    public function test_petak_metrik_adalah_tautan_dan_tidak_menambah_kueri(): void
+    {
+        $dasbor = $this->dasbor();
+
+        // Empat petak: masuk, keluar, selisih, stok — semuanya bisa dinekan.
+        foreach (['dash-kpi--in', 'dash-kpi--out', 'dash-kpi--net', 'dash-kpi--stock'] as $kelas) {
+            $this->assertStringContainsString($kelas, $dasbor, 'Petak metrik hilang: '.$kelas);
+        }
+        $this->assertSame(4, substr_count($dasbor, 'class="dash-kpi dash-kpi--'), 'Jumlah petak metrik harus empat.');
+        // Kartu bisa diklik: keempat petak adalah tautan, bukan kotak mati.
+        $this->assertSame(4, substr_count($dasbor, '<a class="dash-kpi '), 'Setiap petak metrik harus berupa tautan.');
+
+        // Angka hari ini tetap memakai kait animasi yang sudah dikunci tes lain.
+        $this->assertStringContainsString('data-adm-nilai="{{ (int) $pemasukanHari }}"', $dasbor);
+
+        // View tidak boleh menambah kueri: semua angka turunan dihitung dari
+        // data yang sudah dikirim pengendali.
+        foreach (['DB::', '\\App\\Models\\', '->where(', '->sum('] as $terlarang) {
+            $this->assertStringNotContainsString($terlarang, $dasbor, 'Dasbor menambah kueri di view: '.$terlarang);
+        }
+
+        // Ringkasan 30 hari memakai larik yang sama dengan grafik.
+        $this->assertStringContainsString("array_column(\$arusBulanan, 'masuk')", $dasbor);
+        $this->assertStringContainsString('dash-grid dash-grid--main', $dasbor);
+    }
+
+    public function test_antrean_tugas_bisa_disaring_tanpa_popup(): void
+    {
+        $dasbor = $this->dasbor();
+        $js = (string) File::get(public_path('js/adm-dashboard.js'));
+
+        // Tombol saring berupa chip asli, bukan div yang diberi peran.
+        $this->assertStringContainsString('data-dash-chip=', $dasbor);
+        $this->assertStringContainsString('aria-pressed="false"', $dasbor);
+        $this->assertStringContainsString('role="status"', $dasbor);
+
+        // Penyaring berjalan di klien: sembunyikan baris lain, bacakan status,
+        // dan kembalikan semuanya dengan Escape.
+        $this->assertStringContainsString("querySelectorAll('[data-dash-chip]')", $js);
+        $this->assertStringContainsString("querySelectorAll('[data-dash-row]')", $js);
+        $this->assertStringContainsString('li.hidden =', $js);
+        $this->assertStringContainsString("event.key === 'Escape'", $js);
+        $this->assertStringContainsString("setAttribute('aria-pressed'", $js);
+
+        // Tanpa JavaScript, semua baris tetap dirender server.
+        $this->assertStringContainsString('@forelse($menungguPelanggan as $baris)', $dasbor);
+        $this->assertStringContainsString('Tidak ada unit yang menunggu persetujuan pelanggan saat ini.', $dasbor);
+    }
+
+    public function test_css_dasbor_memakai_token_dan_hormati_preferensi_pengguna(): void
+    {
+        $css = $this->cssDasbor();
+        $tanpaKomentar = preg_replace('!/\*.*?\*/!s', '', $css);
+
+        // Tata letak padat: container query, bukan media query lebar layar,
+        // supaya petak tetap rapi ketika sidebar menutup.
+        $this->assertStringContainsString('container-type: inline-size', $tanpaKomentar);
+        $this->assertStringContainsString('@container dash', $tanpaKomentar);
+
+        // Warna hanya dari token admin — tidak ada nilai heksadesimal lepas.
+        $this->assertDoesNotMatchRegularExpression('/#[0-9a-f]{3,8}\b/i', $tanpaKomentar);
+
+        // Setiap transisi menyebut properti (bukan `all`).
+        $this->assertStringNotContainsString('transition: all', $tanpaKomentar);
+
+        // Gerak dan kontras: dua preferensi pengguna yang wajib dihormati.
+        $this->assertStringContainsString('prefers-reduced-motion: reduce', $tanpaKomentar);
+        $this->assertStringContainsString('forced-colors: active', $tanpaKomentar);
+        $this->assertStringNotContainsString('forced-color-adjust: none', $tanpaKomentar);
+
+        // Ukuran teks di luar skala admin tidak boleh muncul.
+        preg_match_all('/font-size:\s*([^;}]+)/', $tanpaKomentar, $cocok);
+        $asing = [];
+        foreach ($cocok[1] as $nilai) {
+            $nilai = trim($nilai);
+            if (str_starts_with($nilai, 'var(--adm-fs-')
+                || str_starts_with($nilai, 'clamp(')
+                || str_starts_with($nilai, 'max(')
+                || $nilai === 'inherit'
+                || str_ends_with($nilai, 'em')) {
+                continue;
+            }
+            $asing[] = $nilai;
+        }
+        $this->assertSame([], $asing, 'Ukuran teks di luar skala: '.implode(', ', $asing));
+    }
+}
