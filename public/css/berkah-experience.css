@@ -2380,3 +2380,134 @@ html[data-theme="dark"] .bk-order-items {
         order: -1;
     }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Rapian tampilan halaman pesanan pelanggan (putaran 57)
+
+   Dua halaman: daftar "Pesanan sewa" dan detail satu pesanan. Patokannya sama
+   dengan checkout — kartu ber-radius 22 px, padding yang sama, satu warna
+   garis — supaya perpindahan checkout → pesanan → detail tidak terasa pindah
+   aplikasi.
+   ══════════════════════════════════════════════════════════════════════════ */
+.bk-orders {
+    max-width: 1120px;
+}
+
+.bk-order-filter,
+.bk-inbox-empty {
+    border-radius: 22px;
+}
+
+.bk-order-filter {
+    padding: clamp(16px, 2.6vw, 22px);
+}
+
+.bk-order-card__mark {
+    border-radius: 14px;
+}
+
+/* Label status sebagai pil: bentuknya kini sama dengan status unit di
+   checkout, bukan kotak kecil bersudut 9 px. */
+.bk-order-status span {
+    border-radius: 999px;
+    padding: 5px 10px;
+}
+
+/* ── Seluruh kartu pesanan bisa diklik ────────────────────────────────────
+   Tautan "Lihat detail" tetap satu-satunya tujuan, tetapi lapisan tak terlihat
+   di atas kartu membuat sisa kartu ikut menjadi sasaran ketuk. Ini yang
+   diharapkan orang dari sebuah kartu; sebelumnya hanya tulisan di dasarnya
+   yang bisa ditekan. */
+.bk-order-card {
+    position: relative;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.bk-order-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.bk-order-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px #5a243014;
+}
+
+/* Hanya fokus papan ketik yang diberi cincin. Klik tetikus tidak perlu cincin
+   besar di sekeliling kartu. */
+.bk-order-card:has(.bk-order-card__link:focus-visible) {
+    outline: 3px solid #bc5b75;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-order-card {
+        transition: none;
+    }
+
+    .bk-order-card:hover {
+        transform: none;
+    }
+}
+
+/* ── Detail pesanan ─────────────────────────────────────────────────────── */
+.bk-order-detail [hidden] {
+    display: none !important;
+}
+
+.bk-order-detail .card {
+    margin-bottom: 16px;
+    border-color: #ecdcd6;
+    border-radius: 22px;
+}
+
+.bk-order-detail .card.body {
+    padding: clamp(16px, 2.6vw, 22px);
+}
+
+.bk-order-detail .card > h2,
+.bk-order-detail .items .card h2 {
+    margin: 0 0 10px;
+    font-size: 1.02rem;
+}
+
+.bk-order-detail .items {
+    gap: 16px;
+}
+
+/* Tombol per papan selebar kartu di ponsel, dan cukup lebar di layar besar
+   supaya sejajar kiri dengan teks di atasnya. */
+.bk-order-detail .items .card > .btn {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    justify-content: center;
+}
+
+@media (min-width: 701px) {
+    .bk-order-detail .items .card > .btn {
+        width: auto;
+        min-width: 220px;
+    }
+}
+
+.bk-order__intro {
+    border-radius: 26px;
+}
+
+.bk-order__print {
+    min-height: 46px;
+}
+
+@media (max-width: 560px) {
+    .bk-order__intro {
+        border-radius: 22px;
+    }
+
+    .bk-order__print {
+        width: 100%;
+        justify-content: center;
+    }
+}

@@ -35,9 +35,15 @@
             {{-- Angka per status memakai label yang sama dengan penyaring di
                  atasnya. Dulu di sini ditulis singkat ("Menunggu") sehingga
                  pelanggan melihat dua nama untuk satu keadaan yang sama. --}}
+            {{-- Hanya status yang benar-benar ada yang ditampilkan. Dulu ketiga
+                 status selalu muncul, termasuk "Dibatalkan: 0", sehingga tiga
+                 pil bersudut sama bersaing untuk dibaca padahal satu saja yang
+                 penting. --}}
             <div class="bk-order-status">
                 @foreach(\App\Support\RentalLabels::CUSTOMER_STATUS as $nilaiStatus => $labelStatus)
-                    <span>{{ $labelStatus }}: {{ $order->{$nilaiStatus.'_units_count'} }}</span>
+                    @if((int) $order->{$nilaiStatus.'_units_count'} > 0)
+                        <span>{{ $labelStatus }}: {{ $order->{$nilaiStatus.'_units_count'} }}</span>
+                    @endif
                 @endforeach
             </div>
             @if($order->working_units_count || $order->ready_units_count || $order->done_units_count)

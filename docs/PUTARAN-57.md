@@ -100,6 +100,34 @@ satu blok bertanda "Rapian tampilan checkout".
 5. **Tinggi kartu kemajuan** tidak lagi menyisakan 6 px kosong di bawah langkah
    tahapan.
 
+## Rapian tampilan halaman pesanan pelanggan
+
+Daftar **Pesanan sewa** dan **Detail pesanan** kini memakai patokan yang sama dengan
+checkout: kartu radius 22 px, padding satu `clamp()`, garis `#ecdcd6`, lebar halaman
+1120 px.
+
+1. **Seluruh kartu pesanan bisa diklik.** Sebelumnya hanya tulisan "Lihat detail" di
+   dasar kartu yang bisa ditekan. Sekarang lapisan tak terlihat di atas kartu
+   mengikuti tautan yang sama — perilaku yang diharapkan orang dari sebuah kartu.
+   Cincin fokus hanya muncul untuk papan ketik (`:has(:focus-visible)`), bukan saat
+   diklik dengan tetikus.
+2. **Kartu hidup saat disentuh kursor**: terangkat 2 px dengan bayangan lembut;
+   dimatikan saat `prefers-reduced-motion: reduce`.
+3. **Status bernilai nol tidak lagi ditampilkan.** Dulu ketiga status selalu muncul
+   ("Menunggu konfirmasi: 1 · Dikonfirmasi: 0 · Dibatalkan: 0"), tiga pil bersudut
+   sama yang bersaing untuk dibaca padahal satu yang penting. Kini hanya yang ada
+   isinya.
+4. **Pil status** radius 9 px → 999 px, bentuknya sama dengan status unit di checkout.
+5. **Detail pesanan**: kartu `.card body` lama (radius 20, padding 18) diselaraskan
+   lewat pembungkus `.bk-order-detail` — tanpa mengubah satu kolom pun. Tombol
+   "Lihat detail unit" selebar kartu di ponsel, 220 px di layar lebar; tombol
+   "Ringkasan cetak" selebar layar di ponsel.
+6. `[hidden]` di halaman detail ikut dipastikan menyembunyikan, seperti di checkout.
+
+Tes penjaga tampilan: `tests/Feature/OrderPageAppearanceTest.php` (4 tes) — kartu bisa
+diklik, radius kartu = checkout, pembungkus ada, status nol dilewati. Tes ini berjalan
+tanpa basis data, jadi ikut hijau di sandbox.
+
 ## Belum selesai di putaran ini
 
 - Halaman masuk: sudah diperiksa, kolom isiannya sudah kotak ber-radius dan satu

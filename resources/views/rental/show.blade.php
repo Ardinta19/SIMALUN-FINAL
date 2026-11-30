@@ -1,6 +1,7 @@
 @extends('catalog.layout')
 @section('title', 'Detail pesanan')
 @section('content')
+<div class="bk-order-detail">
 <p><a data-smart-back class="bk-back" href="{{ route('rental.orders.index') }}">← Pesanan saya</a></p>
 {{-- Kepala pesanan dibuat satu bahasa dengan checkout: bidang anggur, satu
      kalimat janji, lalu rincian administratif (referensi, tenggat, voucher)
@@ -73,4 +74,5 @@
 @empty<p>Pesanan ini belum memiliki unit.</p>@endforelse
 </div>
 <script src="{{ asset('js/rental-share.js') }}?v={{ filemtime(public_path('js/rental-share.js')) }}" defer></script>
+</div>
 @endsection
