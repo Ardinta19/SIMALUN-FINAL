@@ -24,6 +24,17 @@
         background: #2e242a; color: #f7edf0; font: inherit; cursor: pointer;
     }
     .pv-bar button:hover { background: #3a2c33; }
+    .pv-bar button[aria-pressed="true"] { background: #f2a1b4; color: #1a1216; border-color: #f2a1b4; }
+    .pv-lebar { display: flex; gap: 6px; margin-left: auto; }
+    .pv-lebar button, #pv-tema { margin-left: 0; min-height: 34px; padding: 6px 12px; font-size: 12px; }
+    #pv-tema { margin-left: 10px; }
+    .pv-stage { margin: 0 auto; max-width: 1272px; background: var(--adm-cream); }
+    .pv-stage[data-lebar="375"], .pv-stage[data-lebar="768"] {
+        box-shadow: 0 18px 60px -30px rgba(0, 0, 0, .55);
+        outline: 1px solid var(--adm-line);
+    }
+    .pv-stage[data-lebar="375"] { max-width: 375px; }
+    .pv-stage[data-lebar="768"] { max-width: 768px; }
     .pv-content { max-width: 1272px; margin: 0 auto; padding: 20px clamp(14px, 2.4vw, 24px) 44px; }
     .pv-note { max-width: 1272px; margin: 0 auto; padding: 0 clamp(14px, 2.4vw, 24px); font-size: 12px; color: var(--adm-ink-3); }
 </style>
@@ -33,9 +44,15 @@
 <div class="pv-bar">
     <strong>Pratinjau dashboard</strong>
     <p>Data contoh · tanpa sidebar · anggap lebar jendela = lebar isi</p>
+    <div class="pv-lebar" role="group" aria-label="Lebar pratinjau">
+        <button type="button" data-lebar="375" aria-pressed="false">Ponsel 375</button>
+        <button type="button" data-lebar="768" aria-pressed="false">Tablet 768</button>
+        <button type="button" data-lebar="penuh" aria-pressed="true">Penuh</button>
+    </div>
     <button type="button" id="pv-tema" aria-pressed="false">Tema gelap</button>
 </div>
 
+<div class="pv-stage" id="pv-stage" data-lebar="penuh">
 <main class="adm-content pv-content">
     <div class="dash-board">
 
@@ -456,10 +473,21 @@
 
     <p class="pv-note">Pratinjau statis dengan data contoh. Huruf memakai font sistem; aplikasi memakai Plus Jakarta Sans.</p>
 </main>
+</div>
 
 <script>
     // Tema: token gelap ada di html[data-theme="dark"] pada berkah-admin.css.
     (function () {
+        var panggung = document.getElementById('pv-stage');
+        document.querySelectorAll('button[data-lebar]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                panggung.setAttribute('data-lebar', btn.getAttribute('data-lebar'));
+                document.querySelectorAll('button[data-lebar]').forEach(function (lain) {
+                    lain.setAttribute('aria-pressed', lain === btn ? 'true' : 'false');
+                });
+            });
+        });
+
         var tombol = document.getElementById('pv-tema');
         tombol.addEventListener('click', function () {
             var gelap = document.documentElement.getAttribute('data-theme') === 'dark';
