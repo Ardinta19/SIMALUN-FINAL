@@ -42,7 +42,7 @@
         <div class="bk-co__top">
             <a class="bk-back" href="#">← Kembali ke keranjang</a>
             <div class="bk-co__intro">
-                <span class="bk-kicker">Pesanan · 2 papan</span>
+                <span class="bk-kicker">Pesanan · 1 papan</span>
                 <h1>Selesaikan pesananmu</h1>
                 <p class="bk-co__lead">Isi empat hal untuk tiap papan. Tanggal langsung ditahan 24 jam dan admin mengonfirmasi — tanpa perlu chat.</p>
                 <ul class="bk-co__trust">
@@ -75,7 +75,7 @@
                         <header class="bk-co-unit__head">
                             <span class="bk-co-unit__num" aria-hidden="true">01</span>
                             <div class="bk-co-unit__id">
-                                <h2 id="co-demo-heading">Unit 1 dari 2 · papanjumbo1</h2>
+                                <h2 id="co-demo-heading">Unit 1 dari 1 · papanjumbo1</h2>
                                 <p class="bk-co-unit__meta"><span class="price">Rp 75.000</span> <span class="muted">/ hari</span> · <span class="bk-swatch bk-swatch--sm" style="--bk-swatch:#2b3fb0" aria-hidden="true"></span> Warna <strong>Biru</strong></p>
                             </div>
                             <span class="bk-co-unit__state" data-co-unit-state data-complete="1">Lengkap</span>
@@ -91,14 +91,14 @@
                         <div class="bk-co-panel" role="tabpanel" id="co-panel-1" aria-labelledby="co-tab-1" data-co-panel="1" data-co-active>
                             <p class="bk-co-panel__hint">Tanggal acara juga tanggal papan diterima.</p>
                             <div class="row">
-                                <label for="co-event">Tanggal acara dan penerimaan <span class="bk-req">(wajib)</span><input type="date" id="co-event" value="2026-12-20"></label>
-                                <label for="co-ends">Tanggal pengembalian <span class="bk-req">(wajib)</span><input type="date" id="co-ends" value="2026-12-21"></label>
+                                <label for="co-event">Tanggal acara dan penerimaan <span class="bk-req">(wajib)</span><input type="date" id="co-event" value="2026-12-20" required></label>
+                                <label for="co-ends">Tanggal pengembalian <span class="bk-req">(wajib)</span><input type="date" id="co-ends" value="2026-12-21" required></label>
                             </div>
                             <p class="bk-date-shortcut"><button type="button" class="btn secondary">Pakai tanggal yang sama (sewa satu hari)</button></p>
                         </div>
                         <div class="bk-co-panel" role="tabpanel" id="co-panel-2" aria-labelledby="co-tab-2" data-co-panel="2">
-                            <label for="co-recipient">Nama penerima <span class="bk-req">(wajib)</span><input id="co-recipient" value="Sari"></label>
-                            <label for="co-greeting">Ucapan <span class="bk-req">(wajib)</span><textarea id="co-greeting" rows="3">Selamat atas wisudamu, semoga sukses selalu.</textarea></label>
+                            <label for="co-recipient">Nama penerima <span class="bk-req">(wajib)</span><input id="co-recipient" value="Sari" required></label>
+                            <label for="co-greeting">Ucapan <span class="bk-req">(wajib)</span><textarea id="co-greeting" rows="3" required>Selamat atas wisudamu, semoga sukses selalu.</textarea></label>
                             <label for="co-notes">Permintaan desain <span class="bk-muted-mark">(opsional)</span><textarea id="co-notes" rows="3" placeholder="Contoh: Nuansa putih dan merah muda, tambahkan nama penerima."></textarea></label>
                             <p class="bk-co-panel__hint">Punya contoh gambar? <a class="bk-co-link" href="#co-refs">Unggah foto referensi</a> — satu unggahan untuk semua papan.</p>
                         </div>
@@ -149,7 +149,7 @@
                     <section class="bk-items bk-co-card" aria-labelledby="co-items-title">
                         <div class="bk-items__head">
                             <h2 id="co-items-title">Item yang dipesan</h2>
-                            <span class="bk-items__count">2 papan</span>
+                            <span class="bk-items__count">1 papan</span>
                         </div>
                         <p class="bk-items__hint">Harga satuan katalog, sebelum paket, item tambahan, dan ongkos. Rincian akhir muncul di halaman pesanan.</p>
                         <ul class="bk-items__list">
@@ -161,26 +161,17 @@
                                 </div>
                                 <span class="bk-items__price">Rp 300.000</span>
                             </li>
-                            <li class="bk-items__row">
-                                <span class="bk-items__num" aria-hidden="true">02</span>
-                                <div class="bk-items__body">
-                                    <p class="bk-items__name"><a href="#">moyu</a></p>
-                                    <p class="bk-items__meta">Tanggal belum dipilih · 1 unit</p>
-                                </div>
-                                <span class="bk-items__price">Rp 19.999</span>
-                            </li>
                         </ul>
                     </section>
 
                     <div class="bk-co-card bk-co-ready">
                         <h2>Kesiapan pesanan</h2>
-                        <ul class="bk-co-checklist">
-                            <li data-complete="1"><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Unit 1 · papanjumbo1</strong><small>Jadwal, ucapan, serah terima</small></span></li>
-                            <li><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Unit 2 · moyu</strong><small>Jadwal, ucapan, serah terima</small></span></li>
-                            <li><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Ketentuan</strong><small>Centang persetujuan di bawah</small></span></li>
+                        <ul class="bk-co-checklist" data-co-checklist>
+                            <li data-co-check-unit="1"><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Unit 1 · papanjumbo1</strong><small data-co-check-count>Jadwal, ucapan, serah terima</small></span></li>
+                            <li data-co-check="terms"><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Ketentuan</strong><small data-co-check-count>Centang persetujuan di bawah</small></span></li>
                         </ul>
                         <p class="bk-co-ready__note">Total dan ongkir tampil di halaman pesanan.</p>
-                        <label class="bk-consent"><input type="checkbox"><span>Saya telah membaca dan menyetujui ketentuan penyewaan, serta memahami pesanan ini masih dalam pengujian dan belum merupakan reservasi.</span></label>
+                        <label class="bk-consent"><input type="checkbox" name="terms" required><span>Saya telah membaca dan menyetujui ketentuan penyewaan, serta memahami pesanan ini masih dalam pengujian dan belum merupakan reservasi.</span></label>
                         <p class="bk-co-note"><strong>Masih dalam pengujian.</strong> Jangan kirim pembayaran nyata.</p>
                         <button class="btn bk-co-submit" type="submit" data-checkout-submit>Kirim pesanan</button>
                         <p class="muted" data-checkout-status role="status" aria-live="polite"></p>
@@ -193,70 +184,154 @@
 
 <script src="../../public/js/berkah-scramble.js"></script>
 <script>
-    /* Tiruan kecil berkah-checkout.js: tab, tombol Lanjut/Kembali, dan
-       persentase kemajuan. Bagian yang belum lengkap tetap dihitung supaya
-       efek mendaratnya angka bisa dicoba. */
+    /* Tiruan berkah-checkout.js — logika yang sama dengan halaman asli:
+       isian wajib dihitung per bagian, tab bertanda centang bila bagiannya
+       lengkap, label status unit berubah, dan kemajuan keseluruhan mengikuti
+       jumlah isian wajib yang terisi. */
     (function () {
         var root = document.querySelector('[data-bk-co]');
-        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-co-tab]'));
-        var panels = Array.prototype.slice.call(root.querySelectorAll('[data-co-panel]'));
-        var next = root.querySelector('[data-co-next]');
-        var prev = root.querySelector('[data-co-prev]');
-        var label = root.querySelector('[data-co-progress-label]');
-        var pct = root.querySelector('[data-co-progress-pct]');
+        var form = root.querySelector('form');
+        var units = Array.prototype.slice.call(root.querySelectorAll('[data-co-unit]'));
+        var labels = ['Jadwal', 'Ucapan & desain', 'Serah terima'];
+        var terms = form.querySelector('input[name="terms"]');
+        var submit = root.querySelector('[data-checkout-submit]');
+        var progressLabel = root.querySelector('[data-co-progress-label]');
+        var pctNode = root.querySelector('[data-co-progress-pct]');
         var fill = root.querySelector('[data-co-progress-fill]');
         var bar = root.querySelector('[data-co-progressbar]');
-        var steps = Array.prototype.slice.call(root.querySelectorAll('[data-co-stage]'));
-        var aktif = 1;
+        var stages = {
+            unit: root.querySelector('[data-co-stage="unit"]'),
+            terms: root.querySelector('[data-co-stage="terms"]'),
+            send: root.querySelector('[data-co-stage="send"]')
+        };
 
-        function tampil(nomor) {
-            aktif = Math.min(3, Math.max(1, nomor));
+        function isFilled(field) {
+            if (field.type === 'checkbox' || field.type === 'radio') return field.checked;
+            return String(field.value == null ? '' : field.value).trim() !== '';
+        }
+
+        function requiredFields(scope) {
+            return Array.prototype.filter.call(scope.querySelectorAll('[required]'), function (field) {
+                return !field.disabled && field.type !== 'hidden' && field.type !== 'submit';
+            });
+        }
+
+        function missingFields(scope) {
+            return requiredFields(scope).filter(function (field) { return !isFilled(field); });
+        }
+
+        function markComplete(node, complete) {
+            if (!node) return;
+            if (complete) node.setAttribute('data-complete', '1');
+            else node.removeAttribute('data-complete');
+        }
+
+        function setStage(node, state) {
+            if (node) node.setAttribute('data-state', state);
+        }
+
+        function progress() {
+            var required = requiredFields(form);
+            var missing = required.filter(function (field) { return !isFilled(field); });
+            var done = required.length - missing.length;
+            var pct = required.length ? Math.round((done / required.length) * 100) : 100;
+
+            progressLabel.textContent = missing.length
+                ? done + ' dari ' + required.length + ' isian wajib'
+                : 'Semua isian wajib lengkap';
+
+            if (window.bkScramble) window.bkScramble(pctNode, pct + '%');
+            else pctNode.textContent = pct + '%';
+
+            fill.style.width = pct + '%';
+            bar.setAttribute('aria-valuenow', String(pct));
+            bar.setAttribute('aria-valuetext', done + ' dari ' + required.length + ' isian wajib terisi');
+            bar.classList.toggle('is-complete', pct === 100);
+
+            var unitsDone = units.every(function (unit) { return missingFields(unit).length === 0; });
+            var termsDone = !terms || terms.checked;
+
+            setStage(stages.unit, unitsDone ? 'done' : 'active');
+            setStage(stages.terms, termsDone ? 'done' : (unitsDone ? 'active' : 'todo'));
+            setStage(stages.send, unitsDone && termsDone ? 'active' : 'todo');
+
+            var termsItem = root.querySelector('[data-co-check="terms"]');
+            if (termsItem) {
+                var counter = termsItem.querySelector('[data-co-check-count]');
+                if (counter) counter.textContent = termsDone ? 'Disetujui' : 'Centang persetujuan di bawah';
+                markComplete(termsItem, termsDone);
+            }
+
+            submit.classList.toggle('is-ready', missing.length === 0);
+        }
+
+        function refreshUnit(unit, index) {
+            var missing = missingFields(unit).length;
+            var state = unit.querySelector('[data-co-unit-state]');
+            if (state) {
+                state.textContent = missing ? missing + ' isian lagi' : 'Lengkap';
+                markComplete(state, missing === 0);
+            }
+
+            Array.prototype.forEach.call(unit.querySelectorAll('[data-co-tab]'), function (tab) {
+                var panel = unit.querySelector('[data-co-panel="' + tab.getAttribute('data-co-tab') + '"]');
+                markComplete(tab, panel ? missingFields(panel).length === 0 : false);
+            });
+
+            var item = root.querySelector('[data-co-check-unit="' + (index + 1) + '"]');
+            if (item) {
+                var counter = item.querySelector('[data-co-check-count]');
+                if (counter) counter.textContent = missing ? missing + ' isian lagi' : 'Selesai';
+                markComplete(item, missing === 0);
+            }
+
+            progress();
+        }
+
+        units.forEach(function (unit, index) {
+            var tabs = Array.prototype.slice.call(unit.querySelectorAll('[data-co-tab]'));
+            var panels = Array.prototype.slice.call(unit.querySelectorAll('[data-co-panel]'));
+            var prev = unit.querySelector('[data-co-prev]');
+            var next = unit.querySelector('[data-co-next]');
+            var active = 1;
+
+            function activate(step) {
+                active = Math.min(3, Math.max(1, step));
+
+                tabs.forEach(function (tab) {
+                    var on = tab.getAttribute('data-co-tab') === String(active);
+                    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+                    tab.tabIndex = on ? 0 : -1;
+                });
+
+                panels.forEach(function (panel) {
+                    if (panel.getAttribute('data-co-panel') === String(active)) panel.setAttribute('data-co-active', '');
+                    else panel.removeAttribute('data-co-active');
+                });
+
+                if (prev) prev.hidden = active === 1;
+                if (next) next.textContent = active === 3 ? 'Lanjut ke ketentuan' : 'Lanjut: ' + labels[active];
+            }
 
             tabs.forEach(function (tab) {
-                var hidup = Number(tab.getAttribute('data-co-tab')) === aktif;
-                tab.setAttribute('aria-selected', hidup ? 'true' : 'false');
-                tab.tabIndex = hidup ? 0 : -1;
-                tab.toggleAttribute('data-complete', Number(tab.getAttribute('data-co-tab')) < aktif);
+                tab.addEventListener('click', function () { activate(Number(tab.getAttribute('data-co-tab'))); });
             });
 
-            panels.forEach(function (panel) {
-                panel.toggleAttribute('data-co-active', Number(panel.getAttribute('data-co-panel')) === aktif);
-            });
+            if (next) next.addEventListener('click', function () { if (active < 3) activate(active + 1); });
+            if (prev) prev.addEventListener('click', function () { activate(active - 1); });
 
-            prev.hidden = aktif === 1;
-            next.textContent = aktif === 3 ? 'Lanjut: kirim pesanan' : (aktif === 1 ? 'Lanjut: Ucapan & desain' : 'Lanjut: Serah terima');
-        }
+            unit.addEventListener('input', function () { refreshUnit(unit, index); });
+            unit.addEventListener('change', function () { refreshUnit(unit, index); });
 
-        function kemajuan() {
-            var nilai = (aktif - 1) * 34;
-            if (aktif === 3) nilai = 68;
-
-            fill.style.width = nilai + '%';
-            bar.setAttribute('aria-valuenow', nilai);
-            label.textContent = aktif === 1 ? 'Mulai isi pesanan' : (aktif === 2 ? 'Ucapan & desain' : 'Serah terima');
-
-            if (window.bkScramble) window.bkScramble(pct, nilai + '%');
-            else pct.textContent = nilai + '%';
-
-            steps.forEach(function (step, i) {
-                step.removeAttribute('data-state');
-                if (i < aktif - 1) step.setAttribute('data-state', 'done');
-                if (i === aktif - 1) step.setAttribute('data-state', 'active');
-            });
-        }
-
-        tabs.forEach(function (tab) {
-            tab.addEventListener('click', function () {
-                tampil(Number(tab.getAttribute('data-co-tab')));
-                kemajuan();
-            });
+            activate(1);
+            refreshUnit(unit, index);
         });
 
-        next.addEventListener('click', function () { tampil(aktif + 1); kemajuan(); });
-        prev.addEventListener('click', function () { tampil(aktif - 1); kemajuan(); });
+        form.addEventListener('input', progress);
+        form.addEventListener('change', progress);
+        if (terms) terms.addEventListener('change', progress);
 
-        tampil(1);
-        kemajuan();
+        progress();
     })();
 </script>
 </body>

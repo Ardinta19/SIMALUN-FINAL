@@ -336,3 +336,26 @@ sentuh admin sudah naik ke 44 px lewat `@media (pointer: coarse)`.
 Tes: `UiKitTest` bertambah satu (`test_progres_pesanan_dan_teks_kartu_punya_padanan_gelap`)
 dan `ScrambleNumbersTest` diperluas ke aturan `.price*`. Sandbox: **386 lulus,
 0 gagal, 354 dilewati**.
+
+## 12. Pratinjau checkout meniru halaman asli
+
+Versi pertama `docs/preview/checkout-isi.html` hanya menghias: persentase naik
+per tab, dan tab diberi centang semata karena berada di kiri tab aktif. Halaman
+asli bekerja lain — tab bertanda bila **isian wajib di bagian itu** lengkap,
+label unit berbunyi "n isian lagi", dan kemajuan menghitung seluruh isian wajib
+di formulir. Sekarang pratinjau memakai logika yang sama:
+
+- isian wajib dihitung dengan `[required]` yang tidak dinonaktifkan;
+- tab, label unit, dan butir daftar kesiapan masing-masing bertanda/mundur
+  sesuai isinya, bukan urutan tab;
+- bilah kemajuan memakai `aria-valuenow`, `aria-valuetext`, kelas `is-complete`,
+  dan tombol kirim mendapat `is-ready` hanya saat tidak ada isian kosong;
+- tiga tahap (Detail papan → Ketentuan → Kirim) berpindah seperti aslinya, dan
+  label tombol Lanjut mengikuti `labels[active]` ("Lanjut ke ketentuan" di
+  langkah terakhir).
+
+Diverifikasi tanpa peramban: skrip jsdom memuat berkas pratinjau, mencentang
+persetujuan, mengosongkan satu isian, lalu memindahkan tab — **24 pemeriksaan
+lolos** (persentase 80% → 100% → 80%, `is-ready`, tiga tahap, tiga label
+tombol). Pratinjau juga tinggal satu papan supaya cocok dengan daftar
+kesiapan dan ringkasan item.
