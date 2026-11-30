@@ -24,15 +24,22 @@ final class PublicMedia
      */
     public static function tautanSiap(): bool
     {
-        $tautan = public_path('storage');
-        if (! is_dir($tautan)) {
+        /*
+         * Penilaian memakai `realpath()`, BUKAN `is_dir()` pada tautannya.
+         * Di Windows, `is_dir()` dan `is_link()` bisa menjawab false untuk
+         * symlink yang sebenarnya sehat (tautan dibuat PHP, lalu dibaca ulang
+         * sebagai reparse point) — akibatnya admin diberi tahu "foto belum
+         * tertaut" padahal semuanya baik. `realpath()` selalu menyelesaikan
+         * tautan ke folder sungguhan, jadi jawabannya konsisten.
+         */
+        $nyata = realpath(public_path('storage'));
+        $seharusnya = realpath(storage_path('app/public'));
+
+        if ($nyata === false || $seharusnya === false) {
             return false;
         }
 
-        $nyata = realpath($tautan);
-        $seharusnya = realpath(storage_path('app/public'));
-
-        return $nyata !== false && $seharusnya !== false && $nyata === $seharusnya;
+        return $nyata === $seharusnya && is_dir($nyata);
     }
 
     /** Jalur nyata `public/storage`, null bila tidak ada. */
@@ -49,9 +56,25 @@ final class PublicMedia
         return realpath(storage_path('app/public')) ?: storage_path('app/public');
     }
 
-    /** Apakah `public/storage` berupa tautan sistem (bukan folder biasa). */
+    /** Apakah `public/storage` berupa tautan (symlink/junction), bukan folder biasa. */
     public static function berupaTautan(): bool
     {
-        return is_link(public_path('storage'));
+        $tautan = public_path('storage');
+
+        if (is_link($tautan)) {
+            return true;
+        }
+
+        $nyata = realpath($tautan);
+        if ($nyata === false) {
+            return false;
+        }
+
+        // Tautan yang tidak dilaporkan `is_link()` (junction Windows) tetap
+        // terlihat dari `realpath` yang menunjuk tempat lain.
+        return strcasecmp(
+            str_replace('\\', '/', $nyata),
+            str_replace('\\', '/', $tautan)
+        ) !== 0;
     }
 }
