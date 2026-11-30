@@ -77,6 +77,28 @@ php artisan storage:link
 ```
 
 Tautan ini tidak ikut Git, jadi harus dibuat sekali di setiap pemasangan.
+
+Kalau `php artisan storage:link` menjawab **"link already exists" tetapi foto
+tetap rusak**, jalankan pemeriksaan:
+
+```powershell
+php artisan media:check
+```
+
+Perintah ini memisahkan tiga penyebab yang tampak sama di peramban:
+
+| Hasil `media:check` | Artinya | Tindakan |
+| --- | --- | --- |
+| `public/storage menunjuk …` (peringatan) | Tautan ada, tetapi menunjuk folder lain (sisa pemasangan lama / junction ke proyek lain) | Hapus `public\storage`, lalu `php artisan storage:link` |
+| `Berkas tidak ada: Papan #3 …` | Record di basis data menunjuk foto yang tidak ada di mesin ini (basis data disalin, foto terhapus) | Unggah ulang foto lewat panel katalog |
+| `public/storage belum ada` | Tautan belum dibuat | `php artisan storage:link` |
+
+Pemeriksaan tambahan tanpa artisan:
+
+```powershell
+Get-Item public\storage | Format-List LinkType, Target, Attributes
+Get-ChildItem storage\app\public -Recurse -File | Select-Object -First 10 FullName
+```
 Kalau Windows menolak membuat symlink, jalankan terminal **sebagai
 Administrator**, atau aktifkan **Developer Mode**, atau pakai junction:
 
