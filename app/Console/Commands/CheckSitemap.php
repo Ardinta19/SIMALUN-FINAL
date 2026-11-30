@@ -6,6 +6,7 @@ use App\Support\SitemapAudit;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Periksa peta situs sebelum didaftarkan ke mesin pencari.
@@ -30,6 +31,25 @@ class CheckSitemap extends Command
     {
         $basis = rtrim((string) ($this->option('basis') ?: config('app.url')), '/');
         $galat = [];
+
+        /*
+         * Pemeriksaan ini memuat papan dari basis data. Kalau MySQL/MariaDB
+         * belum menyala, kegagalannya mudah disalahartikan sebagai "sitemap
+         * rusak" — padahal yang perlu dinyalakan adalah servernya. Beri jalan
+         * keluar yang jelas, bukan tumpukan QueryException.
+         */
+        try {
+            DB::connection()->getPdo();
+        } catch (\Throwable $kesalahan) {
+            $this->error('Basis data tidak bisa dihubungi.');
+            $this->line('  '.strtok($kesalahan->getMessage(), "\n"));
+            $this->newLine();
+            $this->line('Nyalakan MySQL/MariaDB lalu jalankan ulang perintah ini.');
+            $this->line('Panduan langkah demi langkah: docs/MULAI-LOKAL.md');
+            $this->line('Catatan: `php artisan test` tidak terpengaruh — pengujian memakai SQLite di memori.');
+
+            return self::FAILURE;
+        }
 
         $respons = $this->minta('/sitemap.xml');
         $xml = (string) $respons->getContent();
