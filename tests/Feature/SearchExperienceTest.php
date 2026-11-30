@@ -57,7 +57,10 @@ class SearchExperienceTest extends TestCase
         $kategori = $this->kategori();
         $this->papan('Papan Ucapan Bunga', $kategori);
 
-        $this->getJson(route('search.suggest', ['scope' => 'katalog', 'q' => 'ucapa']))
+        // "ucapn" bukan potongan kata apa pun: pencarian biasa tidak
+        // menemukannya, jadi koreksi memang perlu ditawarkan. ("ucapa" justru
+        // potongan "ucapan" sehingga sudah ditemukan tanpa koreksi.)
+        $this->getJson(route('search.suggest', ['scope' => 'katalog', 'q' => 'ucapn']))
             ->assertOk()
             ->assertJsonPath('total', 0)
             ->assertJsonPath('koreksi', 'Papan Ucapan Bunga');
@@ -99,7 +102,7 @@ class SearchExperienceTest extends TestCase
         $kategori = $this->kategori();
         $this->papan('Papan Ucapan Bunga', $kategori);
 
-        $this->get(route('welcome', ['q' => 'ucapa']))
+        $this->get(route('welcome', ['q' => 'ucapn']))
             ->assertOk()
             ->assertSee('Menampilkan hasil untuk')
             ->assertSee('Papan Ucapan Bunga');

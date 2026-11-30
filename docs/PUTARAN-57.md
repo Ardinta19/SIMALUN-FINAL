@@ -34,6 +34,19 @@ komponen yang sama (`.bk-search`):
 | `RentalCatalogController`, `RentalOrderController` | pencarian + `$koreksi` |
 | `catalog/index.blade.php`, `rental/index.blade.php` | komponen, notice koreksi, keadaan kosong |
 
+## Pelajaran dari uji di mesin pengguna
+
+Empat tes gagal pada percobaan pertama. Dua sebabnya, dan keduanya bukan salahnya
+fitur — salahnya tes yang saya tulis:
+
+1. **`ucapa` bukan salah ketik yang bisa dikoreksi**, karena ia potongan kata
+   "ucapan": pencarian biasa (`LIKE %ucapa%`) sudah menemukannya, sehingga koreksi
+   tidak pernah dijalankan. Tes koreksi sekarang memakai `ucapn` — bukan potongan
+   kata apa pun, dan memang hanya koreksi yang bisa menemukannya.
+2. **Kalimat cakupan pesanan berbeda bentuk** dari dua halaman lain ("Mencari di
+   pesananmu sendiri:" vs "Mencari di: …"). Yang diperbaiki bukan tesnya, melainkan
+   kalimatnya: ketiga halaman kini berbunyi "Mencari di: …".
+
 ## Batas yang dijaga
 
 - Saran pesanan **hanya** milik pengguna yang sedang masuk; tamu dan pelanggan lain
