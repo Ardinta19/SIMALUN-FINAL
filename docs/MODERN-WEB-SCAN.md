@@ -17,3 +17,37 @@ pada 307 berkas, dari 52 aturan deterministik (≈20% korpus panduan).
 Pindai ini hanya memeriksa aturan deterministik. Panduan selebihnya dicari dengan
 `npx modern-web-guidance search <topik>` — belum dijalankan, dan belum ada paket
 yang dipasang ke dalam repositori.
+
+## Pemasangan skill
+
+Diperintahkan pengguna: **pasang di repo, terapkan pada project**.
+
+```
+npx modern-web-guidance@latest install --agent universal --agent claude-code --agent codex -y
+```
+
+Hasil: `.agents/skills/modern-web-guidance` (233 berkas, ±4 MB), symlink
+`.claude/skills`, dan `skills-lock.json`. Keempat jalur itu **masuk `.gitignore`**,
+jadi repo tetap bersih — `git status` tidak berubah. Perintah tanpa `--agent` akan
+berhenti dengan `[SKILLS_PROMPT_REQUIRES_TTY]` karena meminta pilihan agen secara
+interaktif. Telemetri dimatikan dengan `DISABLE_TELEMETRY=1`.
+
+## Yang diterapkan dari panduan
+
+| Panduan | Penerapan |
+| --- | --- |
+| `fluid-scaling` | Padding kartu memakai satuan wadah (`cqi`), bukan lebar layar, sehingga kartu di kolom sempit tidak lagi menerima padding selebar-layar. Dibungkus `@supports (padding: 1cqi)`; cadangan `2.6vw` tetap ada. Wadah: `.bk-co__main`, `.bk-order-cards`, `.bk-tracking-list`. |
+| `animate-to-intrinsic-sizes` | Membuka/menutup `<details>` (kode voucher, ketentuan) dianimasikan tinggi aslinya lewat `interpolate-size: allow-keywords` + `::details-content`, dibungkus `@supports`. Peramban lama tetap membuka seketika. |
+| `ime-safe-enter-submit` | Enter pada tombol "Lewati" layar pembuka diabaikan saat `isComposing`. |
+
+Keduanya dijaga `tests/Feature/ModernWebGuidanceTest.php` (5 tes): pembungkus
+`@supports` tidak boleh hilang, dan skill agen tidak boleh masuk git.
+
+## Sengaja tidak dipakai
+
+- `closedby="any"` pada `<dialog>`: Chrome 134+, sedangkan aplikasi ini masih
+  melayani WebView lama. Pendengar tutup manual tetap jadi jalur utama.
+- `<progress>` untuk batang kemajuan: kehilangan gradien dan animasi lebar;
+  `role="progressbar"` + `aria-valuenow` sudah terpasang.
+- `interpolate-size` global di semua elemen: dibatasi ke dua komponen yang
+  membuka/menutup, agar tidak ada animasi tinggi tak terduga di tempat lain.

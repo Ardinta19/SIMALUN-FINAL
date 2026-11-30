@@ -26,3 +26,10 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Skill agen (modern-web-guidance). Dipasang lokal untuk Claude Code/Codex,
+# tidak ikut repo: ±4 MB berisi korpus panduan, bukan bagian aplikasi.
+/.agents
+/.claude
+/agent
+/skills-lock.json

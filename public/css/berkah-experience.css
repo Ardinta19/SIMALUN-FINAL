@@ -2567,3 +2567,57 @@ html[data-theme="dark"] .bk-order-items {
         transition: none;
     }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Dua pola dari panduan modern-web-guidance (Google Chrome) yang dipasang di
+   repo ini. Keduanya dibungkus @supports: peramban lama tetap memakai nilai
+   sebelumnya, jadi tidak ada halaman yang bergantung pada fitur baru.
+
+   1. Padding kartu mengikuti LEBAR KARTU, bukan lebar layar (`fluid-scaling`).
+      Sebelumnya `2.6vw` berarti kartu di kolom sempit menerima padding yang
+      sama dengan kartu selebar layar. Dengan satuan `cqi`, padding mengikuti
+      wadahnya sendiri — dan di layar ponsel tetap mentok di 16 px.
+
+   2. Membuka/menutup `<details>` dianimasikan tinggi aslinya
+      (`animate-to-intrinsic-sizes`) lewat `interpolate-size` + `::details-content`.
+      Tanpa `@supports`, isi tetap muncul seketika seperti biasa.
+   ══════════════════════════════════════════════════════════════════════════ */
+@supports (padding: 1cqi) {
+    .bk-co__main,
+    .bk-order-cards,
+    .bk-tracking-list {
+        container-type: inline-size;
+    }
+
+    .bk-co__main > .bk-co-unit,
+    .bk-co__main > .bk-co-card,
+    .bk-order-cards > .bk-order-card,
+    .bk-tracking-list > .bk-tracking-item {
+        padding: clamp(16px, 3.4cqi, 22px);
+    }
+}
+
+@supports (interpolate-size: allow-keywords) {
+    :root {
+        interpolate-size: allow-keywords;
+    }
+
+    .bk-co-more::details-content,
+    .bk-co-terms__more::details-content {
+        block-size: 0;
+        overflow: clip;
+        transition: block-size .25s ease, content-visibility .25s allow-discrete;
+    }
+
+    .bk-co-more[open]::details-content,
+    .bk-co-terms__more[open]::details-content {
+        block-size: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-co-more::details-content,
+    .bk-co-terms__more::details-content {
+        transition: none;
+    }
+}
