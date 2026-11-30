@@ -1,0 +1,91 @@
+# AUDIT 59 — Guest & auth (putaran 64)
+
+Langkah kedua alur: **guest → auth**. Putaran ini menyelesaikan bagian **auth**
+sampai ke detailnya; bagian **guest** sudah diaudit dan pekerjaannya dicatat di
+bagian 4 untuk putaran berikutnya.
+
+---
+
+## 1. Temuan utama: lima layar masuk, tiga bahasa visual
+
+| Layar | Rupa sebelum |
+|---|---|
+| Masuk (`/login`) | latar wine penuh + kartu kaca, aksen **cyan** `#90e0ef` |
+| Daftar (`/register`) | salinan rupa masuk (± 800 baris CSS sebaris, aksen cyan yang sama) |
+| Lupa / atur ulang sandi | panel terbelah **krem** (`.auth-shell`) — bahasa visual ketiga |
+| Konfirmasi sandi | kartu abu-abu bawaan **Breeze** (`x-guest-layout` versi lama) |
+| Verifikasi email | sama dengan konfirmasi |
+
+Pelanggan yang lupa sandi berpindah dari kartu kaca wine → panel krem → kartu
+abu-abu dalam satu alur. Tidak ada satu pun alasan produk untuk itu; semuanya
+sisa dari dua generasi kode yang berbeda.
+
+## 2. Yang disatukan
+
+Satu cangkang untuk **lupa sandi, atur ulang sandi, konfirmasi sandi, dan
+verifikasi email**:
+
+- `public/css/berkah-auth-shell.css` — rupa halaman masuk (latar wine, kartu
+  kaca, label huruf besar, tombol pil) diangkat menjadi rupa bersama. Palet
+  literal, bukan token tema, karena halaman ini selalu gelap-wine di kedua tema
+  (teks putih tetap lolos kontras).
+- `resources/views/layouts/guest.blade.php` — kini hanya berisi merek, kartu,
+  kaki halaman, dan tautan kembali; seluruh gaya berasal dari berkas di atas.
+  Tidak ada lagi `<style>` sebaris di view auth.
+- `public/js/auth-forms.js` — satu skrip untuk keempat layar.
+
+Akibatnya `auth/forgot-password.blade.php` turun dari 50 baris CSS+markup
+tercampur menjadi markup formulir saja, dan `confirm-password` /
+`verify-email` tidak lagi memakai komponen bawaan Breeze.
+
+## 3. Detail yang ditutup
+
+| Detail | Sebelum | Sesudah |
+|---|---|---|
+| Aksen tautan | cyan di atas wine (di luar palet merek) | rose-krem `#ffd3dd`, sama di masuk & daftar |
+| Tampilkan kata sandi | hanya di halaman masuk | semua kolom sandi (atur ulang, konfirmasi) |
+| Caps Lock | tidak ada tanda | peringatan halus saat Caps Lock menyala |
+| Dua sandi sama? | baru ketahuan setelah kirim | dicek saat mengetik, diumumkan `aria-live` |
+| Panjang minimal | tidak disebut | `minlength="8"` + petunjuk “Minimal 8 karakter” |
+| Keadaan memuat | tidak ada | tombol berputar + `aria-busy`, pulih lewat `pageshow` |
+| Sasaran sentuh | tombol ikon 28 px di layar lama | 44 × 44 px (lihat mata, kembali, tautan sekunder) |
+| Cincin fokus | bawaan peramban | `outline: 3px solid #fff` — terlihat di atas wine |
+| Tagline | ditulis ulang di tiap layar | satu sumber `Laundry::tagline()` di cangkang |
+| `noindex` | ditulis di setiap view | diwarisi dari cangkang (dan tetap diuji) |
+| Komponen mati | 4 komponen Breeze tak terpakai | dihapus; tes “setiap view bisa dijangkau” kembali hijau |
+
+Halaman **masuk** dan **daftar** sengaja tidak dibongkar pada putaran ini:
+keduanya adalah pintu depan dengan animasi splash, dan mengganti strukturnya
+tanpa verifikasi visual berisiko lebih besar daripada manfaatnya. Yang diubah
+hanya aksen cyan → rose supaya satu keluarga warna dengan cangkang baru.
+
+## 4. Guest: hasil audit (dikerjakan putaran berikutnya)
+
+Yang sudah baik dan **tidak** perlu disentuh:
+
+- Pencarian katalog: tiga pencarian terakhir, saran saat mengetik, koreksi
+  salah ketik, “Mencari di: …”, filter aktif yang bisa dilepas satu per satu,
+  dan keadaan kosong yang menawarkan tanggal lain.
+- Gerak: Lenis + GSAP dimuat lewat `_form_controls`, seluruh animasi menghormati
+  `prefers-reduced-motion`.
+- Sasaran sentuh navigasi ≥ 44 px; kartu-kartu katalog adalah tautan penuh.
+
+Utang yang dicatat (belum dikerjakan):
+
+1. `catalog/layout.blade.php` menyimpan ± 4 KB CSS sebaris yang menduplikasi
+   token (`--wine`, `--line`, `--ink`) — saat token tema berubah, katalog tidak
+   ikut. Perlu dipindah ke berkas, seperti yang baru dilakukan pada auth.
+2. Kartu produk, halaman detail, dan keranjang perlu satu putaran visual
+   (375/768/penuh + tema gelap) sebelum alur checkout.
+3. Navigasi pelanggan di ponsel membungkus menjadi dua baris; perlu diputuskan
+   apakah tetap dua baris atau diringkas menjadi satu baris dengan “Lainnya”.
+
+## 5. Verifikasi
+
+- `tests/Feature/AuthScreensTest.php` (baru, 4 tes): satu cangkang untuk keempat
+  layar, tidak ada `<style>` sebaris, tombol lihat sandi, Caps Lock, `aria-live`
+  pada pesan pembanding, 44 px, `prefers-reduced-motion`, aksen rose, dan
+  `#ffd3dd` di masuk/daftar.
+- Suite sandbox: **369 lulus, 0 gagal, 354 dilewati**.
+- Pratinjau statis: `docs/preview/masuk.html` (tiga layar dalam satu halaman,
+  memakai CSS asli + `auth-forms.js`).

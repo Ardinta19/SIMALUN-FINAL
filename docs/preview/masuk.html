@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pratinjau layar auth — Berkah Kreatif</title>
+<link rel="stylesheet" href="../../public/css/berkah-auth-shell.css">
+<style>
+    /* Bingkai pratinjau saja — bukan bagian aplikasi. */
+    .pv-note {
+        position: relative; z-index: 1;
+        width: 100%; max-width: 440px; margin: 0 auto 1rem;
+        font: 600 12px/1.6 'Plus Jakarta Sans', system-ui, sans-serif;
+        color: rgba(255, 255, 255, .72); text-align: center;
+    }
+    .pv-note b { color: #ffd3dd; }
+    .pv-stack { display: grid; gap: 1.4rem; justify-items: center; width: 100%; }
+    .pv-stack .auth-card { max-width: 440px; }
+</style>
+</head>
+<body class="auth-page">
+
+<div id="ambient" aria-hidden="true">
+    <span class="ambient-flower" style="left:12%;top:24%">✿</span>
+    <span class="ambient-flower" style="right:12%;top:48%;animation-delay:-2s">✿</span>
+    <span class="ambient-flower" style="left:24%;bottom:12%;animation-delay:-4s">✿</span>
+</div>
+
+<a href="#" id="btn-back" title="Kembali ke katalog" aria-label="Kembali ke katalog">&#8592;</a>
+
+<main id="page">
+    <div id="header">
+        <div id="drum-wrap">
+            <img src="../../public/images/logo-104.png" width="104" height="104" alt="Logo Berkah Kreatif">
+        </div>
+        <div class="wm-name">Berkah Kreatif</div>
+        <div class="wm-sub wm-sub--line">Papan bunga untuk momen istimewa</div>
+        <div class="wm-bar"></div>
+    </div>
+
+    <p class="pv-note">Pratinjau: <b>tiga layar</b> yang kini memakai satu cangkang — lupa sandi, atur ulang, verifikasi.</p>
+
+    <!-- 1. Lupa kata sandi -->
+    <div class="pv-stack">
+    <div class="auth-card">
+        <a class="auth-back" href="#">&#8592; Kembali ke masuk</a>
+        <h1 class="card-title">Lupa kata sandi?</h1>
+        <p class="card-sub">Masukkan email yang kamu pakai untuk akun ini. Kami kirimkan tautan untuk membuat kata sandi baru — tautannya berlaku 60 menit.</p>
+
+        <div class="alert alert-success" role="status">
+            <span>Jika email itu terdaftar, tautan pemulihan sudah dikirim. Periksa kotak masuk dan folder spam.</span>
+        </div>
+
+        <form data-auth-form>
+            <div class="form-group">
+                <label class="form-label" for="recovery-email">Email akun</label>
+                <div class="input-wrap">
+                    <span class="input-icon" aria-hidden="true">✉</span>
+                    <input class="form-input" id="recovery-email" type="email" placeholder="Contoh: nama@email.com" value="nama@email.com">
+                </div>
+            </div>
+            <button type="submit" class="auth-submit">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text">Kirim tautan pemulihan</span>
+            </button>
+        </form>
+
+        <div class="auth-links">
+            <span>Belum punya akun? <a href="#">Daftar</a></span>
+        </div>
+    </div>
+
+    <!-- 2. Atur ulang kata sandi -->
+    <div class="auth-card">
+        <a class="auth-back" href="#">&#8592; Kembali ke masuk</a>
+        <h1 class="card-title">Buat kata sandi baru</h1>
+        <p class="card-sub">Isi email akunmu, lalu pilih kata sandi baru. Minimal 8 karakter.</p>
+
+        <form data-auth-form>
+            <div class="form-group">
+                <label class="form-label" for="reset-email">Email akun</label>
+                <div class="input-wrap">
+                    <span class="input-icon" aria-hidden="true">✉</span>
+                    <input class="form-input" id="reset-email" type="email" placeholder="Contoh: nama@email.com">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="new-password">Kata sandi baru</label>
+                <div class="input-wrap">
+                    <span class="input-icon" aria-hidden="true">🔒</span>
+                    <input class="form-input" id="new-password" type="password" placeholder="Minimal 8 karakter" minlength="8">
+                    <button type="button" class="pw-toggle" data-auth-toggle="new-password" hidden title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                        <span data-glyph="eye">👁</span><span data-glyph="eye-off" hidden>🙈</span>
+                    </button>
+                </div>
+                <p class="field-hint" data-caps-hint hidden>Caps Lock sedang menyala.</p>
+            </div>
+
+            <div class="form-group" data-auth-match="new-password">
+                <label class="form-label" for="confirm-password">Ulangi kata sandi baru</label>
+                <div class="input-wrap">
+                    <span class="input-icon" aria-hidden="true">🔒</span>
+                    <input class="form-input" id="confirm-password" type="password" placeholder="Tulis ulang kata sandi baru" minlength="8">
+                    <button type="button" class="pw-toggle" data-auth-toggle="confirm-password" hidden title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                        <span data-glyph="eye">👁</span><span data-glyph="eye-off" hidden>🙈</span>
+                    </button>
+                </div>
+                <p class="field-error" data-match-msg aria-live="polite" hidden></p>
+            </div>
+
+            <button type="submit" class="auth-submit">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text">Simpan kata sandi</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- 3. Verifikasi email -->
+    <div class="auth-card">
+        <h1 class="card-title">Verifikasi email kamu</h1>
+        <p class="card-sub">Kami sudah mengirim tautan verifikasi ke alamat email yang kamu daftarkan. Buka tautan itu untuk mengaktifkan akun — biasanya tiba dalam hitungan detik, kadang sampai satu menit.</p>
+
+        <div class="alert alert-success" role="status">
+            <span>Tautan verifikasi baru sudah dikirim. Periksa kotak masuk dan folder spam.</span>
+        </div>
+
+        <form data-auth-form>
+            <button type="submit" class="auth-submit">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text">Kirim ulang tautan</span>
+            </button>
+        </form>
+
+        <p class="field-hint auth-inline-note">Salah alamat email? Keluar lalu daftar ulang dengan email yang benar.</p>
+
+        <div class="auth-links">
+            <button type="button" class="auth-linkbtn">Keluar dari akun ini</button>
+        </div>
+    </div>
+
+    </div>
+
+    <div id="footer">
+        <span>&copy; 2026 Berkah Kreatif · Papan bunga</span>
+        <span>Mode pengujian — belum untuk transaksi nyata</span>
+    </div>
+</main>
+
+<script src="../../public/js/auth-forms.js"></script>
+</body>
+</html>

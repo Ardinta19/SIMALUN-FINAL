@@ -52,7 +52,7 @@ html, body {
 }
 @keyframes ring-spin { to{transform:rotate(360deg);} }
 .wm-name { font-weight:800; font-size:clamp(1.4rem,5.5vw,1.9rem); color:#fff; letter-spacing:-.5px; text-shadow:0 3px 18px rgba(0,0,0,.28); line-height:1; }
-.wm-sub  { font-size:clamp(var(--bk-fs-2xs),1.8vw,var(--bk-fs-xs)); font-weight:800; color:rgba(144,224,239,.9); letter-spacing:5px; text-transform:uppercase; margin-top:.18rem; }
+.wm-sub  { font-size:clamp(var(--bk-fs-2xs),1.8vw,var(--bk-fs-xs)); font-weight:800; color:#ffd3dd; letter-spacing:5px; text-transform:uppercase; margin-top:.18rem; }
 .wm-bar  { width:60px; height:2.5px; background:#a92143; border-radius:99px; margin:.3rem auto 0; opacity:.75; }
 
 /* ── CARD ── */
@@ -228,7 +228,7 @@ html, body {
 /* Rupa kotak centang diatur berkah-ui-kit.css; di sini hanya perataan. */
 .terms-cb { flex-shrink:0; margin-top:2px; }
 .terms-txt { font-size:var(--bk-fs-2xs); font-weight:700; color:rgba(255,255,255,.75); line-height:1.5; }
-.terms-txt a { color:rgba(144,224,239,.9); text-decoration:none; font-weight:900; }
+.terms-txt a { color:#ffd3dd; text-decoration:none; font-weight:900; }
 
 /* ── BUTTONS ── */
 .btn-row { display:flex; gap:.6rem; margin-top:1.1rem; }
@@ -283,7 +283,7 @@ html, body {
   font-size:var(--bk-fs-xs); font-weight:700; color:rgba(255,255,255,.65);
 }
 .login-row a {
-  color:rgba(144,224,239,.95); text-decoration:none; font-weight:900; transition:color .2s;
+  color:#ffd3dd; text-decoration:none; font-weight:900; transition:color .2s;
 }
 .login-row a:hover { color:#fff; }
 

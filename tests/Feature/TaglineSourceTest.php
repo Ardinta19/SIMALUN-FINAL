@@ -28,7 +28,9 @@ class TaglineSourceTest extends TestCase
             'catalog/layout.blade.php',
             'catalog/customer-navigation.blade.php',
             'auth/login.blade.php',
-            'auth/forgot-password.blade.php',
+            // Lupa/atur ulang sandi, konfirmasi, dan verifikasi kini berbagi
+            // cangkang `layouts/guest`, jadi tagline-nya hidup di sana.
+            'layouts/guest.blade.php',
             'rental/public-like.blade.php',
         ];
 

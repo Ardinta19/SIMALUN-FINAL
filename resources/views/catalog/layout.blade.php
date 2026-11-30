@@ -68,6 +68,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .checkout-form [data-checkout-unit] h3{padding-top:18px;border-top:1px solid var(--line)}
 .checkout-terms ul{padding-left:1.3em}.checkout-terms li{margin:.7em 0;line-height:1.65}
 @media(max-width:420px){.cart-item{grid-template-columns:76px minmax(0,1fr);gap:12px}.cart-image{width:76px}.cart-actions .btn{width:100%}}
+/* Baris tautan kaki halaman (mis. peta). Dulu ditulis style sebaris. */
+.footer-link-row{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin:6px 0 0}
+.footer-link-row a{min-height:44px;display:inline-flex;align-items:center}
 @media(max-width:650px){.top .nav{width:100%;margin-left:0;gap:6px 16px}.nav a{font-size:var(--bk-fs-sm);padding:8px 0}.wrap h1{margin-top:4px}.row>*{min-width:min(100%,150px)}}
 </style>
 {{-- Gaya katalog berlaku untuk semua peran. Sebelumnya admin yang membuka
@@ -110,7 +113,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     @include('catalog._ribbon', ['withSteps' => false])
 @endunless
 @if($bkMaps && $bkMaps !== '#')
-<div style="display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:6px"><a href="{{ $bkMaps }}" target="_blank" rel="noopener">Lokasi di Google Maps</a></div>
+<p class="footer-link-row"><a href="{{ $bkMaps }}" target="_blank" rel="noopener">Lokasi di Google Maps</a></p>
 @endif
 </footer>
 @auth

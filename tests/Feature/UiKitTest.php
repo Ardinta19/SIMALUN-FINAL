@@ -907,10 +907,20 @@ class UiKitTest extends TestCase
         );
         $this->assertStringContainsString('body.guest-body .bk-theme-btn.bk-theme-dock', $css);
 
-        foreach (['auth/login', 'auth/register', 'auth/forgot-password'] as $view) {
+        foreach (['auth/login', 'auth/register'] as $view) {
             $html = File::get(resource_path('views/'.$view.'.blade.php'));
             $this->assertMatchesRegularExpression('/<body[^>]*class="auth-page"/', $html, $view);
             $this->assertStringContainsString("layouts.component._ui_kit", $html, $view);
+        }
+
+        // Halaman auth yang memakai cangkang: kelas dan ui-kit berasal dari
+        // `layouts/guest`, jadi yang diperiksa adalah cangkangnya.
+        $shell = File::get(resource_path('views/layouts/guest.blade.php'));
+        $this->assertMatchesRegularExpression('/<body[^>]*class="auth-page"/', $shell, 'layouts.guest');
+        $this->assertStringContainsString('layouts.component._ui_kit', $shell, 'layouts.guest');
+
+        foreach (['auth/forgot-password', 'auth/confirm-password', 'auth/verify-email'] as $view) {
+            $this->assertStringContainsString('<x-guest-layout', File::get(resource_path('views/'.$view.'.blade.php')), $view.' harus memakai cangkang auth.');
         }
     }
 

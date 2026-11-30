@@ -660,8 +660,14 @@ class UiDefaultsTest extends TestCase
         $this->assertStringContainsString('@auth<meta name="robots" content="noindex">@endauth', $catalog);
         $this->assertStringNotContainsString('<meta name="robots" content="noindex">@endif', $catalog);
 
-        foreach (['auth/login.blade.php', 'auth/register.blade.php', 'auth/forgot-password.blade.php', 'layouts/guest.blade.php'] as $relative) {
+        foreach (['auth/login.blade.php', 'auth/register.blade.php', 'layouts/guest.blade.php'] as $relative) {
             $this->assertStringContainsString('noindex', File::get(resource_path('views/'.$relative)), $relative.' harus noindex.');
+        }
+
+        // Halaman auth yang memakai cangkang tidak perlu menulis ulang meta:
+        // yang dijaga adalah bahwa mereka benar-benar memakai cangkang itu.
+        foreach (['auth/forgot-password', 'auth/confirm-password', 'auth/verify-email'] as $relative) {
+            $this->assertStringContainsString('<x-guest-layout', File::get(resource_path('views/'.$relative.'.blade.php')), $relative.' harus memakai cangkang auth bersama.');
         }
     }
 
