@@ -1888,3 +1888,98 @@ html[data-theme="dark"] .cart-empty__icon {
     background: var(--theme-surface-2);
     color: var(--theme-accent-light, var(--theme-ink));
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Progres pesanan pelanggan — tema gelap (putaran 64)
+   ──────────────────────────────────────────────────────────────────────────
+   `.bk-progress` (lima langkah pesanan), `.bk-stage` (bilah ramping di kartu
+   pesanan), dan `.bk-order-progress` (chip status) dulu memakai nilai terang
+   literal: garis #ecdfe2, titik #f4e9e6, label #7c6068. Di atas kartu gelap
+   ketiganya tenggelam, dan label 12 px turun di bawah 4,5:1. Sekarang memakai
+   token tema yang sama dengan komponen lain.
+   ══════════════════════════════════════════════════════════════════════════ */
+html[data-theme="dark"] .bk-progress__item + .bk-progress__item::before {
+    background: var(--theme-line-soft);
+}
+
+html[data-theme="dark"] .bk-progress__item[data-state="done"]::before,
+html[data-theme="dark"] .bk-progress__item[data-state="current"]::before {
+    background: var(--theme-brand-strong);
+}
+
+html[data-theme="dark"] .bk-progress__dot {
+    background: var(--theme-surface-3);
+    color: var(--theme-ink-lt);
+}
+
+html[data-theme="dark"] .bk-progress__item[data-state="done"] .bk-progress__dot {
+    background: var(--theme-brand);
+    color: #fff;
+}
+
+html[data-theme="dark"] .bk-progress__item[data-state="current"] .bk-progress__dot {
+    background: var(--theme-brand-strong);
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--theme-line);
+}
+
+html[data-theme="dark"] .bk-progress__label {
+    color: var(--theme-ink-mid);
+}
+
+html[data-theme="dark"] .bk-progress__item[data-state="current"] .bk-progress__label {
+    color: var(--theme-accent-text);
+}
+
+html[data-theme="dark"] .bk-progress__hint {
+    color: var(--theme-ink-lt);
+}
+
+html[data-theme="dark"] .bk-stage__seg {
+    background: var(--theme-line-soft);
+}
+
+html[data-theme="dark"] .bk-stage__seg[data-state="done"] {
+    background: var(--theme-brand);
+}
+
+html[data-theme="dark"] .bk-stage__seg[data-state="current"] {
+    background: var(--theme-brand-strong);
+}
+
+html[data-theme="dark"] .bk-stage__text {
+    color: var(--theme-ink-mid);
+}
+
+html[data-theme="dark"] .bk-stage__text strong {
+    color: var(--theme-accent-text);
+}
+
+html[data-theme="dark"] .bk-order-progress span {
+    background: var(--theme-surface-2);
+    color: var(--theme-accent-text);
+}
+
+/* Judul bagian di dalam kartu checkout ("Item tambahan") dan dua kalimat
+   penjaga di kartu katalog: tinta gelap literal yang hilang di tema gelap. */
+html[data-theme="dark"] .bk-co-subhead {
+    color: var(--theme-ink);
+}
+
+html[data-theme="dark"] .bk-catalog-hook {
+    color: var(--theme-ink-mid);
+}
+
+html[data-theme="dark"] .bk-catalog-hook strong {
+    color: var(--theme-accent-text);
+}
+
+html[data-theme="dark"] .bk-product-assurance {
+    border-color: var(--theme-line);
+    border-left-color: var(--theme-brand-strong);
+    background: var(--theme-surface-2);
+}
+
+html[data-theme="dark"] .bk-product-assurance strong {
+    color: var(--theme-ink);
+}

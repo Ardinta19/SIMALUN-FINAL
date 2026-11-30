@@ -298,3 +298,41 @@ Tes: `CheckoutFlowTest` bertambah dua — `test_perapian_tampilan_tidak_mengubah
 (mengunci bentuk tab, sasaran 44 px, CTA 52 px, digit tabular, dan pasangan
 gelapnya) serta `test_pratinjau_checkout_memakai_berkas_asli_tanpa_cdn`.
 Sandbox: **385 lulus, 0 gagal, 354 dilewati**.
+
+## 11. Penyisiran detail setelah checkout
+
+Empat hal yang hanya terlihat kalau diperiksa satu per satu:
+
+1. **Tab ketiga tidak pernah tersembunyi.** Di bawah 560 px tab checkout dulu
+   digeser ke samping (`overflow-x: auto`) sehingga "Serah terima" berada di
+   luar layar tanpa petunjuk apa pun. Sekarang tab **membungkus** dan berbagi
+   lebar; bonusnya cincin fokus tidak lagi terpotong wadah bergulir.
+2. **Jarak kolom kanan tidak dobel.** `.bk-co__aside` memakai `gap: 16px`,
+   sedangkan setiap `.bk-co-card` membawa `margin-bottom: 14px` — di dalam grid
+   margin tidak menyusut, jadi jaraknya 30 px. Ditambahkan
+   `.bk-co__aside > * { margin-bottom: 0 }`.
+3. **Tema gelap untuk progres pesanan.** `.bk-progress` (lima langkah),
+   `.bk-stage` (bilah ramping), dan `.bk-order-progress` (chip status) memakai
+   nilai terang literal: garis `#ecdfe2`, titik `#f4e9e6`, label `#7c6068`,
+   petunjuk `#6f5960`. Di atas kartu gelap label 12 px turun di bawah 4,5:1.
+   Semua kini memakai token tema (`--theme-line-soft`, `--theme-surface-3`,
+   `--theme-brand`, `--theme-ink-mid`, `--theme-accent-text`).
+4. **Tinta gelap yang hilang di tema gelap.** `.bk-co-subhead` ("Item
+   tambahan" di checkout), `.bk-catalog-hook` + `strong` (kalimat penjaga di
+   kartu katalog), dan `.bk-product-assurance` (kotak jaminan di halaman
+   detail) memakai tinta `#54051f`/`#7a5c64`. Ketiganya kini memakai
+   `--theme-ink`/`--theme-ink-mid`/`--theme-surface-2`.
+
+Sisiran angka: satu aturan `.price, .price__total, .price__per, .price__calc,
+.bk-rating-total { font-variant-numeric: tabular-nums }` di `berkah-ui-kit.css`
+menutup label harga di luar kartu katalog — keranjang, checkout, dan halaman
+pesanan memakai berkas yang sama, jadi tidak perlu diulang per halaman.
+
+Yang diperiksa dan **tidak** perlu diubah: `?v=filemtime` sudah dipasang pada
+setiap CSS/JS di kedua layout; `aria-live` pada keranjang dan checkout sudah
+tepat; semua animasi checkout hening di `prefers-reduced-motion`; sasaran
+sentuh admin sudah naik ke 44 px lewat `@media (pointer: coarse)`.
+
+Tes: `UiKitTest` bertambah satu (`test_progres_pesanan_dan_teks_kartu_punya_padanan_gelap`)
+dan `ScrambleNumbersTest` diperluas ke aturan `.price*`. Sandbox: **386 lulus,
+0 gagal, 354 dilewati**.

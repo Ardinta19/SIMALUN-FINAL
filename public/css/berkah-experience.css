@@ -1838,6 +1838,12 @@ body.bk-experience {
     padding-right: 2px;
 }
 
+/* Kartu-kartu di kolom kanan sudah diberi jarak oleh `gap` grid; margin
+   bawaan `.bk-co-card` akan menjumlah sehingga jaraknya dua kali lipat. */
+.bk-co__aside > * {
+    margin-bottom: 0;
+}
+
 .bk-co-ready {
     padding: 20px;
     border-color: #ecd6dc;
@@ -1953,18 +1959,13 @@ body.bk-experience {
         border-radius: 22px;
     }
 
-    .bk-co-tabs {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .bk-co-tabs::-webkit-scrollbar {
-        display: none;
-    }
-
+    /* Di ponsel tab dibuat membungkus, bukan menggeser ke samping: bagian
+       ketiga ("Serah terima") sebelumnya bisa berada di luar layar dan tidak
+       pernah ditemukan. Membungkus juga membuat cincin fokus tidak terpotong
+       oleh wadah bergulir. */
     .bk-co-tab {
-        flex: none;
+        flex: 1 1 auto;
+        justify-content: center;
     }
 
     .bk-co-unit__head {

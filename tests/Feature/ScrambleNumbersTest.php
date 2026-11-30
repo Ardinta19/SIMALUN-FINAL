@@ -77,6 +77,10 @@ class ScrambleNumbersTest extends TestCase
         $experience = File::get(public_path('css/berkah-experience.css'));
 
         $this->assertMatchesRegularExpression('/\.bk-items__price \{.*?font-variant-numeric: tabular-nums;/s', $kit);
+
+        // Satu aturan untuk semua label harga di ui-kit: kartu katalog, halaman
+        // detail, checkout, dan halaman pesanan memakai berkas yang sama.
+        $this->assertMatchesRegularExpression('/\.price,[^}]*\.price__total,[^}]*\.price__calc,[^}]*\{[^}]*font-variant-numeric: tabular-nums;/s', $kit);
         $this->assertStringContainsString('.bk-experience :is(.cart-subtotal, .cart-total strong, .cart-head__count strong, .cart-summary__chip)', $experience);
     }
 

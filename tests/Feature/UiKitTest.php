@@ -805,6 +805,30 @@ class UiKitTest extends TestCase
         return (bool) preg_match($pattern, $css);
     }
 
+    public function test_progres_pesanan_dan_teks_kartu_punya_padanan_gelap(): void
+    {
+        $theme = File::get(public_path('css/berkah-theme.css'));
+
+        // Tiga komponen progres dan dua kalimat kartu memakai nilai terang
+        // literal; tanpa pasangan gelap label 12 px tenggelam di atas kartu.
+        $pasangan = [
+            '.bk-progress__label',
+            '.bk-progress__dot',
+            '.bk-progress__hint',
+            '.bk-stage__text',
+            '.bk-order-progress span',
+            '.bk-co-subhead',
+            '.bk-catalog-hook',
+            '.bk-product-assurance',
+        ];
+
+        foreach ($pasangan as $selector) {
+            $pattern = '/html\[data-theme="dark"\] '.preg_quote($selector, '/').' \{[^}]*(color|background|border-color):/s';
+
+            $this->assertMatchesRegularExpression($pattern, $theme, 'Tidak ada pasangan gelap untuk '.$selector);
+        }
+    }
+
     public function test_dark_theme_replaces_light_page_surfaces(): void
     {
         $theme = File::get(public_path('css/berkah-theme.css'));
