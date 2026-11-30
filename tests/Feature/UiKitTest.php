@@ -31,6 +31,7 @@ class UiKitTest extends TestCase
         'exports/finance-pdf.blade.php',
         'order/receipt-pdf.blade.php',
         'rental/daily-sheet.blade.php',
+        'rental/return-sheet.blade.php',
     ];
 
     public function test_theme_and_ui_kit_assets_exist(): void

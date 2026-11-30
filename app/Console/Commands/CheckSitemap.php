@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\RobotsRules;
 use App\Support\SitemapAudit;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
@@ -150,33 +151,17 @@ class CheckSitemap extends Command
     }
 
     /**
-     * Awalan jalur yang ditutup robots.txt. Hanya `Disallow:` yang dibaca;
-     * `Allow:` diabaikan karena berkas ini memakai satu `Allow: /` di puncak.
+     * Awalan jalur yang ditutup `robots.txt`.
+     *
+     * Dibaca dari `RobotsRules` — sumber yang sama dengan yang menyusun
+     * berkasnya — bukan dari `public/robots.txt`: berkas itu sudah tidak ada,
+     * dan menyalin daftarnya ke sini akan membuat aturan dan pemeriksa bisa
+     * berbeda diam-diam.
      *
      * @return array<int, string>
      */
     private function laranganRobots(): array
     {
-        /*
-         * Dibaca dari berkas, bukan lewat permintaan internal: `public/robots.txt`
-         * dilayani server web sebelum permintaan sampai ke Laravel, sehingga
-         * kernel hanya akan membalas 404 untuk jalur itu.
-         */
-        $berkas = public_path('robots.txt');
-        if (! is_file($berkas)) {
-            return [];
-        }
-
-        $larangan = [];
-        foreach (preg_split('/\R/', (string) file_get_contents($berkas)) ?: [] as $baris) {
-            if (preg_match('/^\s*Disallow:\s*(\S*)/i', $baris, $cocok) === 1) {
-                $jalur = trim($cocok[1]);
-                if ($jalur !== '' && $jalur !== '/') {
-                    $larangan[] = $jalur;
-                }
-            }
-        }
-
-        return $larangan;
+        return RobotsRules::disallow();
     }
 }

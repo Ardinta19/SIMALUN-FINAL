@@ -56,6 +56,9 @@ class AdminDashboardLinksTest extends TestCase
         $this->assertStringContainsString("'hari-ini' : 'hari-'.\$tanggal", $jadwal);
 
         // Kegiatan yang dipakai tautan dasbor memang diterima halaman jadwal.
-        $this->assertStringContainsString("'receiving', 'event', 'returning'", (string) file_get_contents(app_path('Http/Controllers/RentalScheduleController.php')));
+        // Daftarnya kini satu peta di RentalLabels, bukan tiga kata yang ditulis
+        // ulang di pengendali dan di view.
+        $this->assertStringContainsString('array_keys(RentalLabels::SCHEDULE_ACTIVITY)', (string) file_get_contents(app_path('Http/Controllers/RentalScheduleController.php')));
+        $this->assertSame(['receiving', 'event', 'returning'], array_keys(\App\Support\RentalLabels::SCHEDULE_ACTIVITY));
     }
 }

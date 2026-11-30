@@ -29,12 +29,16 @@ use App\Http\Controllers\RentalCashBookController;
 use App\Http\Controllers\RentalPaymentSettingController;
 use App\Http\Controllers\RentalScheduleController;
 use App\Http\Controllers\RentalReceiptController;
+use App\Http\Controllers\RobotsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [RentalCatalogController::class, 'index'])->name('welcome');
 Route::get('/katalog/{product}', [RentalCatalogController::class, 'show'])->name('catalog.show');
 // Peta situs untuk mesin pencari: hanya halaman etalase yang terbuka.
 Route::get('/sitemap.xml', [RentalCatalogController::class, 'sitemap'])->name('sitemap');
+// robots.txt disusun per permintaan supaya direktif `Sitemap:` memakai
+// domain yang sedang berjalan, bukan tebakan dari berkas statis.
+Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
 Route::get('/katalog/{product}/ketersediaan', [RentalCatalogController::class, 'availability'])->middleware('throttle:60,1')->name('catalog.availability');
 Route::get('/apresiasi/{token}', [RentalFeedbackController::class, 'publicShare'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1')->name('rental.likes.public');
 Route::get('/keranjang', [RentalCartController::class, 'index'])->name('cart.index');
@@ -167,10 +171,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/sewa/unit/{unit}/desain/lanjutkan', [RentalDesignController::class, 'override'])->name('rental.design.override');
         Route::get('/jadwal-sewa', [RentalScheduleController::class, 'index'])->name('rental.schedule');
         Route::get('/jadwal-sewa/lembar-harian', [RentalScheduleController::class, 'dailySheet'])->name('rental.schedule.daily-sheet');
+        Route::get('/jadwal-sewa/lembar-pengembalian', [RentalScheduleController::class, 'returnSheet'])->name('rental.schedule.return-sheet');
         Route::get('/sewa', [RentalOrderController::class, 'adminIndex'])->name('rental.orders');
         Route::get('/sewa/{order}', [RentalOrderController::class, 'adminShow'])->name('rental.orders.show');
         Route::post('/sewa/unit/{unit}/selesai-tinjau-pembayaran', [RentalPaymentController::class, 'resolveReview'])->name('rental.payment.resolve-review');
         Route::post('/sewa/unit/{unit}/perkembangan', [RentalProgressController::class, 'advance'])->name('rental.progress.advance');
+        // Pengembalian berkelompok: satu kiriman untuk beberapa unit sekaligus.
+        Route::post('/sewa/pengembalian', [RentalProgressController::class, 'returnMany'])->name('rental.return-many');
         Route::post('/sewa/unit/{unit}/ongkos', [RentalOrderController::class, 'quoteTransport'])->name('rental.transport.quote');
         Route::post('/sewa/unit/{unit}/confirm', [RentalOrderController::class, 'confirm'])->name('rental.confirm');
         Route::post('/sewa/unit/{unit}/lanjutkan', [RentalOrderController::class, 'resume'])->name('rental.resume');

@@ -42,7 +42,7 @@
             <label for="adm-schedule-activity">Kegiatan</label>
             <select id="adm-schedule-activity" name="activity">
                 <option value="">Seluruh periode sewa</option>
-                @foreach(['receiving' => 'Penerimaan', 'event' => 'Acara', 'returning' => 'Pengembalian'] as $value => $label)
+                @foreach(\App\Support\RentalLabels::SCHEDULE_ACTIVITY as $value => $label)
                     <option value="{{ $value }}" @selected(($input['activity'] ?? '') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
@@ -71,11 +71,75 @@
         $chipJadwal[] = ['label' => 'Status: '.(\App\Support\RentalLabels::SCHEDULE_STATUS[$input['status']] ?? $input['status']), 'remove' => $hapusJadwal('status')];
     }
     if (! empty($input['activity'])) {
-        $labelKegiatan = ['receiving' => 'Penerimaan', 'event' => 'Acara', 'returning' => 'Pengembalian'][$input['activity']] ?? $input['activity'];
+        $labelKegiatan = \App\Support\RentalLabels::activity($input['activity']);
         $chipJadwal[] = ['label' => 'Kegiatan: '.$labelKegiatan, 'remove' => $hapusJadwal('activity')];
     }
 @endphp
 @include('layouts.component.admin._filter_state', ['chips' => $chipJadwal, 'resetUrl' => route('admin.rental.schedule')])
+
+{{-- ── Pengembalian berkelompok ────────────────────────────────────────────
+     Papan kembali berkelompok (satu pelanggan tiga papan, atau lima papan
+     dari satu acara). Menandainya satu per satu membuat admin kehilangan
+     jejak mana yang sudah dicoret. Panel ini memakai daftar yang sama dengan
+     lembar cetaknya, jadi angka di layar dan di kertas tidak bisa berbeda. --}}
+@if($pengembalian->isNotEmpty())
+    <section class="adm-card adm-mt-4" aria-labelledby="judul-pengembalian" data-adm-reveal="bulk">
+        <div class="adm-card__head">
+            <div>
+                <span class="adm-kicker">Pengembalian</span>
+                <h2 class="adm-title--tight" id="judul-pengembalian">{{ $pengembalian->count() }} papan belum ditandai kembali</h2>
+            </div>
+            <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.rental.schedule.return-sheet') }}">Lembar cetak pengembalian</a>
+        </div>
+        <p class="adm-help">Centang papan yang sudah benar-benar kamu terima, lalu tandai sekaligus. Papan yang belum diserahkan akan dilewati dan disebut namanya, jadi tidak ada status yang berubah tanpa sengaja.</p>
+
+        <form method="post" action="{{ route('admin.rental.return-many') }}">
+            @csrf
+            <div class="adm-scroll-x">
+                <table class="adm-table">
+                    <caption class="adm-help">Papan yang sudah diserahkan dan menunggu kembali</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Pilih</th>
+                            <th scope="col">Papan</th>
+                            <th scope="col">Pesanan</th>
+                            <th scope="col">Pelanggan</th>
+                            <th scope="col">Tanggal kembali</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pengembalian as $unit)
+                            @php $terlambat = $unit->ends_on->toDateString() < $hariIni; @endphp
+                            <tr>
+                                <td>
+                                    <input id="kembali-{{ $unit->id }}" type="checkbox" name="units[]" value="{{ $unit->id }}" checked aria-label="Pilih unit {{ $unit->product_name }} untuk ditandai kembali">
+                                </td>
+                                <td>
+                                    <span class="adm-ref">{{ $unit->product_name }}</span>
+                                    <p class="adm-help adm-note-line">{{ $unit->return_method === 'collection' ? 'Diambil penjual' : 'Dikembalikan pelanggan' }}</p>
+                                </td>
+                                <td><a href="{{ route('admin.rental.orders.show', $unit->order) }}#unit-{{ $unit->id }}">{{ $unit->order->reference }}</a></td>
+                                <td>{{ $unit->order->customer?->name ?? 'Pelanggan tidak tersedia' }}</td>
+                                <td class="adm-table__num">
+                                    {{ $unit->ends_on->format('d/m/Y') }}
+                                    @if($terlambat)<span class="adm-badge adm-badge--pending">Lewat</span>@endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="adm-row adm-row--between adm-mt-3">
+                <div class="adm-field">
+                    <label for="catatan-pengembalian">Catatan pengembalian (opsional)</label>
+                    <input id="catatan-pengembalian" name="note" type="text" maxlength="1000" placeholder="Contoh: Papan kembali lengkap tanpa kerusakan" @error('note') aria-invalid="true" aria-describedby="catatan-pengembalian-error" @enderror>
+                    @error('note')<p class="adm-help" id="catatan-pengembalian-error" role="alert">{{ $message }}</p>@enderror
+                </div>
+                <button class="btn" type="submit">Tandai pilihan kembali</button>
+            </div>
+        </form>
+    </section>
+@endif
 
 <div class="adm-row adm-row--between adm-month-row" data-adm-reveal="month">
     <h2>{{ $month->locale('id')->translatedFormat('F Y') }}</h2>

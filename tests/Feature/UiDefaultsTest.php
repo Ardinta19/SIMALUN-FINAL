@@ -22,6 +22,7 @@ class UiDefaultsTest extends TestCase
         'emails/',
         'rental/receipt',
         'rental/daily-sheet',
+        'rental/return-sheet',
         'rental/public-like',
     ];
 
@@ -777,8 +778,10 @@ class UiDefaultsTest extends TestCase
         $this->assertStringContainsString("'Kembali ke beranda'", $layoutGalat);
         $this->assertStringNotContainsString("'Kembali ke Beranda'", $layoutGalat);
 
-        // robots.txt menutup area akun dan panel admin.
-        $robots = File::get(public_path('robots.txt'));
+        // robots.txt menutup area akun dan panel admin. Isinya kini disusun
+        // Laravel (lihat RobotsRules) supaya direktif `Sitemap:` memakai
+        // domain yang sedang berjalan, jadi dibaca lewat rutenya.
+        $robots = (string) $this->get('/robots.txt')->assertOk()->getContent();
         // Tautan berbagi `/apresiasi/{token}` bisa dibuka tanpa masuk, jadi ia
         // harus ditutup juga supaya nama penerima dan foto acara tidak masuk
         // hasil pencarian.
@@ -791,6 +794,7 @@ class UiDefaultsTest extends TestCase
         // lagi mengaku belum tersedia, dan `/sitemap.xml` tidak boleh tertutup.
         $this->assertStringNotContainsString('belum dibuat otomatis', $robots);
         $this->assertStringContainsString('/sitemap.xml', $robots);
+        $this->assertStringContainsString('Sitemap: '.url('/sitemap.xml'), $robots);
         $this->assertStringNotContainsString('Disallow: /sitemap', $robots);
     }
 

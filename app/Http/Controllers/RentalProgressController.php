@@ -48,4 +48,89 @@ class RentalProgressController extends Controller
         }, 3);
         return back()->with('success', 'Perkembangan unit diperbarui.');
     }
+
+    /**
+     * Tandai beberapa unit kembali sekaligus.
+     *
+     * Pengembalian terjadi berkelompok: satu pelanggan mengembalikan tiga
+     * papan, atau petugas mengumpulkan lima papan dari satu acara. Sebelumnya
+     * tiap unit harus dibuka dan disimpan sendiri-sendiri; di antara klik
+     * pertama dan terakhir, daftar tugas berubah dan admin bisa kehilangan
+     * jejak mana yang sudah dicoret.
+     *
+     * Aturannya sama dengan aksi tunggal — tidak ada jalan pintas:
+     *  - hanya unit `confirmed` yang progresnya `handed_over` (papan sudah di
+     *    tangan pelanggan) yang boleh menjadi `returned`;
+     *  - unit yang tidak memenuhi syarat dilewati dan disebut namanya, bukan
+     *    membuat seluruh kiriman gagal;
+     *  - tiap unit tetap mendapat catatan progres + notifikasi pelanggannya
+     *    sendiri, jadi riwayat pelanggan tidak bergantung pada aksi borongan.
+     */
+    public function returnMany(Request $request)
+    {
+        $data = $request->validate([
+            'units' => ['required', 'array', 'min:1'],
+            'units.*' => ['integer'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'units.required' => 'Pilih sedikitnya satu unit yang sudah diterima kembali.',
+            'units.min' => 'Pilih sedikitnya satu unit yang sudah diterima kembali.',
+        ], [
+            'units' => 'unit',
+            'units.*' => 'unit',
+        ]);
+
+        $diminta = collect($data['units'])
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        $dikembalikan = 0;
+        $dilewati = [];
+
+        DB::transaction(function () use ($request, $data, $diminta, &$dikembalikan, &$dilewati) {
+            $units = RentalOrderUnit::with('order')
+                ->whereIn('id', $diminta->all())
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($units as $unit) {
+                if ($unit->status !== 'confirmed' || $unit->progress !== 'handed_over') {
+                    $dilewati[] = $unit->product_name.' ('.RentalLabels::unitState($unit->status, $unit->progress)['label'].')';
+
+                    continue;
+                }
+
+                $unit->update(['progress' => 'returned']);
+                $unit->progressEvents()->create([
+                    'progress' => 'returned',
+                    'recorded_by' => $request->user()->id,
+                    'note' => $data['note'] ?? null,
+                ]);
+
+                $hint = RentalLabels::progressHint('returned');
+                $catatan = trim((string) ($data['note'] ?? ''));
+                app(RentalNotifications::class)->customerForUnit(
+                    $unit,
+                    'Progres: '.RentalLabels::progress('returned'),
+                    'Unit '.$unit->product_name.$unit->variantLabel().': '.$hint.($catatan !== '' ? ' Catatan admin: '.rtrim($catatan, ' .').'.' : '')
+                );
+
+                $dikembalikan += 1;
+            }
+        }, 3);
+
+        if ($dikembalikan === 0) {
+            return back()->with('error', $dilewati === []
+                ? 'Tidak ada unit yang bisa ditandai kembali. Muat ulang halaman dan coba lagi.'
+                : 'Tidak ada unit yang ditandai kembali. Dilewati: '.implode('; ', $dilewati).'.');
+        }
+
+        $pesan = $dikembalikan.' unit ditandai sudah kembali.';
+        if ($dilewati !== []) {
+            $pesan .= ' Dilewati karena belum berstatus diserahkan: '.implode('; ', $dilewati).'.';
+        }
+
+        return back()->with('success', $pesan);
+    }
 }

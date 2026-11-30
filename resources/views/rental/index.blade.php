@@ -31,7 +31,14 @@
             @if($itemNames)
                 <p class="bk-order-items">{{ $itemNames }}@if($itemRest) <span class="muted">dan {{ $itemRest }} papan lain</span>@endif</p>
             @endif
-            <div class="bk-order-status"><span>Menunggu: {{ $order->pending_units_count }}</span><span>Dikonfirmasi: {{ $order->confirmed_units_count }}</span><span>Dibatalkan: {{ $order->cancelled_units_count }}</span></div>
+            {{-- Angka per status memakai label yang sama dengan penyaring di
+                 atasnya. Dulu di sini ditulis singkat ("Menunggu") sehingga
+                 pelanggan melihat dua nama untuk satu keadaan yang sama. --}}
+            <div class="bk-order-status">
+                @foreach(\App\Support\RentalLabels::CUSTOMER_STATUS as $nilaiStatus => $labelStatus)
+                    <span>{{ $labelStatus }}: {{ $order->{$nilaiStatus.'_units_count'} }}</span>
+                @endforeach
+            </div>
             @if($order->working_units_count || $order->ready_units_count || $order->done_units_count)
                 {{-- Putaran 35: satu baris progres yang bisa dibaca tanpa membuka
                      detail. Tanpa ini, pelanggan harus membuka tiap unit untuk

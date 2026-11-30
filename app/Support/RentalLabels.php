@@ -50,6 +50,20 @@ class RentalLabels
         'confirmed' => 'Dikonfirmasi',
     ];
 
+    /**
+     * Kegiatan pada papan jadwal.
+     *
+     * Dulu ketiga label ini ditulis dua kali di dalam view jadwal (untuk
+     * `<option>` dan untuk chip filter). Dua salinan berarti dua tempat yang
+     * bisa berubah sendiri-sendiri; sekarang satu sumber, dipakai pemilih,
+     * chip, dan pemeriksaan di pengendali.
+     */
+    public const SCHEDULE_ACTIVITY = [
+        'receiving' => 'Penerimaan',
+        'event' => 'Acara',
+        'returning' => 'Pengembalian',
+    ];
+
     /** Progres pengerjaan unit. */
     public const PROGRESS = [
         'waiting' => 'Menunggu pengerjaan',
@@ -130,6 +144,11 @@ class RentalLabels
     public static function unitStatus(?string $value): string
     {
         return self::label(self::UNIT_STATUS, $value);
+    }
+
+    public static function activity(?string $value): string
+    {
+        return self::label(self::SCHEDULE_ACTIVITY, $value);
     }
 
     public static function progress(?string $value): string

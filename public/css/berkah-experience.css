@@ -743,7 +743,10 @@ body.bk-experience {
     display: block;
     overflow: hidden;
     margin: 0 0 28px;
-    padding: 10px 0;
+    /* Ruang tegak cukup untuk ekor huruf (g, y, p) pada baris keterangan:
+       dulu 10 px dengan `overflow: hidden` membuat ekor kata terakhir
+       terlihat terpangkas di layar sempit. */
+    padding: 12px 0;
     border-top: 1px solid #efe0da;
     border-bottom: 1px solid #e9dad3;
     /* Aturan ponsel lama memberi `.bk-how` mask sendiri; di sini mask-nya
@@ -752,10 +755,20 @@ body.bk-experience {
     mask-image: none;
 }
 
+/*
+ * Tepi strip: dulu gradasinya hanya 20 px, jadi huruf yang sedang melewati
+ * tepi masih terbaca separuh sebelum terpotong `overflow: hidden` — pada
+ * tangkapan layar tampak seperti teks yang terpotong, bukan seperti pita yang
+ * bergulir. Gradasi kini selebar satu kata (28–72 px): satu glyph memudar
+ * sepenuhnya sebelum menyentuh tepi, dan tidak ada huruf yang terlihat
+ * "dipotong" lagi. Tanpa dukungan mask, `overflow: hidden` tetap memotong
+ * rapi seperti sebelumnya.
+ */
 .bk-ribbon__viewport {
+    --bk-ribbon-fade: clamp(28px, 6vw, 72px);
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--bk-ribbon-fade), #000 calc(100% - var(--bk-ribbon-fade)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--bk-ribbon-fade), #000 calc(100% - var(--bk-ribbon-fade)), transparent 100%);
 }
 
 .bk-ribbon__track {
@@ -801,6 +814,13 @@ body.bk-experience {
 .bk-ribbon__step {
     flex: none;
     padding-right: 2px;
+    /* Judul dan keterangan langkah tidak boleh menyusut di dalam pita:
+       tanpa ini, flex dapat memeras barisnya dan ekor huruf terpotong. */
+    min-width: 0;
+}
+
+.bk-ribbon__step p {
+    line-height: 1.4;
 }
 
 .bk-ribbon__sep {
@@ -888,7 +908,9 @@ body.bk-experience {
 
 @media (max-width: 700px) {
     .bk-ribbon {
-        padding: 8px 0;
+        /* Ponsel adalah tempat ekor huruf paling mudah terpangkas: pita ini
+           paling sering dibaca di layar sempit. */
+        padding: 10px 0;
     }
 
     .bk-ribbon__group {
