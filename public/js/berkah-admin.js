@@ -11,6 +11,7 @@
      6. Status topbar saat digulir + pintasan "/" ke kotak pencarian
      7. Filter langsung berlaku (select, bulan, tanggal)
      8. Keadaan memuat tombol kirim (anti klik ganda)
+     9. Saran pencarian admin + tiga pencarian terakhir
 
    Semua efek dihentikan saat prefers-reduced-motion: reduce.
    Tidak ada navigasi yang dicegat dan tidak ada form yang diubah namanya.
@@ -433,6 +434,218 @@
     }
 
     /* ---------------------------------------------------------------------
+       9. Saran pencarian admin
+
+       Kotak pencarian admin dulu hanya kotak biasa: admin harus menebak kolom
+       mana yang dicocokkan dan menekan Tampilkan tanpa tahu apa yang akan
+       muncul. Sekarang isinya disarankan saat mengetik, tiga pencarian terakhir
+       diingat di perangkat, dan cakupannya ditulis di bawah kolom.
+
+       Saran hanya berisi pesanan; papan tidak dimasukkan karena admin mencari
+       pesanan jauh lebih sering daripada katalog.
+       ------------------------------------------------------------------ */
+    var SARAN_KUNCI = 'bk-search-recent:';
+    var SARAN_MAKS = 3;
+    var SARAN_JEDA = 220;
+
+    function bacaTerakhir(kunci) {
+        try {
+            var isi = JSON.parse(window.localStorage.getItem(SARAN_KUNCI + kunci) || '[]');
+            return Array.isArray(isi)
+                ? isi.filter(function (t) { return typeof t === 'string' && t !== ''; }).slice(0, SARAN_MAKS)
+                : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function simpanTerakhir(kunci, kata) {
+        var bersih = String(kata || '').trim();
+        if (bersih === '') return;
+        var daftar = bacaTerakhir(kunci).filter(function (t) {
+            return t.toLowerCase() !== bersih.toLowerCase();
+        });
+        daftar.unshift(bersih);
+        try {
+            window.localStorage.setItem(SARAN_KUNCI + kunci, JSON.stringify(daftar.slice(0, SARAN_MAKS)));
+        } catch (error) { /* mode privat: abaikan */ }
+    }
+
+    function buat(tag, kelas, teks) {
+        var el = document.createElement(tag);
+        if (kelas) el.className = kelas;
+        if (teks != null) el.textContent = teks;
+        return el;
+    }
+
+    function saranPencarian(akar) {
+        if (akar.getAttribute('data-adm-suggest-ready') === '1') return;
+        akar.setAttribute('data-adm-suggest-ready', '1');
+
+        var input = akar.querySelector('[data-adm-suggest-input]');
+        var panel = akar.querySelector('[data-adm-suggest-panel]');
+        if (!input || !panel) return;
+
+        var form = input.form || akar.closest('form');
+        var url = akar.getAttribute('data-adm-suggest-url') || '';
+        var kunciSimpan = akar.getAttribute('data-adm-suggest-key') || 'admin';
+        var timer = null;
+        var permintaan = 0;
+        var urutan = -1;
+        var opsi = [];
+
+        function tutup() {
+            panel.hidden = true;
+            panel.textContent = '';
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+            urutan = -1;
+            opsi = [];
+        }
+
+        function buka() {
+            panel.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+
+        function kirim(nilai) {
+            input.value = nilai;
+            tutup();
+            simpanTerakhir(kunciSimpan, nilai);
+            if (form) {
+                if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                else form.submit();
+            }
+        }
+
+        function judul(teks) {
+            panel.appendChild(buat('p', 'adm-suggest__heading', teks));
+        }
+
+        function tampilkanTerakhir() {
+            panel.textContent = '';
+            opsi = [];
+            urutan = -1;
+            var terakhir = bacaTerakhir(kunciSimpan);
+
+            if (terakhir.length === 0) {
+                judul('Mulai mengetik untuk melihat saran');
+                buka();
+                return;
+            }
+
+            judul('Pencarian terakhir');
+            var baris = buat('div', 'adm-suggest__chips');
+            terakhir.forEach(function (kata) {
+                var tombol = buat('button', 'adm-suggest__chip', kata);
+                tombol.type = 'button';
+                tombol.addEventListener('click', function () { kirim(kata); });
+                baris.appendChild(tombol);
+            });
+            panel.appendChild(baris);
+            buka();
+        }
+
+        function tampilkanSaran(data) {
+            panel.textContent = '';
+            opsi = [];
+            urutan = -1;
+
+            var daftar = data && Array.isArray(data.saran) ? data.saran : [];
+            if (daftar.length === 0) {
+                judul('Belum ada yang cocok. Tekan Cari untuk melihat semua pesanan.');
+                buka();
+                return;
+            }
+
+            judul(daftar.length + ' saran');
+            daftar.forEach(function (item, i) {
+                var tautan = buat('a', 'adm-suggest__item');
+                tautan.href = item.url || '#';
+                tautan.id = 'adm-saran-' + kunciSimpan + '-' + i;
+                tautan.setAttribute('role', 'option');
+                tautan.setAttribute('aria-selected', 'false');
+                tautan.appendChild(buat('strong', null, item.label || ''));
+                if (item.keterangan) tautan.appendChild(buat('span', 'adm-suggest__meta', item.keterangan));
+                tautan.addEventListener('click', function () { simpanTerakhir(kunciSimpan, input.value); });
+                panel.appendChild(tautan);
+                opsi.push(tautan);
+            });
+
+            buka();
+        }
+
+        function mintaSaran(kata) {
+            if (!url) return;
+            var nomor = ++permintaan;
+            var alamat = url + (url.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(kata);
+
+            fetch(alamat, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function (respons) { return respons.ok ? respons.json() : null; })
+                .then(function (data) {
+                    if (nomor !== permintaan) return;
+                    tampilkanSaran(data || {});
+                })
+                .catch(function () { /* jaringan gagal: pencarian biasa tetap jalan */ });
+        }
+
+        input.setAttribute('aria-expanded', 'false');
+
+        on(input, 'focus', function () {
+            if (input.value.trim() === '') tampilkanTerakhir();
+        });
+
+        on(input, 'input', function () {
+            var kata = input.value.trim();
+            if (timer) window.clearTimeout(timer);
+
+            if (kata.length < 2) {
+                if (kata === '') tampilkanTerakhir();
+                else tutup();
+                return;
+            }
+
+            timer = window.setTimeout(function () { mintaSaran(kata); }, SARAN_JEDA);
+        });
+
+        on(input, 'keydown', function (event) {
+            if (panel.hidden) return;
+
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                if (opsi.length === 0) return;
+                event.preventDefault();
+                if (urutan >= 0 && opsi[urutan]) {
+                    opsi[urutan].setAttribute('aria-selected', 'false');
+                    opsi[urutan].classList.remove('is-active');
+                }
+                urutan = (urutan + (event.key === 'ArrowDown' ? 1 : -1) + opsi.length) % opsi.length;
+                opsi[urutan].setAttribute('aria-selected', 'true');
+                opsi[urutan].classList.add('is-active');
+                input.setAttribute('aria-activedescendant', opsi[urutan].id);
+                if (opsi[urutan].scrollIntoView) opsi[urutan].scrollIntoView({ block: 'nearest' });
+            } else if (event.key === 'Enter' && urutan >= 0 && opsi[urutan]) {
+                event.preventDefault();
+                opsi[urutan].click();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                tutup();
+            }
+        });
+
+        on(input, 'blur', function () {
+            window.setTimeout(tutup, 150);
+        });
+
+        if (form) {
+            on(form, 'submit', function () { simpanTerakhir(kunciSimpan, input.value); });
+        }
+    }
+
+    function suggest() {
+        each('[data-adm-suggest]', document, saranPencarian);
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -460,6 +673,7 @@
         layers();
         chrome();
         forms();
+        suggest();
 
         // Jaring aman: bila observer/GSAP gagal, semua tetap terlihat.
         window.setTimeout(function () {

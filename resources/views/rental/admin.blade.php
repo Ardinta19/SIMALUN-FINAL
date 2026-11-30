@@ -48,9 +48,16 @@
 
 <form class="adm-toolbar" method="get" action="{{ route('admin.rental.orders') }}" data-adm-reveal="filter">
     <div class="adm-field-grid">
-        <div class="adm-field adm-field--wide">
+        <div class="adm-field adm-field--wide adm-suggest" data-adm-suggest data-adm-suggest-key="admin" data-adm-suggest-url="{{ route('search.suggest', ['scope' => 'admin']) }}">
             <label for="adm-order-q">Cari referensi, pelanggan, penerima, atau papan</label>
-            <input id="adm-order-q" type="search" autocomplete="off" name="q" maxlength="160" value="{{ $filters['q'] ?? '' }}" data-adm-search placeholder="Contoh: BK-261127-001 atau nama penerima">
+            <input id="adm-order-q" type="search" autocomplete="off" name="q" maxlength="160" value="{{ $filters['q'] ?? '' }}"
+                   data-adm-search data-adm-suggest-input role="combobox" aria-expanded="false" aria-autocomplete="list"
+                   aria-controls="adm-order-q-panel" aria-describedby="adm-order-q-hint"
+                   placeholder="Contoh: BK-261127-001 atau nama penerima">
+            {{-- Dulu admin harus menebak kolom mana yang dicari. Sekarang
+                 ditulis, sependek mungkin. --}}
+            <p class="adm-help adm-suggest__scope" id="adm-order-q-hint">Mencari di: nomor referensi, nama atau telepon pelanggan, nama penerima, dan nama papan.</p>
+            <div class="adm-suggest__panel" id="adm-order-q-panel" data-adm-suggest-panel role="listbox" aria-label="Saran pencarian pesanan" hidden></div>
         </div>
         <div class="adm-field">
             <label for="adm-order-status">Status atau tugas</label>
@@ -239,11 +246,37 @@
         @endif
     </article>
 @empty
+    @php
+        $adaKataKunci = trim((string) ($filters['q'] ?? '')) !== '';
+        $adaFilterLain = array_filter([
+            $filters['status'] ?? '',
+            $filters['month'] ?? '',
+            $filters['from'] ?? '',
+            $filters['to'] ?? '',
+        ]);
+        $urlTanpaKataKunci = route('admin.rental.orders', array_filter(array_merge(
+            request()->query(),
+            ['q' => null, 'page' => null]
+        )));
+    @endphp
     <div class="adm-empty" data-adm-reveal="empty">
         <span class="adm-empty__icon" aria-hidden="true"><span class="bk-i">@include('layouts.component._icon', ['name' => 'folder-open', 'size' => 24])</span></span>
-        <span class="adm-empty__title">Belum ada pesanan yang cocok</span>
-        <p>Coba longgarkan filter tanggal atau status, atau mulai dari pesanan terbaru.</p>
-        <a class="btn secondary" href="{{ route('admin.rental.orders') }}">Tampilkan semua pesanan</a>
+        @if($adaKataKunci)
+            <span class="adm-empty__title">Tidak ada pesanan untuk “{{ $filters['q'] }}”</span>
+            <p>Kata kunci hanya dicocokkan dengan nomor referensi, nama pelanggan, nama penerima, dan nama papan. Periksa ejaannya, atau mulai dari daftar penuh.</p>
+            <p class="adm-empty__actions">
+                <a class="btn secondary" href="{{ $urlTanpaKataKunci }}">Hapus kata kunci</a>
+                <a class="btn secondary" href="{{ route('admin.rental.orders') }}">Tampilkan semua pesanan</a>
+            </p>
+        @elseif($adaFilterLain)
+            <span class="adm-empty__title">Tidak ada pesanan pada filter ini</span>
+            <p>Filter status atau tanggal terlalu sempit untuk saat ini. Longgarkan dulu, lalu persempit lagi bila perlu.</p>
+            <a class="btn secondary" href="{{ route('admin.rental.orders') }}">Longgarkan filter</a>
+        @else
+            <span class="adm-empty__title">Belum ada pesanan sama sekali</span>
+            <p>Pesanan baru muncul di sini begitu pelanggan menyelesaikan pemesanan dari etalase.</p>
+            <a class="btn secondary" href="{{ route('admin.catalog.index') }}">Buka katalog</a>
+        @endif
     </div>
 @endforelse
 

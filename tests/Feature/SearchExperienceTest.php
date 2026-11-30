@@ -130,6 +130,96 @@ class SearchExperienceTest extends TestCase
             ->assertSee('data-bk-search-scope="pesanan"', false);
     }
 
+    /** @return array{0: User, 1: RentalOrder} */
+    private function pesananPelanggan(string $namaPelanggan, string $referensi, string $penerima): array
+    {
+        $pelanggan = User::factory()->create();
+        $pelanggan->forceFill(['role' => 'customer', 'name' => $namaPelanggan])->save();
+
+        $order = RentalOrder::create([
+            'reference' => $referensi,
+            'customer_id' => $pelanggan->id,
+            'confirmation_deadline' => now()->addDay(),
+        ]);
+
+        $papan = $this->papan('Papan Ucapan Bunga', $this->kategori());
+
+        $order->units()->create([
+            'rental_product_id' => $papan->id,
+            'product_name' => $papan->name,
+            'recipient_name' => $penerima,
+            'greeting' => 'Selamat menempuh hidup baru',
+            'unit_price' => 350000,
+            'price_unit' => 'event',
+            'rental_amount' => 1,
+            'starts_on' => now()->addDays(3),
+            'event_on' => now()->addDays(3),
+            'ends_on' => now()->addDays(3),
+            'delivery_method' => 'pickup',
+            'return_method' => 'dropoff',
+            'status' => 'pending',
+        ]);
+
+        return [$pelanggan, $order];
+    }
+
+    public function test_saran_admin_terbuka_hanya_untuk_admin(): void
+    {
+        [, $order] = $this->pesananPelanggan('Siti Rahma', 'BK-261127-009', 'Rani');
+
+        // Tamu dan pelanggan menerima daftar kosong, bukan kebocoran.
+        $this->getJson(route('search.suggest', ['scope' => 'admin', 'q' => 'BK-261127']))
+            ->assertOk()
+            ->assertJsonPath('total', 0);
+
+        $pelanggan = User::factory()->create();
+        $pelanggan->forceFill(['role' => 'customer'])->save();
+        $this->actingAs($pelanggan)
+            ->getJson(route('search.suggest', ['scope' => 'admin', 'q' => 'BK-261127']))
+            ->assertOk()
+            ->assertJsonPath('total', 0);
+
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+
+        $this->actingAs($admin)
+            ->getJson(route('search.suggest', ['scope' => 'admin', 'q' => 'BK-261127']))
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('saran.0.label', 'BK-261127-009')
+            ->assertJsonPath('saran.0.url', route('admin.rental.orders.show', $order));
+
+        // Nama penerima dan nama pelanggan juga dikenali admin.
+        $this->actingAs($admin)
+            ->getJson(route('search.suggest', ['scope' => 'admin', 'q' => 'Rani']))
+            ->assertOk()
+            ->assertJsonPath('total', 1);
+
+        $this->actingAs($admin)
+            ->getJson(route('search.suggest', ['scope' => 'admin', 'q' => 'Siti Rahma']))
+            ->assertOk()
+            ->assertJsonPath('total', 1);
+    }
+
+    public function test_pencarian_admin_menyebut_cakupan_dan_menawarkan_jalan_keluar(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+
+        $this->actingAs($admin)
+            ->get(route('admin.rental.orders', ['q' => 'zzzzzz']))
+            ->assertOk()
+            ->assertSee('Mencari di: nomor referensi, nama atau telepon pelanggan, nama penerima, dan nama papan')
+            ->assertSee('Tidak ada pesanan untuk')
+            ->assertSee('Hapus kata kunci');
+
+        $this->actingAs($admin)
+            ->get(route('admin.rental.orders', ['status' => 'confirmed']))
+            ->assertOk()
+            ->assertSee('Tidak ada pesanan pada filter ini')
+            ->assertSee('Longgarkan filter');
+    }
+
     public function test_skrip_pencarian_dimuat_dan_membatasi_tiga_pencarian_terakhir(): void
     {
         $layout = (string) File::get(resource_path('views/catalog/layout.blade.php'));

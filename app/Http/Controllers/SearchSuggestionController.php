@@ -12,9 +12,9 @@ use Illuminate\Validation\Rule;
 /**
  * Saran pencarian saat pengguna mengetik.
  *
- * Dua cakupan, dan tiap cakupan hanya memuat data yang memang boleh dilihat
- * pengetiknya: katalog (papan aktif, publik) dan pesanan (hanya pesanan milik
- * pelanggan yang sedang masuk). Admin memakai cakupan ketiga di putaran admin.
+ * Tiga cakupan, dan tiap cakupan hanya memuat data yang memang boleh dilihat
+ * pengetiknya: katalog (papan aktif, publik), pesanan (hanya pesanan milik
+ * pelanggan yang sedang masuk), dan admin (seluruh pesanan — hanya untuk admin).
  */
 class SearchSuggestionController extends Controller
 {
@@ -22,7 +22,7 @@ class SearchSuggestionController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:160'],
-            'scope' => ['nullable', Rule::in(['katalog', 'pesanan'])],
+            'scope' => ['nullable', Rule::in(['katalog', 'pesanan', 'admin'])],
         ]);
 
         $kunci = trim((string) ($data['q'] ?? ''));
@@ -32,11 +32,11 @@ class SearchSuggestionController extends Controller
             return response()->json(['saran' => [], 'total' => 0]);
         }
 
-        return response()->json(
-            $cakupan === 'pesanan'
-                ? $this->pesanan($request, $kunci)
-                : $this->katalog($kunci)
-        )->header('Cache-Control', 'private, no-store');
+        return response()->json(match ($cakupan) {
+            'pesanan' => $this->pesanan($request, $kunci),
+            'admin' => $this->admin($request, $kunci),
+            default => $this->katalog($kunci),
+        })->header('Cache-Control', 'private, no-store');
     }
 
     /** @return array{saran: array<int, array<string, string>>, total: int} */
@@ -86,6 +86,40 @@ class SearchSuggestionController extends Controller
             'label' => $order->reference,
             'keterangan' => 'Pesanan kamu',
             'url' => route('rental.orders.show', $order),
+        ])->all();
+
+        return ['saran' => $saran, 'total' => count($saran)];
+    }
+
+    /**
+     * Saran untuk laman admin: seluruh pesanan, sebab admin memang berhak
+     * melihatnya. Pengguna yang bukan admin menerima daftar kosong — bukan
+     * pesan galat yang membocorkan bahwa datanya ada.
+     *
+     * @return array{saran: array<int, array<string, string>>, total: int}
+     */
+    private function admin(Request $request, string $kunci): array
+    {
+        $pengguna = $request->user();
+        if ($pengguna === null || $pengguna->role !== 'admin') {
+            return ['saran' => [], 'total' => 0];
+        }
+
+        $pesanan = RentalOrder::query()
+            ->with('customer:id,name')
+            ->where(fn ($query) => $query->where('reference', 'like', '%'.$kunci.'%')
+                ->orWhereHas('customer', fn ($pelanggan) => $pelanggan->where('name', 'like', '%'.$kunci.'%')
+                    ->orWhere('phone', 'like', '%'.$kunci.'%'))
+                ->orWhereHas('units', fn ($unit) => $unit->where('recipient_name', 'like', '%'.$kunci.'%')
+                    ->orWhere('product_name', 'like', '%'.$kunci.'%')))
+            ->latest()
+            ->limit(6)
+            ->get(['id', 'reference', 'customer_id']);
+
+        $saran = $pesanan->map(fn (RentalOrder $order) => [
+            'label' => $order->reference,
+            'keterangan' => $order->customer?->name ?? 'Pelanggan',
+            'url' => route('admin.rental.orders.show', $order),
         ])->all();
 
         return ['saran' => $saran, 'total' => count($saran)];

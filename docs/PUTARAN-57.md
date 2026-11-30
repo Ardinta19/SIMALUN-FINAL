@@ -55,7 +55,26 @@ Tes baru:
 
 Diperbarui: `RentalCustomerSearchTest` mengikuti teks keadaan kosong yang baru.
 
+Tambahan untuk admin di `SearchExperienceTest`: saran admin hanya terbuka untuk admin
+(tamu dan pelanggan kosong), saran mengenali referensi/nama penerima/nama pelanggan,
+serta keadaan kosong admin menyebut cakupan dan menawarkan jalan keluar.
+
+## Pencarian laman admin
+
+- Cakupan ketiga `/cari/saran?scope=admin` — **hanya** untuk `role=admin`; tamu dan
+  pelanggan menerima daftar kosong, bukan kebocoran atau pesan galat yang menandakan
+  data itu ada. Saran mencakup nomor referensi, nama/telepon pelanggan, nama penerima,
+  dan nama papan — sama persis dengan yang dicocokkan daftar pesanan.
+- Kolom `#adm-order-q` mendapat panel saran bergaya admin (`.adm-suggest*`), tiga
+  pencarian terakhir, dan papan tombol panah/Enter/Escape. Semua warna memakai token
+  `--adm-*`, jadi tema gelap ikut meredup tanpa aturan ganda.
+- Di bawah kolom tertulis cakupannya: *"Mencari di: nomor referensi, nama atau telepon
+  pelanggan, nama penerima, dan nama papan."*
+- Keadaan kosong daftar admin kini tiga cabang, bukan satu kalimat umum: kata kunci
+  (dengan tombol **Hapus kata kunci** yang mempertahankan filter lain), filter
+  status/tanggal (**Longgarkan filter**), dan daftar yang memang belum berisi apa pun
+  (**Buka katalog**).
+
 ## Belum selesai di putaran ini
 
-- Pencarian laman admin (`resources/views/rental/admin.blade.php:53`, `data-adm-search`).
 - Penyelarasan checkout dan halaman masuk.

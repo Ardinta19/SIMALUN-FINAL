@@ -740,6 +740,61 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 }
 .adm-empty__title { font-weight: 800; color: var(--adm-ink); }
 .adm-empty p { margin: 0; font-size: var(--adm-fs-sm); max-width: 46ch; }
+.adm-empty__actions {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin: 4px 0 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   10b. Saran pencarian admin
+
+   Panel menempel pada kolom pencarian, bukan melayang di tengah layar: mata
+   tetap di tempat ia mengetik. Semua warna memakai token --adm-*, jadi tema
+   gelap otomatis ikut meredup tanpa aturan ganda.
+   -------------------------------------------------------------------------- */
+.adm-suggest { position: relative; }
+.adm-suggest__scope { margin: 6px 0 0; }
+.adm-suggest__panel {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 40;
+    display: grid; gap: 2px; padding: 6px;
+    max-height: min(60vh, 340px); overflow: auto;
+    background: var(--adm-surface-2);
+    border: 1px solid var(--adm-line-strong);
+    border-radius: var(--adm-r-md, 12px);
+    box-shadow: var(--adm-shadow-2);
+    animation: adm-suggest-in .16s var(--adm-ease) both;
+}
+.adm-suggest__panel[hidden] { display: none; }
+.adm-suggest__heading {
+    margin: 4px 8px 2px; font-size: var(--adm-fs-2xs); font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--adm-ink-3);
+}
+.adm-suggest__chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 6px 6px; }
+.adm-suggest__chip {
+    display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px;
+    border: 1px solid var(--adm-line); border-radius: 999px;
+    background: var(--adm-surface-3); color: var(--adm-ink-2);
+    font: inherit; font-size: var(--adm-fs-xs); font-weight: 600; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease;
+}
+.adm-suggest__chip:hover { border-color: var(--adm-line-strong); color: var(--adm-ink); }
+.adm-suggest__item {
+    display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px;
+    color: var(--adm-ink); text-decoration: none; font-size: var(--adm-fs-sm);
+}
+.adm-suggest__item:hover, .adm-suggest__item.is-active {
+    background: var(--adm-surface-3); color: var(--adm-ink);
+}
+.adm-suggest__item strong { font-weight: 700; }
+.adm-suggest__meta { font-size: var(--adm-fs-2xs); color: var(--adm-ink-3); }
+
+@keyframes adm-suggest-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .adm-suggest__panel { animation: none; }
+}
 
 .adm-skel {
     position: relative; overflow: hidden; border-radius: 8px;
