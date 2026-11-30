@@ -1,6 +1,12 @@
 <div class="bk-feedback" data-bk-feedback>
     <div class="bk-feedback-summary">
-        <span class="bk-rating-total" aria-label="{{ $product->reviews_count ? 'Rata-rata '.number_format($product->reviews_avg_rating, 1, ',', '.').' dari 5, '.$product->reviews_count.' rating' : 'Belum ada rating' }}"><span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'star', 'size' => 16])</span> {{ $product->reviews_count ? number_format($product->reviews_avg_rating, 1, ',', '.').' / 5 · '.$product->reviews_count.' rating' : 'Belum ada rating' }}</span>
+        {{-- Rating hanya ditampilkan bila sudah ada: tulisan "Belum ada rating"
+             di setiap kartu hanya menambah satu baris teks yang tidak
+             memberi tahu apa pun. Jumlah suka tetap tampil karena bisa
+             bertambah dan bisa ditekan. --}}
+        @if($product->reviews_count)
+            <span class="bk-rating-total" aria-label="Rata-rata {{ number_format($product->reviews_avg_rating, 1, ',', '.') }} dari 5, {{ $product->reviews_count }} rating"><span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'star', 'size' => 16])</span> {{ number_format($product->reviews_avg_rating, 1, ',', '.') }} / 5 · {{ $product->reviews_count }} rating</span>
+        @endif
         <span class="bk-like-total" data-bk-like-total aria-live="polite"><span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'heart', 'size' => 16])</span> <span data-bk-like-count>{{ $product->likes_count }} suka</span></span>
     </div>
     @if(auth()->check() && auth()->user()->role === 'customer')

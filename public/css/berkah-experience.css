@@ -2644,3 +2644,128 @@ html[data-theme="dark"] .bk-order-items {
 :is(.bk-experience, .bk-co, .bk-orders, .bk-order-detail) :is(p, li) {
     text-wrap: pretty;
 }
+
+/* Ajakan "Masuk untuk menyukai" pada kartu katalog adalah tautan teks, bukan
+   pil selebar kartu: pil itu terbaca sebagai tombol utama dan mengalahkan
+   tombol Tambah yang justru aksi sebenarnya. Berlaku di semua lebar; tombol
+   hati untuk pelanggan yang sudah masuk tidak terpengaruh (`.bk-heart`). */
+.bk-experience .grid .bk-product-card a.bk-like {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    justify-content: flex-start;
+    font-size: var(--bk-fs-2xs);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.bk-experience .grid .bk-product-card a.bk-like:hover { color: var(--bk-wine, #85092d); }
+
+/* ==========================================================================
+   KARTU KATALOG DI PONSEL — satu kolom, gambar di kiri
+   --------------------------------------------------------------------------
+   Masalah yang diperbaiki (tangkapan layar 375 px): pada ≤ 650 px kisi tetap
+   dua kolom, jadi tiap kartu hanya ± 190 px. Di dalamnya bertumpuk kategori,
+   nama, harga, rating, jumlah suka, ajakan "Masuk untuk menyukai" berbentuk
+   pil, stepper jumlah, dan tombol Tambah. Empat baris kontrol dalam 190 px
+   membuat kartu setinggi ± 380 px dan tombol Tambah kalah menonjol dari pil
+   ajakan masuk.
+
+   Sekarang, di bawah 620 px:
+   - kisi satu kolom;
+   - kartu mendatar: gambar 100 px di kiri, isi di kanan;
+   - stepper jumlah disembunyikan (tambah 1 unit, jumlah diatur di keranjang
+     yang sudah punya stepper per baris);
+   - tombol Tambah menjadi aksi utama kartu (isian wine, teks putih);
+   - ajakan masuk menjadi tautan teks biasa.
+
+   Spesifisitas sengaja `.bk-experience .grid .bk-product-card` (0,3,0) agar
+   mengalahkan `.bk-experience .grid .card` (0,3,0) yang datang lebih dulu.
+   ========================================================================== */
+
+@media (max-width: 620px) {
+    .bk-experience .grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .bk-experience .grid .bk-product-card {
+        display: grid;
+        grid-template-columns: 100px minmax(0, 1fr);
+        align-items: stretch;
+        --bk-atc-bg: linear-gradient(180deg, #9a1136, #85092d);
+        --bk-atc-ink: #fff;
+        --bk-atc-line: #85092d;
+    }
+
+    html[data-theme="dark"] .bk-experience .grid .bk-product-card {
+        --bk-atc-bg: linear-gradient(180deg, #b32048, #96173c);
+        --bk-atc-line: #b32048;
+    }
+
+    .bk-experience .grid .bk-product-card .bk-product-image-link {
+        height: 100%;
+        border-inline-end: 1px solid var(--line, #f0dfe1);
+        background: #f8ecec;
+    }
+
+    .bk-experience .grid .bk-product-card .photo {
+        width: 100%;
+        height: 100%;
+        min-height: 120px;
+        aspect-ratio: auto;
+        padding: 10px;
+        background: transparent;
+    }
+
+    .bk-experience .grid .bk-product-card .body {
+        padding: 10px 12px 12px;
+        gap: 2px;
+    }
+
+    .bk-experience .grid .bk-product-card .body > .muted {
+        font-size: var(--bk-fs-2xs);
+        letter-spacing: .02em;
+    }
+
+    .bk-experience .grid .bk-product-card .body h3 {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.3;
+    }
+
+    .bk-experience .grid .bk-product-card .body .price {
+        margin: 1px 0 4px;
+        font-size: 1rem;
+    }
+
+    .bk-experience .grid .bk-product-card .bk-feedback-summary {
+        margin: 0;
+        gap: 2px 10px;
+    }
+
+    /* Satu unit per ketuk; jumlah diatur di keranjang. */
+    .bk-experience .grid .bk-product-card .bk-qty {
+        display: none;
+    }
+
+    .bk-experience .grid .bk-product-card .bk-product-add {
+        margin-top: auto;
+        padding-top: 8px;
+    }
+
+    .bk-experience .grid .bk-product-card .bk-atc {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .bk-experience .grid .bk-product-card .bk-atc__label-long { display: none; }
+    .bk-experience .grid .bk-product-card .bk-atc__label-short { display: inline; }
+
+    .bk-experience .grid .bk-product-card .bk-product-unavailable {
+        margin: 4px 0 0;
+        font-size: var(--bk-fs-2xs);
+    }
+}

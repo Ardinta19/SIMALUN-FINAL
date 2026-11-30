@@ -89,3 +89,36 @@ Utang yang dicatat (belum dikerjakan):
 - Suite sandbox: **369 lulus, 0 gagal, 354 dilewati**.
 - Pratinjau statis: `docs/preview/masuk.html` (tiga layar dalam satu halaman,
   memakai CSS asli + `auth-forms.js`).
+
+---
+
+## 6. Kartu katalog di ponsel (pertanyaan pengguna)
+
+Tangkapan layar 375 px memperlihatkan kartu yang terasa "penuh dan aneh". Tiga
+sebabnya, semuanya struktural:
+
+1. **Kisi tetap dua kolom sampai 350 px.** Pada 375 px tiap kartu hanya ± 190 px,
+   padahal isinya enam baris: kategori, nama, harga, rating, jumlah suka,
+   ajakan masuk, stepper jumlah, dan tombol Tambah → kartu setinggi ± 380 px.
+2. **Ajakan "Masuk untuk menyukai" berbentuk pil penuh** (`.bk-like`), jadi ia
+   terbaca sebagai tombol utama dan mengalahkan tombol **Tambah** yang justru
+   aksi sebenarnya. Tiga kontrol bersaing dalam satu kartu selebar 190 px.
+3. **Foto produk adalah logo** dengan latar transparan di atas bidang 4:3 merah
+   muda, sehingga terbaca sebagai kotak logo raksasa. Ini data, bukan kode —
+   menggantinya dengan foto produk (4:3, minimal 800 px) di panel admin akan
+   langsung memperbaiki tampilan.
+
+Perbaikan (di `public/css/berkah-experience.css`, `@media (max-width: 620px)`):
+
+- kisi **satu kolom**, kartu **mendatar**: gambar 100 px di kiri, isi di kanan →
+  tinggi kartu ± 150 px, dua kali lebih ringkas;
+- **stepper jumlah disembunyikan** di kartu: satu ketuk menambah 1 unit, jumlah
+  diatur di keranjang yang sudah punya stepper per baris;
+- **tombol Tambah** memakai isian wine pekat dengan teks putih — aksi utama
+  kartu, termasuk di tema gelap;
+- ajakan masuk menjadi **tautan teks** di semua lebar (bukan hanya ponsel);
+- **"Belum ada rating" dihapus** bila belum ada ulasan; rating hanya muncul
+  kalau memang ada angkanya.
+
+Pratinjau: `docs/preview/katalog.html` (bingkai 375 px dan 768 px, memakai CSS
+asli aplikasi).
