@@ -1689,7 +1689,7 @@ html[data-theme="dark"] .adm-app {
 
 /* Token kontrol form bersama (`--fc-*`) dipetakan ke palet admin. Tanpa ini
    popover, bottom sheet, dan kalender `_form_controls` tetap memakai warna
-   katalog (`#fffaf8`, `#eadbd6`, `#7a626a`) di tengah panel admin — paling
+   katalog (`var(--adm-surface)`, `#eadbd6`, `#7a626a`) di tengah panel admin — paling
    terasa di tema gelap, saat dua palet gelap bertemu di satu layar. Variabel
    diwariskan ke seluruh isi <body class="adm-app">, termasuk lapisan yang
    ditempel ke body. */
@@ -2219,12 +2219,12 @@ html[data-theme="dark"] .adm-app {
     border: 1px solid var(--adm-line);
     border-left: 3px solid var(--adm-wine, #85092d);
     border-radius: var(--adm-r-md);
-    background: #fdf6f4;
+    background: var(--adm-surface-3);
 }
 
 .adm-next--blocked {
-    border-left-color: #c98a12;
-    background: #fffaf0;
+    border-left-color: var(--adm-warn);
+    background: var(--adm-warn-soft);
 }
 
 .adm-next__body > :first-child {
@@ -2256,8 +2256,8 @@ html[data-theme="dark"] .adm-app {
 
 /* Pil tahap pada judul unit: menandai posisi pengerjaan tanpa stepper penuh. */
 .adm-chip--stage {
-    background: #f6e7e6;
-    color: #7b1f37;
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
     font-variant-numeric: tabular-nums;
 }
 
@@ -2303,7 +2303,7 @@ html[data-theme="dark"] .adm-app {
     border-radius: var(--adm-r-sm);
     font-size: .92rem;
     font-weight: 700;
-    color: #7b1f37;
+    color: var(--adm-wine);
     cursor: pointer;
     touch-action: manipulation;
     list-style: none;
@@ -2320,10 +2320,11 @@ html[data-theme="dark"] .adm-app {
 
 details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 
-.bk-disclosure:hover { background: #f7edee; }
+.bk-disclosure:hover { background: var(--adm-surface-3); }
 
 .bk-disclosure:focus-visible {
-    outline: 3px solid #85092d;
+    /* Token tautan, bukan wine pekat: di tema gelap wine itu nyaris hilang. */
+    outline: 3px solid var(--adm-link);
     outline-offset: 2px;
 }
 
@@ -2359,25 +2360,25 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     align-items: center;
     margin: 0;
     padding: 3px 10px;
-    border: 1px solid #e6cfd3;
+    border: 1px solid var(--adm-line);
     border-radius: 999px;
-    background: #fff6f4;
-    color: #7a1230;
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
     font-size: .75rem;
     font-weight: 800;
     letter-spacing: .01em;
 }
 
 .bk-status-chip[data-status="confirmed"] {
-    border-color: #cfe6d8;
-    background: #f2fbf6;
-    color: #1d6b46;
+    border-color: var(--adm-line);
+    background: var(--adm-ok-soft);
+    color: var(--adm-ok);
 }
 
 .bk-status-chip[data-status="cancelled"] {
-    border-color: #f0cfcf;
-    background: #fdf3f3;
-    color: #97202a;
+    border-color: var(--adm-line);
+    background: var(--adm-danger-soft);
+    color: var(--adm-danger);
 }
 
 /* Daftar isian pesanan (`rental/_ordered_items`). */
@@ -2397,10 +2398,10 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 
 .bk-items__count {
     padding: 3px 10px;
-    border: 1px solid #f0d9dd;
+    border: 1px solid var(--adm-line);
     border-radius: 999px;
-    background: #fff0f2;
-    color: #7a1230;
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
     font-size: .75rem;
     font-weight: 800;
     white-space: nowrap;
@@ -2408,7 +2409,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 
 .bk-items__hint {
     margin: 6px 0 0;
-    color: #6b4b55;
+    color: var(--adm-ink-2);
     font-size: .82rem;
     line-height: 1.5;
 }
@@ -2427,7 +2428,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     align-items: start;
     gap: 4px 12px;
     padding-top: 10px;
-    border-top: 1px solid #f3e7e3;
+    border-top: 1px solid var(--adm-line);
 }
 
 .bk-items__row:first-child {
@@ -2441,8 +2442,8 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #f7e7e4;
-    color: #7a1230;
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
     font-size: .75rem;
     font-weight: 800;
 }
@@ -2474,14 +2475,14 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    color: #6b4b55;
+    color: var(--adm-ink-2);
     font-size: .75rem;
     font-weight: 700;
 }
 
 .bk-items__meta {
     margin: 2px 0 0;
-    color: #6b4b55;
+    color: var(--adm-ink-2);
     font-size: .82rem;
     line-height: 1.5;
 }
@@ -2492,7 +2493,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     margin: 6px 0 0;
     padding: 0;
     list-style: none;
-    color: #6b4b55;
+    color: var(--adm-ink-2);
     font-size: .78rem;
 }
 
@@ -2517,10 +2518,10 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     display: block;
     width: 96px;
     height: 96px;
-    border: 1px solid #ecd8d8;
+    border: 1px solid var(--adm-line);
     border-radius: var(--adm-r-md);
     object-fit: cover;
-    background: #fbf3f1;
+    background: var(--adm-surface-3);
 }
 
 /* Lipatan kecil di dalam kartu (mis. "Ubah warna ini" di katalog). */
@@ -2529,7 +2530,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-subsection > summary {
-    color: #7b1f37;
+    color: var(--adm-wine);
 }
 
 /* Baris tugas pada kartu daftar pesanan (putaran 43). */
@@ -2548,10 +2549,10 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     align-items: center;
     gap: 6px;
     padding: 5px 11px;
-    border: 1px solid #e7d4d7;
+    border: 1px solid var(--adm-line);
     border-radius: 999px;
-    background: #fff7f5;
-    color: #7a1230;
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
     font-size: .78rem;
     font-weight: 700;
     text-decoration: none;
@@ -2559,26 +2560,26 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-tasklist__item a:hover {
-    border-color: #cd9aa5;
-    background: #fdeeea;
+    border-color: var(--adm-line-strong);
+    background: var(--adm-wine-soft);
 }
 
 .adm-tasklist__item[data-tone="warn"] a {
-    border-color: #f0d9a8;
-    background: #fffaf0;
-    color: #7a5210;
+    border-color: var(--adm-line);
+    background: var(--adm-warn-soft);
+    color: var(--adm-warn);
 }
 
 .adm-tasklist__item[data-tone="calm"] a {
-    border-color: #d7e3ea;
-    background: #f5fafc;
-    color: #2c5b70;
+    border-color: var(--adm-line);
+    background: var(--adm-info-soft);
+    color: var(--adm-info);
 }
 
 .adm-tasklist__more {
     border-style: dashed;
     background: transparent;
-    color: #7c6068;
+    color: var(--adm-ink-2);
 }
 
 /* Ringkasan tahap pada kartu daftar pesanan (putaran 44). */
@@ -2596,10 +2597,10 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border: 1px solid #ecd9dc;
+    border: 1px solid var(--adm-line);
     border-radius: 999px;
-    background: #fffaf8;
-    color: #7b1f37;
+    background: var(--adm-surface);
+    color: var(--adm-wine);
     font-size: .75rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -2610,9 +2611,9 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-stages__item[data-state="done"] {
-    border-color: #d7e3ea;
-    background: #f6fbfd;
-    color: #2c5b70;
+    border-color: var(--adm-line);
+    background: var(--adm-info-soft);
+    color: var(--adm-info);
 }
 
 /* Chip tugas pada kartu pesanan adalah tautan: di perangkat sentuh naikkan
@@ -2656,27 +2657,27 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-state[data-tone="perlu-tindakan"] {
-    border-color: #f0d59a;
-    background: #fff8e9;
-    color: #8a5a08;
+    border-color: var(--adm-line);
+    background: var(--adm-warn-soft);
+    color: var(--adm-warn);
 }
 
 .adm-state[data-tone="jalan"] {
-    border-color: #cfe0e8;
-    background: #f3fafc;
-    color: #2b5b70;
+    border-color: var(--adm-line);
+    background: var(--adm-info-soft);
+    color: var(--adm-info);
 }
 
 .adm-state[data-tone="selesai"] {
-    border-color: #cfe6d8;
-    background: #f2fbf6;
-    color: #1d6b46;
+    border-color: var(--adm-line);
+    background: var(--adm-ok-soft);
+    color: var(--adm-ok);
 }
 
 .adm-state[data-tone="batal"] {
-    border-color: #f0cfcf;
-    background: #fdf3f3;
-    color: #97202a;
+    border-color: var(--adm-line);
+    background: var(--adm-danger-soft);
+    color: var(--adm-danger);
 }
 
 /* Referensi pesanan: UUID panjang, jadi diberi rupa kode agar tidak menyamar
@@ -2685,7 +2686,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: .75rem;
     letter-spacing: .01em;
-    color: #7c6068;
+    color: var(--adm-ink-2);
     overflow-wrap: anywhere;
 }
 
@@ -2707,7 +2708,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     margin: 0;
     font-size: .8rem;
     line-height: 1.45;
-    color: #6f5960;
+    color: var(--adm-ink-2);
 }
 
 .adm-unitline__today {
@@ -2722,7 +2723,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 
 .adm-unitline__today b {
     font-weight: 800;
-    color: #7b1f37;
+    color: var(--adm-wine);
 }
 
 /* ==========================================================================
@@ -2741,7 +2742,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     font-weight: 600;
     letter-spacing: .01em;
     text-transform: none;
-    color: #8a6d74;
+    color: var(--adm-ink-2);
 }
 
 .adm-chip__count {
@@ -2753,8 +2754,8 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     margin-left: 6px;
     padding: 0 5px;
     border-radius: 999px;
-    background: #f3e2e6;
-    color: #7a1230;
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
     font-size: .75rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -2765,8 +2766,8 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-chip.is-quiet .adm-chip__count {
-    background: #f1ebec;
-    color: #7c6068;
+    background: var(--adm-surface-3);
+    color: var(--adm-ink-2);
 }
 
 .adm-chip.is-active .adm-chip__count {
@@ -2807,7 +2808,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     padding: 12px 14px;
     border: 1px solid rgba(179, 38, 30, .22);
     border-radius: var(--adm-r-md);
-    background: #fdf5f4;
+    background: var(--adm-danger-soft);
     max-width: 46ch;
 }
 
@@ -2815,7 +2816,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     margin: 0 0 10px;
     font-size: var(--adm-fs-xs);
     line-height: 1.55;
-    color: #7a2c26;
+    color: var(--adm-danger);
 }
 
 .adm-danger-note {
@@ -2892,8 +2893,8 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     color: var(--adm-ink-2);
 }
 
-.adm-delta--up { color: #1d6b46; }
-.adm-delta--down { color: #97202a; }
+.adm-delta--up { color: var(--adm-ok); }
+.adm-delta--down { color: var(--adm-danger); }
 
 /* Grafik batang: dua batang per hari, tinggi relatif terhadap hari terbesar. */
 .adm-bars {
@@ -2931,7 +2932,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-bars__fill--in { background: linear-gradient(180deg, var(--adm-rose), var(--adm-wine)); }
-.adm-bars__fill--out { background: linear-gradient(180deg, #e3a3a0, #c9605b); }
+.adm-bars__fill--out { background: linear-gradient(180deg, var(--adm-danger-soft), var(--adm-danger)); }
 
 .adm-app [data-adm-reveal].is-in .adm-bars__fill {
     animation: adm-bar-grow .55s cubic-bezier(.22, 1, .36, 1) both;
@@ -2967,7 +2968,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
 }
 
 .adm-legend__dot--in { background: var(--adm-wine); }
-.adm-legend__dot--out { background: #c9605b; }
+.adm-legend__dot--out { background: var(--adm-danger); }
 
 /* Jam pemakaian: busur setengah lingkaran, panjang 264 px (π × 84). */
 .adm-gauge {

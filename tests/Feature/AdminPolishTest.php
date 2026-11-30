@@ -120,4 +120,74 @@ class AdminPolishTest extends TestCase
     {
         $this->assertStringContainsString('text-wrap: balance', $this->css());
     }
+
+    public function test_warna_keadaan_admin_memakai_token_bukan_heksa_terang(): void
+    {
+        // Warna heksa tidak ikut berubah saat tema gelap: chip berlatar krem
+        // akan tetap krem di atas kartu hitam (menyala), dan tinta wine pekat
+        // di atas kartu gelap nyaris hilang. Semua warna keadaan harus token.
+        $css = preg_replace('!/\*.*?\*/!s', '', $this->css());
+
+        $selector = '\.adm-state|\.adm-chip--stage|\.bk-items__count|\.bk-items__num|'
+            .'\.adm-tasklist__item|\.adm-stages__item|\.bk-status-chip|'
+            .'\.bk-disclosure|\.adm-danger__note|\.adm-danger__body|\.adm-unitline__meta';
+
+        preg_match_all('/([^{}]*)\{([^{}]*)\}/s', $css, $aturan, PREG_SET_ORDER);
+
+        $pelanggaran = [];
+
+        foreach ($aturan as [$utuh, $sel, $isi]) {
+            if (! preg_match('/'.$selector.'/', $sel)) {
+                continue;
+            }
+
+            if (preg_match('/#[0-9a-fA-F]{3,8}\b/', $isi)) {
+                $pelanggaran[] = trim(preg_replace('/\s+/', ' ', $sel));
+            }
+        }
+
+        $this->assertSame([], $pelanggaran, 'Warna heksa di aturan keadaan: '.implode(' | ', $pelanggaran));
+    }
+
+    public function test_teks_di_atas_keadaan_admin_tetap_terbaca(): void
+    {
+        // Pasangan token yang dipakai chip keadaan, diuji di dua tema.
+        $pasangan = [
+            ['#0b7a55', '#e4f4ec', 'selesai (terang)'],
+            ['#b3261e', '#fdecea', 'batal (terang)'],
+            ['#9a6009', '#fdf1dc', 'perlu tindakan (terang)'],
+            ['#26608f', '#e7f0f8', 'jalan (terang)'],
+            ['#85092d', '#f7e7ec', 'wine (terang)'],
+            ['#62d3a8', '#1c332a', 'selesai (gelap)'],
+            ['#ff9a92', '#3a1f1f', 'batal (gelap)'],
+            ['#f0c274', '#362a17', 'perlu tindakan (gelap)'],
+            ['#9dc6ea', '#1c2a36', 'jalan (gelap)'],
+            ['#e9a7b8', '#33222a', 'wine (gelap)'],
+        ];
+
+        foreach ($pasangan as [$tinta, $latar, $nama]) {
+            $this->assertGreaterThanOrEqual(4.5, $this->kontras($tinta, $latar), $nama);
+        }
+    }
+
+    private function luminansi(string $hex): float
+    {
+        $hex = ltrim($hex, '#');
+        $kanal = [];
+
+        foreach ([0, 2, 4] as $i) {
+            $x = hexdec(substr($hex, $i, 2)) / 255;
+            $kanal[] = $x <= 0.03928 ? $x / 12.92 : (($x + 0.055) / 1.055) ** 2.4;
+        }
+
+        return 0.2126 * $kanal[0] + 0.7152 * $kanal[1] + 0.0722 * $kanal[2];
+    }
+
+    private function kontras(string $a, string $b): float
+    {
+        $la = $this->luminansi($a);
+        $lb = $this->luminansi($b);
+
+        return (max($la, $lb) + 0.05) / (min($la, $lb) + 0.05);
+    }
 }
