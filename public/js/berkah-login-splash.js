@@ -164,6 +164,14 @@
     /* Tombol "Lewati" selalu bisa dijangkau keyboard. */
     if (skipBtn) {
         splash.addEventListener('keydown', function (event) {
+            /*
+             * `isComposing` menjaga pengguna masukan ber-IME: saat mereka
+             * memilih aksara dengan Enter, tombol itu milik IME, bukan milik
+             * halaman. Tanpa penjagaan ini layar pembuka terlewati tanpa
+             * diminta. `keyCode === 229` adalah penanda lama peramban WebView.
+             */
+            if (event.isComposing || event.keyCode === 229) return;
+
             if (event.key === 'Enter' && event.target === skipBtn) {
                 event.preventDefault();
                 skip();

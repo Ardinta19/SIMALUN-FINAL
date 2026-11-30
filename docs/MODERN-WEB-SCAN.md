@@ -1,0 +1,19 @@
+# Pindai `modern-web-guidance` atas SIMALUN
+
+Perkakas: `npx modern-web-guidance@latest legacy-scan . --json` (GoogleChrome,
+Apache-2.0). Pindai ini **hanya membaca** — tidak memasang apa pun. Hasil: 7 temuan
+pada 307 berkas, dari 52 aturan deterministik (≈20% korpus panduan).
+
+| Panduan | Berkas | Putusan |
+| --- | --- | --- |
+| `custom-text-decorations` | `public/css/berkah-admin.css`, `public/css/berkah-ui-kit.css` | **Diperbaiki.** `.bk-items__name a` memakai `border-bottom` sebagai garis bawah. Diganti `text-decoration` + `text-underline-offset` + `text-decoration-color`, sehingga jarak garis bisa diatur dan tidak ikut kotak huruf. |
+| `ime-safe-enter-submit` | `public/js/berkah-login-splash.js` | **Diperbaiki.** Enter pada tombol "Lewati" kini diabaikan saat `event.isComposing` / `keyCode === 229`, jadi pengguna masukan ber-IME tidak kehilangan layar pembuka. |
+| `dark-mode-toggle` | `views/layouts/component/_theme_head.blade.php` | **Bukan temuan nyata.** Skrip itu sudah menghormati `prefers-color-scheme` ketika belum ada pilihan tersimpan; aturan hanya melihat keberadaan `localStorage` + `data-theme`. |
+| `progress` | `views/rental/checkout.blade.php` | **Sengaja dipertahankan.** Batang kemajuan kustom memakai gradien dan animasi lebar, dan sudah punya `role="progressbar"` + `aria-valuenow`. `<progress>` tidak dapat digayakan sama di semua peramban tanpa kehilangan tampilan itu. |
+| `dialog` + `declarative-dialog-popover-control` | `public/js/berkah-experience.js` | **Belum dikerjakan.** `closedby="any"` baru ada di Chrome 134+; aplikasi ini masih melayani WebView lama, jadi pendengar tutup manual tetap menjadi jalur utama. Bisa ditambahkan sebagai peningkatan progresif belakangan — tanpa menghapus pendengar lama. |
+
+## Catatan
+
+Pindai ini hanya memeriksa aturan deterministik. Panduan selebihnya dicari dengan
+`npx modern-web-guidance search <topik>` — belum dijalankan, dan belum ada paket
+yang dipasang ke dalam repositori.
