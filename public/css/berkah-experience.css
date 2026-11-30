@@ -2511,3 +2511,55 @@ html[data-theme="dark"] .bk-order-items {
         justify-content: center;
     }
 }
+
+/* Di lembar filter ponsel, judul lembar sudah berbunyi "Cari papan". Judul di
+   dalam formulir ("Cari papan untuk tanggalmu") mengulang maksud yang sama —
+   dua judul bertumpuk dalam satu layar sempit. Di lembar itu judul formulir
+   disembunyikan; di halaman lebar formulir tetap punya judulnya sendiri. */
+.bk-filter-sheet .bk-filter-form > h2 {
+    display: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Rapian tampilan dasbor pelanggan (putaran 57)
+
+   Dasbor adalah halaman pertama setelah masuk, jadi ia harus terasa satu
+   keluarga dengan pesanan dan checkout: lebar 1120 px, hero radius 26 px,
+   kartu radius 22 px.
+   ══════════════════════════════════════════════════════════════════════════ */
+.bk-dashboard {
+    max-width: 1120px;
+}
+
+.bk-dashboard-welcome {
+    border-radius: 26px;
+}
+
+.bk-tracking-item {
+    padding: clamp(16px, 2.6vw, 20px);
+    border-radius: 22px;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.bk-tracking-item:hover {
+    border-color: #e2cbc8;
+    box-shadow: 0 12px 28px #5a24300d;
+}
+
+/* "Buka unit" menjadi pijakan selebar kartu di dasarnya, bukan tautan kecil
+   yang menggantung di kiri. Tindakan yang menunggu pelanggan tetap di atasnya
+   dan tetap bisa diketuk satu per satu — jadi kartunya sengaja TIDAK dibuat
+   bisa diklik seluruhnya di sini. */
+.bk-tracking-item__link {
+    justify-self: stretch;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid #f3e7e3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-tracking-item {
+        transition: none;
+    }
+}

@@ -121,9 +121,17 @@
             var terakhir = bacaTerakhir(kunciSimpan);
             opsi = [];
 
+            /*
+             * Tanpa riwayat, panel dibiarkan tertutup.
+             *
+             * Dulu panel dibuka hanya untuk menulis "Mulai mengetik untuk
+             * melihat saran". Tampaknya membantu, tetapi pada lembar filter
+             * (yang langsung memfokuskan kolom ini saat dibuka) hasilnya kotak
+             * kosong selebar formulir yang menutupi label "Kategori" di
+             * bawahnya. Kotak kosong bukan saran — jadi tidak ditampilkan.
+             */
             if (terakhir.length === 0) {
-                judul('Mulai mengetik untuk melihat saran');
-                buka();
+                tutup();
                 return;
             }
 

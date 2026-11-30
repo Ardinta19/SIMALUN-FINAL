@@ -148,6 +148,31 @@ Tes penjaga tampilan: `tests/Feature/OrderPageAppearanceTest.php` (4 tes) — ka
 diklik, radius kartu = checkout, pembungkus ada, status nol dilewati. Tes ini berjalan
 tanpa basis data, jadi ikut hijau di sandbox.
 
+## Perbaikan dari tangkapan layar lembar filter
+
+Tangkapan layar lembar filter menampilkan kotak kosong bertulisan "MULAI MENGETIK
+UNTUK MELIHAT SARAN" yang menutupi label "Kategori". Sebabnya bukan CSS: saat lembar
+dibuka, JavaScript memfokuskan kolom pencarian, dan pengendali fokus membuka panel
+hanya untuk memberi tahu bahwa belum ada yang diketik.
+
+- Panel kini **tidak dibuka sama sekali** bila tidak ada pencarian terakhir. Kotak
+  kosong bukan saran. Berlaku untuk katalog, pesanan, dan pencarian admin.
+- Judul ganda di lembar ("Cari papan" dari lembar + "Cari papan untuk tanggalmu" dari
+  formulir) dihapus lewat CSS: di lembar, judul formulir tidak ditampilkan. Di halaman
+  lebar formulir tetap punya judulnya.
+- Tes penjaga: `SearchExperienceTest` memastikan teks itu tidak pernah kembali.
+
+## Rapian tampilan dasbor pelanggan
+
+- Lebar 1120 px, hero radius 26 px, kartu progres radius 22 px — sama dengan pesanan
+  dan checkout.
+- "Buka unit" menjadi pijakan selebar kartu di dasar, bukan tautan kecil di kiri.
+  Kartunya **tidak** dibuat bisa diklik seluruhnya: chip tindakan ("Setujui ongkos",
+  "Tinjau desain") harus tetap bisa diketuk sendiri.
+- **Bug tema gelap**: kartu progres tidak punya nilai tema, jadi tetap putih di halaman
+  gelap. Sekarang memakai `--theme-surface`, `--theme-line`, dan `--theme-accent-text`.
+- Tes penjaga: `tests/Feature/DashboardAppearanceTest.php` (3 tes, tanpa basis data).
+
 ## Belum selesai di putaran ini
 
 - Halaman masuk: sudah diperiksa, kolom isiannya sudah kotak ber-radius dan satu

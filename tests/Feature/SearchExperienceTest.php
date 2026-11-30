@@ -230,6 +230,9 @@ class SearchExperienceTest extends TestCase
 
         $skrip = (string) File::get(public_path('js/berkah-search.js'));
         $this->assertStringContainsString('bk-search-recent:', $skrip);
+        // Kotak kosong bukan saran: panel tidak boleh dibuka hanya untuk
+        // memberi tahu bahwa pengguna belum mengetik apa pun.
+        $this->assertStringNotContainsString('judul(\'Mulai mengetik untuk melihat saran\')', $skrip);
         $this->assertMatchesRegularExpression('/MAKS_TERAKHIR = 3;/', $skrip);
         $this->assertStringContainsString("input.setAttribute('role', 'combobox')", $skrip);
         // Teks saran tidak boleh dimasukkan sebagai HTML (komentar boleh

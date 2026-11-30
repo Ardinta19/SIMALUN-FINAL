@@ -528,9 +528,9 @@
             urutan = -1;
             var terakhir = bacaTerakhir(kunciSimpan);
 
+            // Tanpa riwayat, panel tetap tertutup: kotak kosong bukan saran.
             if (terakhir.length === 0) {
-                judul('Mulai mengetik untuk melihat saran');
-                buka();
+                tutup();
                 return;
             }
 

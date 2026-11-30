@@ -1782,3 +1782,30 @@ html[data-theme="dark"] :is(.bk-search__item:hover, .bk-search__item.is-active) 
 html[data-theme="dark"] :is(.bk-search__heading, .bk-search__meta, .bk-search__scope) {
     color: var(--theme-ink-mid);
 }
+
+/* Kartu progres di dasbor pelanggan sebelumnya tidak punya nilai tema gelap:
+   latarnya tetap putih di halaman gelap, dan chip tindakannya tetap merah muda
+   terang. */
+html[data-theme="dark"] .bk-tracking-item {
+    background: var(--theme-surface);
+    border-color: var(--theme-line);
+}
+
+html[data-theme="dark"] .bk-tracking-item:hover {
+    border-color: var(--theme-line-strong, var(--theme-line));
+    box-shadow: none;
+}
+
+html[data-theme="dark"] .bk-tracking-item__title strong {
+    color: var(--theme-ink);
+}
+
+html[data-theme="dark"] .bk-tracking-item__link {
+    border-top-color: var(--theme-line);
+    color: var(--theme-accent-text);
+}
+
+html[data-theme="dark"] .bk-tracking-item__actions a {
+    background: var(--theme-surface-2);
+    color: var(--theme-accent-text);
+}
