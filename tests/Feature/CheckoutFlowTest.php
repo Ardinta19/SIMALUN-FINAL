@@ -74,6 +74,46 @@ class CheckoutFlowTest extends TestCase
         $this->assertStringContainsString('Bukti bayar hanya untuk admin', $view);
     }
 
+    public function test_perapian_tampilan_tidak_mengubah_alur(): void
+    {
+        $css = (string) file_get_contents(public_path('css/berkah-experience.css'));
+        $theme = (string) file_get_contents(public_path('css/berkah-theme.css'));
+
+        // Tab berubah dari garis bawah menjadi satu kendali bersambung; ketiga
+        // bagian tetap tab, hanya bentuknya yang menyatu.
+        $this->assertMatchesRegularExpression('/\.bk-co-tabs \{[^}]*padding: 4px;[^}]*border-radius: 15px;/s', $css);
+        $this->assertMatchesRegularExpression('/\.bk-co-tab \{[^}]*min-height: 44px;[^}]*border-radius: 11px;/s', $css);
+        $this->assertMatchesRegularExpression('/\.bk-co-tab\[aria-selected="true"\] \{[^}]*background: #fff;/s', $css);
+
+        // Dudukannya harus ikut gelap; tab putih di antara kartu gelap menyala.
+        $this->assertMatchesRegularExpression('/html\[data-theme="dark"\] :is\(\.bk-co-tabs\) \{[^}]*background: var\(--theme-surface-2\);/s', $theme);
+
+        // Sasaran ketuk dan CTA utama.
+        $this->assertMatchesRegularExpression('/\.bk-co-link \{[^}]*min-height: 44px;/s', $css);
+        $this->assertMatchesRegularExpression('/\.bk-co-submit \{[^}]*min-height: 52px;/s', $css);
+
+        // Harga satuan per unit memakai digit tabular, sama seperti keranjang.
+        $this->assertMatchesRegularExpression('/\.bk-co-unit__meta \.price \{[^}]*font-variant-numeric: tabular-nums;/s', $css);
+    }
+
+    public function test_pratinjau_checkout_memakai_berkas_asli_tanpa_cdn(): void
+    {
+        $html = (string) file_get_contents(base_path('docs/preview/checkout-isi.html'));
+
+        foreach (['../../public/css/berkah-theme.css', '../../public/css/berkah-ui-kit.css', '../../public/css/berkah-experience.css', '../../public/js/berkah-scramble.js'] as $asal) {
+            $this->assertStringContainsString($asal, $html, 'Pratinjau tidak memuat berkas asli: '.$asal);
+        }
+
+        // Pratinjau HTML statis: sintaks Blade akan tercetak apa adanya, dan
+        // berkas dari CDN tidak boleh masuk ke repo.
+        foreach (['{{', '@php', '@include', 'cdn.', 'unpkg.com', 'jsdelivr'] as $terlarang) {
+            $this->assertStringNotContainsString($terlarang, $html, 'Pratinjau memuat: '.$terlarang);
+        }
+
+        $this->assertStringContainsString('bk-co-tabs', $html);
+        $this->assertStringContainsString('data-co-progress-pct', $html);
+    }
+
     public function test_checkout_tetap_bisa_dipakai_tanpa_javascript(): void
     {
         $view = $this->checkoutView();

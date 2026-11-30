@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isi pratinjau checkout</title>
+<!-- Urutan kaskade sama dengan aplikasi: aturan tingkat halaman dulu, lalu
+     berkas CSS aplikasi (catalog/layout menyisipkan aturannya sebaris). -->
+<style>
+    :root{--wine:#85092d;--dark:#54051f;--paper:#fffaf8;--line:#f0dfe1;--ink:#301722}
+    *{box-sizing:border-box}
+    body{margin:0;background:#faf4f3;color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.6}
+    .wrap{max-width:1200px;margin:auto;padding:16px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 20px #54051f0a;overflow:hidden}
+    .muted{color:#806975;font-size:var(--bk-fs-sm);line-height:1.5}
+    .btn{display:inline-flex;justify-content:center;align-items:center;background:var(--wine);color:white;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
+    .btn.secondary{background:#f8e9ed;color:var(--wine)}
+    input,select,textarea{font:inherit;color:var(--ink);border:1px solid #e8d6dc;border-radius:12px;padding:12px;background:#fff;max-width:100%}
+    label{display:block;font-size:var(--bk-fs-xs);font-weight:800;margin:14px 0 6px}
+    form.stack input,form.stack select,form.stack textarea{width:100%}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .row>*{flex:1;min-width:150px}
+    a{color:var(--wine)}
+    .pv-hint{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#fdf1dc;color:#7a5410;font-size:12px;font-weight:700;line-height:1.5}
+</style>
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    /* Pratinjau tema: ?dark=1 memasang tema gelap sebelum CSS digambar. */
+    if (/(^|[?&])dark=1/.test(location.search)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+    }
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+<link rel="stylesheet" href="../../public/css/berkah-experience.css">
+</head>
+<body class="bk-experience">
+<div class="wrap">
+    <p class="pv-hint">Checkout asli: kepala halaman, bilah kemajuan, lalu dua kolom — kartu unit di kiri, ringkasan menempel di kanan. Tab, tombol Lanjut/Kembali, dan persentase di sini berfungsi.</p>
+
+    <div class="bk-co" data-bk-co data-co-ready>
+        <div class="bk-co__top">
+            <a class="bk-back" href="#">← Kembali ke keranjang</a>
+            <div class="bk-co__intro">
+                <span class="bk-kicker">Pesanan · 2 papan</span>
+                <h1>Selesaikan pesananmu</h1>
+                <p class="bk-co__lead">Isi empat hal untuk tiap papan. Tanggal langsung ditahan 24 jam dan admin mengonfirmasi — tanpa perlu chat.</p>
+                <ul class="bk-co__trust">
+                    <li><span class="bk-i" aria-hidden="true">🗓</span>Tanggal ditahan 24 jam</li>
+                    <li><span class="bk-i" aria-hidden="true">🔔</span>Admin mengonfirmasi jadwal</li>
+                    <li><span class="bk-i" aria-hidden="true">🔒</span>Bukti bayar hanya untuk admin</li>
+                </ul>
+            </div>
+            <div class="bk-co__progress">
+                <div class="bk-co__progress-head">
+                    <strong data-co-progress-label>Mulai isi pesanan</strong>
+                    <span class="bk-co__progress-pct" data-co-progress-pct>0%</span>
+                </div>
+                <div class="bk-co__bar" role="progressbar" aria-label="Kemajuan pengisian pesanan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-co-progressbar><span data-co-progress-fill></span></div>
+                <ol class="bk-checkout-steps" aria-label="Tahapan penyewaan">
+                    <li data-co-stage="unit" data-state="active"><span>1</span>Detail papan</li>
+                    <li data-co-stage="terms"><span>2</span>Ketentuan</li>
+                    <li data-co-stage="send"><span>3</span>Kirim</li>
+                </ol>
+            </div>
+        </div>
+
+        <form class="stack checkout-form bk-co__form" onsubmit="return false">
+            <div class="bk-co__grid">
+                <div class="bk-co__main">
+                    <h2 class="bk-co-section">Detail penyewaan</h2>
+                    <p class="bk-co-section__hint">Satu kartu untuk tiap papan. Bagian yang sudah lengkap bertanda centang.</p>
+
+                    <section class="bk-co-unit" data-co-unit aria-labelledby="co-demo-heading">
+                        <header class="bk-co-unit__head">
+                            <span class="bk-co-unit__num" aria-hidden="true">01</span>
+                            <div class="bk-co-unit__id">
+                                <h2 id="co-demo-heading">Unit 1 dari 2 · papanjumbo1</h2>
+                                <p class="bk-co-unit__meta"><span class="price">Rp 75.000</span> <span class="muted">/ hari</span> · <span class="bk-swatch bk-swatch--sm" style="--bk-swatch:#2b3fb0" aria-hidden="true"></span> Warna <strong>Biru</strong></p>
+                            </div>
+                            <span class="bk-co-unit__state" data-co-unit-state data-complete="1">Lengkap</span>
+                        </header>
+                        <div class="bk-co-unit__tools">
+                            <a class="bk-co-link" href="#">Periksa perkiraan ketersediaan ↗</a>
+                        </div>
+                        <div class="bk-co-tabs" role="tablist" aria-label="Bagian unit 1">
+                            <button type="button" class="bk-co-tab" role="tab" id="co-tab-1" aria-controls="co-panel-1" aria-selected="true" data-co-tab="1"><span>1</span>Jadwal</button>
+                            <button type="button" class="bk-co-tab" role="tab" id="co-tab-2" aria-controls="co-panel-2" aria-selected="false" tabindex="-1" data-co-tab="2"><span>2</span>Ucapan &amp; desain</button>
+                            <button type="button" class="bk-co-tab" role="tab" id="co-tab-3" aria-controls="co-panel-3" aria-selected="false" tabindex="-1" data-co-tab="3"><span>3</span>Serah terima</button>
+                        </div>
+                        <div class="bk-co-panel" role="tabpanel" id="co-panel-1" aria-labelledby="co-tab-1" data-co-panel="1" data-co-active>
+                            <p class="bk-co-panel__hint">Tanggal acara juga tanggal papan diterima.</p>
+                            <div class="row">
+                                <label for="co-event">Tanggal acara dan penerimaan <span class="bk-req">(wajib)</span><input type="date" id="co-event" value="2026-12-20"></label>
+                                <label for="co-ends">Tanggal pengembalian <span class="bk-req">(wajib)</span><input type="date" id="co-ends" value="2026-12-21"></label>
+                            </div>
+                            <p class="bk-date-shortcut"><button type="button" class="btn secondary">Pakai tanggal yang sama (sewa satu hari)</button></p>
+                        </div>
+                        <div class="bk-co-panel" role="tabpanel" id="co-panel-2" aria-labelledby="co-tab-2" data-co-panel="2">
+                            <label for="co-recipient">Nama penerima <span class="bk-req">(wajib)</span><input id="co-recipient" value="Sari"></label>
+                            <label for="co-greeting">Ucapan <span class="bk-req">(wajib)</span><textarea id="co-greeting" rows="3">Selamat atas wisudamu, semoga sukses selalu.</textarea></label>
+                            <label for="co-notes">Permintaan desain <span class="bk-muted-mark">(opsional)</span><textarea id="co-notes" rows="3" placeholder="Contoh: Nuansa putih dan merah muda, tambahkan nama penerima."></textarea></label>
+                            <p class="bk-co-panel__hint">Punya contoh gambar? <a class="bk-co-link" href="#co-refs">Unggah foto referensi</a> — satu unggahan untuk semua papan.</p>
+                        </div>
+                        <div class="bk-co-panel" role="tabpanel" id="co-panel-3" aria-labelledby="co-tab-3" data-co-panel="3">
+                            <label for="co-delivery">Penerimaan<select id="co-delivery"><option>Diantar ke alamat</option><option>Diambil di toko</option></select></label>
+                            <label for="co-address">Alamat pengantaran <span class="bk-muted-mark">(wajib jika diantar)</span><textarea id="co-address" rows="3" placeholder="Contoh: Jl. Merdeka No. 12, Palembang"></textarea></label>
+                            <p class="bk-co-panel__hint">Tarif universitas tampil di halaman pesanan; alamat lain ditawar admin lebih dulu.</p>
+                        </div>
+                        <footer class="bk-co-unit__nav">
+                            <button type="button" class="btn secondary" data-co-prev hidden>Kembali</button>
+                            <button type="button" class="btn" data-co-next>Lanjut: Ucapan &amp; desain</button>
+                        </footer>
+                    </section>
+
+                    <section class="bk-co-card bk-co-refs" id="co-refs" aria-labelledby="co-refs-title">
+                        <h2 id="co-refs-title">Foto referensi desain <span class="bk-muted-mark">(opsional)</span></h2>
+                        <p class="bk-co-panel__hint">Satu kartu untuk semua papan. Tidak punya foto? Tulis saja keinginanmu di “Permintaan desain”.</p>
+                        <label for="co-file">Pilih foto<input id="co-file" type="file" multiple></label>
+                        <p class="muted" id="co-file-hint">JPG, PNG, atau WebP. Maksimal 5 foto, 25 MB per foto, total 60 MB. Hanya admin yang melihat.</p>
+                    </section>
+
+                    <details class="bk-co-card bk-co-more" id="co-voucher">
+                        <summary>Kode voucher</summary>
+                        <div class="bk-co-more__body">
+                            <label for="co-voucher-code">Kode voucher<input id="co-voucher-code" placeholder="Contoh: WISUDA10"></label>
+                            <p><button type="button" class="btn secondary" data-voucher-check>Cek kode</button></p>
+                            <p class="muted" role="status" aria-live="polite">Kode diperiksa ulang saat pesanan dikirim.</p>
+                        </div>
+                    </details>
+
+                    <section class="bk-co-card bk-co-terms" id="co-terms" aria-labelledby="co-terms-title">
+                        <h2 id="co-terms-title">Ketentuan penyewaan</h2>
+                        <p class="bk-co-terms__summary">Tanggal ditahan paling lama 24 jam sampai admin mengonfirmasi. Pelunasan paling lambat H-1 pukul 23.59 WIB. DP hangus bila unit tidak dilanjutkan sampai H+1 pukul 12.00 WIB.</p>
+                        <details class="bk-co-terms__more">
+                            <summary>Baca lima poin lengkap</summary>
+                            <ul>
+                                <li><strong>Konfirmasi dan stok.</strong> Tanggal langsung ditahan saat pesanan dikirim, paling lama 24 jam sampai admin mengonfirmasi.</li>
+                                <li><strong>Jadwal yang bisa dipesan.</strong> Tanggal acara dan pengembalian harus dalam 60 hari ke depan.</li>
+                                <li><strong>DP dan pelunasan.</strong> Setiap unit harus lunas paling lambat H-1 pukul 23.59 WIB.</li>
+                                <li><strong>Jika tenggat terlewati.</strong> Sampai H+1 pukul 12.00 WIB bukti masih dapat dikirim.</li>
+                                <li><strong>DP dan pengembalian.</strong> Jika kesalahan penjual menyebabkan pembatalan, pembayaran dikembalikan.</li>
+                            </ul>
+                        </details>
+                    </section>
+                </div>
+
+                <aside class="bk-co__aside" aria-label="Ringkasan pesanan dan kesiapan pengisian">
+                    <section class="bk-items bk-co-card" aria-labelledby="co-items-title">
+                        <div class="bk-items__head">
+                            <h2 id="co-items-title">Item yang dipesan</h2>
+                            <span class="bk-items__count">2 papan</span>
+                        </div>
+                        <p class="bk-items__hint">Harga satuan katalog, sebelum paket, item tambahan, dan ongkos. Rincian akhir muncul di halaman pesanan.</p>
+                        <ul class="bk-items__list">
+                            <li class="bk-items__row">
+                                <span class="bk-items__num" aria-hidden="true">01</span>
+                                <div class="bk-items__body">
+                                    <p class="bk-items__name"><a href="#">papanjumbo1</a> <span class="bk-items__variant"><span class="bk-swatch bk-swatch--sm" style="--bk-swatch:#2b3fb0" aria-hidden="true"></span>Biru</span></p>
+                                    <p class="bk-items__meta">Acara 20/12/2026 · kembali 21/12/2026 · 2 unit</p>
+                                </div>
+                                <span class="bk-items__price">Rp 300.000</span>
+                            </li>
+                            <li class="bk-items__row">
+                                <span class="bk-items__num" aria-hidden="true">02</span>
+                                <div class="bk-items__body">
+                                    <p class="bk-items__name"><a href="#">moyu</a></p>
+                                    <p class="bk-items__meta">Tanggal belum dipilih · 1 unit</p>
+                                </div>
+                                <span class="bk-items__price">Rp 19.999</span>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <div class="bk-co-card bk-co-ready">
+                        <h2>Kesiapan pesanan</h2>
+                        <ul class="bk-co-checklist">
+                            <li data-complete="1"><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Unit 1 · papanjumbo1</strong><small>Jadwal, ucapan, serah terima</small></span></li>
+                            <li><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Unit 2 · moyu</strong><small>Jadwal, ucapan, serah terima</small></span></li>
+                            <li><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Ketentuan</strong><small>Centang persetujuan di bawah</small></span></li>
+                        </ul>
+                        <p class="bk-co-ready__note">Total dan ongkir tampil di halaman pesanan.</p>
+                        <label class="bk-consent"><input type="checkbox"><span>Saya telah membaca dan menyetujui ketentuan penyewaan, serta memahami pesanan ini masih dalam pengujian dan belum merupakan reservasi.</span></label>
+                        <p class="bk-co-note"><strong>Masih dalam pengujian.</strong> Jangan kirim pembayaran nyata.</p>
+                        <button class="btn bk-co-submit" type="submit" data-checkout-submit>Kirim pesanan</button>
+                        <p class="muted" data-checkout-status role="status" aria-live="polite"></p>
+                    </div>
+                </aside>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="../../public/js/berkah-scramble.js"></script>
+<script>
+    /* Tiruan kecil berkah-checkout.js: tab, tombol Lanjut/Kembali, dan
+       persentase kemajuan. Bagian yang belum lengkap tetap dihitung supaya
+       efek mendaratnya angka bisa dicoba. */
+    (function () {
+        var root = document.querySelector('[data-bk-co]');
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-co-tab]'));
+        var panels = Array.prototype.slice.call(root.querySelectorAll('[data-co-panel]'));
+        var next = root.querySelector('[data-co-next]');
+        var prev = root.querySelector('[data-co-prev]');
+        var label = root.querySelector('[data-co-progress-label]');
+        var pct = root.querySelector('[data-co-progress-pct]');
+        var fill = root.querySelector('[data-co-progress-fill]');
+        var bar = root.querySelector('[data-co-progressbar]');
+        var steps = Array.prototype.slice.call(root.querySelectorAll('[data-co-stage]'));
+        var aktif = 1;
+
+        function tampil(nomor) {
+            aktif = Math.min(3, Math.max(1, nomor));
+
+            tabs.forEach(function (tab) {
+                var hidup = Number(tab.getAttribute('data-co-tab')) === aktif;
+                tab.setAttribute('aria-selected', hidup ? 'true' : 'false');
+                tab.tabIndex = hidup ? 0 : -1;
+                tab.toggleAttribute('data-complete', Number(tab.getAttribute('data-co-tab')) < aktif);
+            });
+
+            panels.forEach(function (panel) {
+                panel.toggleAttribute('data-co-active', Number(panel.getAttribute('data-co-panel')) === aktif);
+            });
+
+            prev.hidden = aktif === 1;
+            next.textContent = aktif === 3 ? 'Lanjut: kirim pesanan' : (aktif === 1 ? 'Lanjut: Ucapan & desain' : 'Lanjut: Serah terima');
+        }
+
+        function kemajuan() {
+            var nilai = (aktif - 1) * 34;
+            if (aktif === 3) nilai = 68;
+
+            fill.style.width = nilai + '%';
+            bar.setAttribute('aria-valuenow', nilai);
+            label.textContent = aktif === 1 ? 'Mulai isi pesanan' : (aktif === 2 ? 'Ucapan & desain' : 'Serah terima');
+
+            if (window.bkScramble) window.bkScramble(pct, nilai + '%');
+            else pct.textContent = nilai + '%';
+
+            steps.forEach(function (step, i) {
+                step.removeAttribute('data-state');
+                if (i < aktif - 1) step.setAttribute('data-state', 'done');
+                if (i === aktif - 1) step.setAttribute('data-state', 'active');
+            });
+        }
+
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                tampil(Number(tab.getAttribute('data-co-tab')));
+                kemajuan();
+            });
+        });
+
+        next.addEventListener('click', function () { tampil(aktif + 1); kemajuan(); });
+        prev.addEventListener('click', function () { tampil(aktif - 1); kemajuan(); });
+
+        tampil(1);
+        kemajuan();
+    })();
+</script>
+</body>
+</html>

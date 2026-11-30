@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratinjau checkout — Berkah Kreatif</title>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; padding: 18px;
+        background: #14100f; color: #f7edf0;
+        font: 600 13px/1.5 system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .02em; }
+    p.lead { margin: 0 0 16px; color: #c9b4bb; font-weight: 500; max-width: 78ch; }
+    .frames { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+    figure { margin: 0; }
+    figcaption { margin: 0 0 8px; color: #c9b4bb; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    iframe {
+        display: block; border: 0; border-radius: 18px; background: #fbf6ef;
+        box-shadow: 0 18px 60px -30px rgba(0, 0, 0, .7);
+    }
+</style>
+</head>
+<body>
+<h1>Checkout — perapian tampilan</h1>
+<p class="lead">Kepala halaman, bilah kemajuan, dan dua kolom tetap seperti sekarang; yang berubah hanya bentuknya: tab jadi satu kendali bersambung, nomor unit punya ubin aksen, label status membawa titik, dan tombol kirim lebih menonjol. Tab serta tombol Lanjut bisa ditekan.</p>
+
+<div class="frames">
+    <figure>
+        <figcaption>Ponsel 375 px</figcaption>
+        <iframe src="checkout-isi.html" width="375" height="900" title="Checkout pada 375 px" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Desktop 1100 px</figcaption>
+        <iframe src="checkout-isi.html" width="1100" height="820" title="Checkout pada 1100 px" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Tema gelap 1100 px</figcaption>
+        <iframe src="checkout-isi.html?dark=1" width="1100" height="820" title="Checkout pada tema gelap" loading="lazy"></iframe>
+    </figure>
+</div>
+</body>
+</html>

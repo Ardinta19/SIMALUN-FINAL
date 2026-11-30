@@ -265,3 +265,36 @@ sebelum CSS digambar). Kartu katalog juga mendapat bingkai gelap 768 px.
 Tes: `ScrambleNumbersTest` bertambah empat — penjagaan teks-sama, efek acak di
 checkout, digit tabular, dan sasaran tap keranjang. Total sandbox: **383 lulus,
 0 gagal, 354 dilewati**.
+
+## 10. Perapian tampilan checkout
+
+Yang **tidak** berubah: urutan tiga bagian per unit, ketiga tab, semua isian
+wajib, lembar persetujuan, tombol kirim, dan perilaku tanpa JavaScript. Yang
+diubah hanya bentuk — seluruhnya di CSS, tanpa satu pun perubahan markup
+`resources/views/rental/checkout.blade.php`.
+
+| Bagian | Sebelum | Sesudah |
+|---|---|---|
+| Tab bagian unit | Tiga tautan bergaris bawah, berpadu dengan garis pemisah isian | Satu **segmented control** di dudukan `#fdf5f3`; tab terpilih berbidang putih dengan bayangan tipis |
+| Nomor unit | Kotak 38 px berwarna krem datar | Ubin 40 px bergradien hangat, angka `tabular-nums` |
+| Label status unit | Hanya warna (wine ↔ hijau) | Ditambah titik 6 px `currentColor` — sinyal kedua untuk buta warna ringan |
+| Tautan teks ("Periksa ketersediaan", "Unggah foto referensi") | 40 px | 44 px |
+| Tombol Lanjut / Kembali | 46 px, tombol Lanjut selebar isi | 48 px; di ponsel kedua tombol berbagi lebar |
+| Kartu kesiapan | Putih, sama seperti kartu lain | Gradien gading–merah muda tipis, garis `#ecd6dc` — blok penutup terasa berbeda |
+| Tombol kirim | 50 px | 52 px, teks 1rem, bayangan anggur halus |
+| Jarak dua kolom | 336 px / 20 px | 340 px / 24 px |
+
+Tema gelap menyusul: dudukan tab memakai `--theme-surface-2`, tab terpilih
+memakai `--theme-card`, kartu kesiapan kembali menjadi `--theme-surface`, dan
+garis `bk-co-more__body`/`bk-co-unit__nav` memakai `--theme-line-soft`. Gerak tab
+ikut dimatikan di `prefers-reduced-motion`.
+
+Pratinjau baru: `docs/preview/checkout.html` — tiga bingkai (375 px, 1100 px,
+gelap 1100 px) di atas `checkout-isi.html`, HTML statis yang memuat CSS dan
+`berkah-scramble.js` asli. Tab, tombol Lanjut/Kembali, dan persentase kemajuan
+berfungsi, jadi bentuk barunya bisa dicoba sebelum halaman sungguhan dibuka.
+
+Tes: `CheckoutFlowTest` bertambah dua — `test_perapian_tampilan_tidak_mengubah_alur`
+(mengunci bentuk tab, sasaran 44 px, CTA 52 px, digit tabular, dan pasangan
+gelapnya) serta `test_pratinjau_checkout_memakai_berkas_asli_tanpa_cdn`.
+Sandbox: **385 lulus, 0 gagal, 354 dilewati**.
