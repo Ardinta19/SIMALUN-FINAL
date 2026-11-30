@@ -7,6 +7,7 @@ use App\Models\RentalProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\TestCase;
 
 /**
@@ -52,12 +53,22 @@ class MediaCheckCommandTest extends TestCase
         Storage::fake('public');
         $this->papan('catalog/hilang.jpg');
 
-        // Patokan memakai nama dan jalur, bukan nomor id: auto-increment MySQL
-        // tidak mundur saat transaksi tes digulung, jadi id bisa berapa saja.
-        $this->artisan('media:check')
-            ->expectsOutputToContain('Berkas tidak ada')
-            ->expectsOutputToContain('Papan Ucapan')
-            ->expectsOutputToContain('catalog/hilang.jpg')
-            ->assertFailed();
+        /*
+         * Output sungguhan, bukan `FakeBufferedOutput` milik Laravel.
+         *
+         * `expectsOutputToContain()` mencocokkan tiap potongan tulisan, bukan
+         * keluaran utuh: kalau satu baris ditulis dalam beberapa bagian
+         * (pembungkusan baris, gaya `<error>`), teks yang melintasi batas
+         * potongan tidak pernah cocok walaupun tercetak. Di sini yang
+         * dibandingkan adalah seluruh keluaran — persis yang dilihat admin.
+         */
+        $output = new BufferedOutput;
+        $kode = Artisan::call('media:check', [], $output);
+        $teks = $output->fetch();
+
+        $this->assertSame(1, $kode, "media:check seharusnya gagal.\n".$teks);
+        $this->assertStringContainsString('Berkas tidak ada', $teks);
+        $this->assertStringContainsString('catalog/hilang.jpg', $teks);
+        $this->assertStringContainsString('Papan Ucapan', $teks, "Nama papan tidak disebut. Keluaran perintah:\n".$teks);
     }
 }
