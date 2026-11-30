@@ -50,11 +50,14 @@ class MediaCheckCommandTest extends TestCase
     public function test_berkas_yang_hilang_disebut_namanya(): void
     {
         Storage::fake('public');
-        $papan = $this->papan('catalog/hilang.jpg');
+        $this->papan('catalog/hilang.jpg');
 
+        // Patokan memakai nama dan jalur, bukan nomor id: auto-increment MySQL
+        // tidak mundur saat transaksi tes digulung, jadi id bisa berapa saja.
         $this->artisan('media:check')
             ->expectsOutputToContain('Berkas tidak ada')
-            ->expectsOutputToContain('#'.$papan->id)
+            ->expectsOutputToContain('Papan Ucapan')
+            ->expectsOutputToContain('catalog/hilang.jpg')
             ->assertFailed();
     }
 

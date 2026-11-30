@@ -49,10 +49,18 @@ class CheckMedia extends Command
             $this->line('Menunjuk   : '.(PublicMedia::tautanNyata() ?? 'tidak bisa dibaca'));
             $this->line('Jenis      : '.(PublicMedia::berupaTautan() ? 'symlink' : 'folder biasa (bukan tautan)'));
 
-            if (! is_dir($tautan)) {
-                $galat[] = 'public/storage ada tetapi bukan folder yang bisa dibaca.';
-            } elseif (PublicMedia::tautanSiap()) {
+            /*
+             * `tautanSiap()` diperiksa LEBIH DULU, sebelum `is_dir()`. Di
+             * Windows, `is_dir()` pada symlink yang sehat bisa menjawab false;
+             * kalau urutannya dibalik, tautan yang benar dilaporkan sebagai
+             * galat dan perintah ini keluar dengan kode 1 tanpa sebab nyata.
+             */
+            if (PublicMedia::tautanSiap()) {
                 $this->line('Status     : tautan ke folder yang benar');
+            } elseif (PublicMedia::tautanNyata() === null) {
+                $galat[] = 'public/storage ada tetapi tidak bisa dibaca — kemungkinan tautannya rusak (tujuan hilang).';
+            } elseif (! is_dir($tautan)) {
+                $galat[] = 'public/storage ada tetapi bukan folder yang bisa dibaca.';
             } else {
                 $isi = count(glob($tautan.'/*') ?: []);
                 $peringatan[] = 'public/storage TIDAK menunjuk '.PublicMedia::tautanSeharusnya().'. '
