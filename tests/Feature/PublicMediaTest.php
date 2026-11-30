@@ -56,5 +56,51 @@ class PublicMediaTest extends TestCase
 
         $this->assertStringEndsWith('/storage/catalog/url-ada.jpg', (string) PublicMedia::url('catalog/url-ada.jpg'));
     }
+
+    private function folderSementara(string $nama): string
+    {
+        $jalur = sys_get_temp_dir().DIRECTORY_SEPARATOR.'berkah-'.$nama.'-'.uniqid();
+        mkdir($jalur, 0777, true);
+
+        return $jalur;
+    }
+
+    /** Skenario "belum ada" bisa diuji tanpa menyentuh public/storage. */
+    public function test_nilai_tautan_belum_ada(): void
+    {
+        $putusan = PublicMedia::nilaiTautan(sys_get_temp_dir().DIRECTORY_SEPARATOR.'tidak-ada-'.uniqid(), sys_get_temp_dir());
+
+        $this->assertSame('belum-ada', $putusan['status']);
+        $this->assertNull($putusan['nyata']);
+    }
+
+    public function test_nilai_tautan_siap_bila_menunjuk_folder_yang_sama(): void
+    {
+        $folder = $this->folderSementara('siap');
+
+        $this->assertSame('siap', PublicMedia::nilaiTautan($folder, $folder)['status']);
+
+        rmdir($folder);
+    }
+
+    public function test_nilai_tautan_salah_tujuan(): void
+    {
+        $a = $this->folderSementara('a');
+        $b = $this->folderSementara('b');
+
+        $this->assertSame('salah-tujuan', PublicMedia::nilaiTautan($a, $b)['status']);
+
+        rmdir($a);
+        rmdir($b);
+    }
+
+    public function test_nilai_tautan_bukan_folder(): void
+    {
+        $berkas = (string) tempnam(sys_get_temp_dir(), 'berkah-berkas-');
+
+        $this->assertSame('bukan-folder', PublicMedia::nilaiTautan($berkas, sys_get_temp_dir())['status']);
+
+        unlink($berkas);
+    }
 }
 

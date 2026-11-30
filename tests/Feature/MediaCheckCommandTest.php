@@ -60,20 +60,4 @@ class MediaCheckCommandTest extends TestCase
             ->expectsOutputToContain('catalog/hilang.jpg')
             ->assertFailed();
     }
-
-    public function test_tautan_storage_yang_belum_ada_hanya_peringatan(): void
-    {
-        // Di lingkungan pengujian `public/storage` memang tidak dibuat; itu
-        // tidak boleh dianggap kegagalan, cukup peringatan yang bisa
-        // dinaikkan menjadi galat lewat --strict.
-        if (file_exists(public_path('storage'))) {
-            $this->markTestSkipped('public/storage sudah ada di mesin ini.');
-        }
-
-        Storage::fake('public');
-        $this->papan(null);
-
-        $this->artisan('media:check')->assertSuccessful();
-        $this->artisan('media:check', ['--strict' => true])->assertFailed();
-    }
 }

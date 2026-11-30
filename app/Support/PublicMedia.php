@@ -26,22 +26,46 @@ final class PublicMedia
      */
     public static function tautanSiap(): bool
     {
-        /*
-         * Penilaian memakai `realpath()`, BUKAN `is_dir()` pada tautannya.
-         * Di Windows, `is_dir()` dan `is_link()` bisa menjawab false untuk
-         * symlink yang sebenarnya sehat (tautan dibuat PHP, lalu dibaca ulang
-         * sebagai reparse point) — akibatnya admin diberi tahu "foto belum
-         * tertaut" padahal semuanya baik. `realpath()` selalu menyelesaikan
-         * tautan ke folder sungguhan, jadi jawabannya konsisten.
-         */
-        $nyata = realpath(public_path('storage'));
-        $seharusnya = realpath(storage_path('app/public'));
+        return self::nilaiTautan(public_path('storage'), storage_path('app/public'))['status'] === 'siap';
+    }
 
-        if ($nyata === false || $seharusnya === false) {
-            return false;
+    /**
+     * Putusan atas sebuah tautan, tanpa menyentuh keadaan mesin ini.
+     *
+     * Dipisah agar bisa diuji dengan folder sementara: tes tidak perlu
+     * menghapus tautan `public/storage` yang sedang dipakai, dan tidak ada
+     * skenario yang harus dilewati hanya karena mesin pengembang sudah benar.
+     *
+     * @return array{status: string, nyata: ?string, seharusnya: ?string}
+     *         status: belum-ada | rusak | bukan-folder | siap | salah-tujuan
+     */
+    public static function nilaiTautan(string $tautan, string $tujuan): array
+    {
+        $seharusnya = realpath($tujuan);
+        $dasar = ['nyata' => null, 'seharusnya' => $seharusnya === false ? null : $seharusnya];
+
+        if (! file_exists($tautan)) {
+            return ['status' => 'belum-ada'] + $dasar;
         }
 
-        return $nyata === $seharusnya && is_dir($nyata);
+        $nyata = realpath($tautan);
+        if ($nyata === false) {
+            return ['status' => 'rusak'] + $dasar;
+        }
+
+        $dasar['nyata'] = $nyata;
+
+        // `is_dir()` dinilai pada jalur yang SUDAH diselesaikan, bukan pada
+        // tautannya: di Windows tautan yang sehat pun bisa menjawab false.
+        if (! is_dir($nyata)) {
+            return ['status' => 'bukan-folder'] + $dasar;
+        }
+
+        if ($seharusnya !== false && $nyata === $seharusnya) {
+            return ['status' => 'siap'] + $dasar;
+        }
+
+        return ['status' => 'salah-tujuan'] + $dasar;
     }
 
     /**

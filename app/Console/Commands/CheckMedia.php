@@ -43,32 +43,26 @@ class CheckMedia extends Command
         $tautan = public_path('storage');
 
         $this->line('Tautan     : '.$tautan);
-        if (! file_exists($tautan)) {
-            $peringatan[] = 'public/storage belum ada. Jalankan: php artisan storage:link';
-        } else {
-            $this->line('Menunjuk   : '.(PublicMedia::tautanNyata() ?? 'tidak bisa dibaca'));
-            $this->line('Jenis      : '.(PublicMedia::berupaTautan() ? 'symlink' : 'folder biasa (bukan tautan)'));
+        $putusan = PublicMedia::nilaiTautan($tautan, storage_path('app/public'));
 
-            /*
-             * `tautanSiap()` diperiksa LEBIH DULU, sebelum `is_dir()`. Di
-             * Windows, `is_dir()` pada symlink yang sehat bisa menjawab false;
-             * kalau urutannya dibalik, tautan yang benar dilaporkan sebagai
-             * galat dan perintah ini keluar dengan kode 1 tanpa sebab nyata.
-             */
-            if (PublicMedia::tautanSiap()) {
-                $this->line('Status     : tautan ke folder yang benar');
-            } elseif (PublicMedia::tautanNyata() === null) {
-                $galat[] = 'public/storage ada tetapi tidak bisa dibaca — kemungkinan tautannya rusak (tujuan hilang).';
-            } elseif (! is_dir($tautan)) {
-                $galat[] = 'public/storage ada tetapi bukan folder yang bisa dibaca.';
-            } else {
-                $isi = count(glob($tautan.'/*') ?: []);
-                $peringatan[] = 'public/storage TIDAK menunjuk '.PublicMedia::tautanSeharusnya().'. '
-                    .($isi > 0
-                        ? 'Folder itu berisi '.$isi.' berkas; periksa dulu sebelum dihapus. '
-                        : 'Foldernya kosong. ')
-                    .'Perbaiki: Remove-Item public\storage -Recurse -Force, lalu php artisan storage:link';
-            }
+        $this->line('Menunjuk   : '.($putusan['nyata'] ?? 'tidak bisa dibaca'));
+        $this->line('Jenis      : '.(PublicMedia::berupaTautan() ? 'symlink' : 'folder biasa (bukan tautan)'));
+
+        if ($putusan['status'] === 'siap') {
+            $this->line('Status     : tautan ke folder yang benar');
+        } elseif ($putusan['status'] === 'belum-ada') {
+            $peringatan[] = 'public/storage belum ada. Jalankan: php artisan storage:link';
+        } elseif ($putusan['status'] === 'rusak') {
+            $galat[] = 'public/storage tidak bisa dibaca — kemungkinan tautannya rusak (tujuan hilang). Hapus lalu jalankan ulang: php artisan storage:link';
+        } elseif ($putusan['status'] === 'bukan-folder') {
+            $galat[] = 'public/storage ada tetapi bukan folder. Hapus berkas itu lalu jalankan: php artisan storage:link';
+        } else {
+            $isi = count(glob($tautan.'/*') ?: []);
+            $peringatan[] = 'public/storage TIDAK menunjuk '.($putusan['seharusnya'] ?? storage_path('app/public')).'. '
+                .($isi > 0
+                    ? 'Folder itu berisi '.$isi.' berkas; periksa dulu sebelum dihapus. '
+                    : 'Foldernya kosong. ')
+                .'Perbaiki: Remove-Item public\storage -Recurse -Force, lalu php artisan storage:link';
         }
 
         // ── 2. Berkas yang dirujuk basis data ───────────────────────────────
