@@ -231,3 +231,37 @@ saturasinya sudah diturunkan).
 
 Pratinjau: `docs/preview/keranjang.html` (375 px dan 1100 px, angka bisa
 ditekan − / +).
+
+## 9. Penyempurnaan keranjang setelah relayout
+
+Empat hal kecil yang mudah terlewat, semuanya diperiksa ulang:
+
+1. **Tidak berkedip saat halaman dibuka.** `bkScramble()` memanggil dirinya
+   sendiri untuk setiap angka saat `DOMContentLoaded`; karena angkanya memang
+   sudah benar, kini ada penjagaan
+   `node.textContent === target && !options.force` → langsung berhenti. Animasi
+   hanya berjalan bila angka benar-benar berubah (`{force: true}` untuk memaksa).
+2. **Sasaran tap 44 px.** Di kepala keranjang tautan "kembali"/penghitung kini
+   `min-height: 32px` + `inline-flex`; tombol ‑ / + di baris keranjang dan
+   "Hapus unit" naik ke `min-height: 44px` — tiga aksi berdempet dalam satu baris
+   tetap nyaman di jempol.
+3. **Digit tabular.** `.bk-items__price` (dipakai keranjang, checkout, pesanan,
+   admin) dan seluruh angka uang keranjang memakai `font-variant-numeric:
+   tabular-nums`, jadi lebar angka tidak melompat saat digit acak berganti.
+4. **Persentase checkout.** Bilah kemajuan di `/checkout` sekarang ikut memakai
+   efek acak (`[data-co-progress-pct]`), dengan `textContent` sebagai cadangan
+   bila skrip gagal dimuat; `aria-valuenow` pada `role="progressbar"` tetap
+   sumber kebenaran untuk pembaca layar.
+
+`.bk-cart-count` dibiarkan di `berkah-theme.css` meski keranjang baru tidak
+memakainya lagi: `UiKitTest::test_catalog_secondary_text_has_dark_values`
+mengunci pasangan gelapnya. Kelas `bk-cart-heading` justru dipasang kembali pada
+kepala keranjang supaya kicker dan jarak h1 sama dengan kepala checkout.
+
+Pratinjau kini punya tiga bingkai: ponsel 375 px, desktop 1100 px, dan **tema
+gelap 1100 px** (`keranjang-isi.html?dark=1` — pratinjau memasang `data-theme`
+sebelum CSS digambar). Kartu katalog juga mendapat bingkai gelap 768 px.
+
+Tes: `ScrambleNumbersTest` bertambah empat — penjagaan teks-sama, efek acak di
+checkout, digit tabular, dan sasaran tap keranjang. Total sandbox: **383 lulus,
+0 gagal, 354 dilewati**.

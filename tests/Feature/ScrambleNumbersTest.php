@@ -52,6 +52,42 @@ class ScrambleNumbersTest extends TestCase
         );
     }
 
+    public function test_angka_yang_tidak_berubah_tidak_berkedip(): void
+    {
+        $js = File::get(public_path('js/berkah-scramble.js'));
+
+        // Saat halaman pertama digambar, semua harga dipanggil sekali; tanpa
+        // penjagaan ini seluruh daftar bergetar padahal angkanya sudah benar.
+        $this->assertStringContainsString('node.textContent === target && !options.force', $js);
+    }
+
+    public function test_checkout_ikut_memakai_efek_acak(): void
+    {
+        $js = File::get(public_path('js/berkah-checkout.js'));
+
+        // Persentase kemajuan adalah satu-satunya angka di checkout yang
+        // berubah saat pelanggan mengisi; ia mendarat seperti angka lain.
+        $this->assertStringContainsString('window.bkScramble(progressPct, pct + \'%\')', $js);
+        $this->assertStringContainsString('progressPct.textContent = pct + \'%\'', $js, 'Tanpa skrip scramble, persentase tetap tampil.');
+    }
+
+    public function test_semua_angka_uang_memakai_digit_tabular(): void
+    {
+        $kit = File::get(public_path('css/berkah-ui-kit.css'));
+        $experience = File::get(public_path('css/berkah-experience.css'));
+
+        $this->assertMatchesRegularExpression('/\.bk-items__price \{.*?font-variant-numeric: tabular-nums;/s', $kit);
+        $this->assertStringContainsString('.bk-experience :is(.cart-subtotal, .cart-total strong, .cart-head__count strong, .cart-summary__chip)', $experience);
+    }
+
+    public function test_sasaran_tap_keranjang_tidak_mengecil(): void
+    {
+        $css = File::get(public_path('css/berkah-experience.css'));
+
+        $this->assertMatchesRegularExpression('/\.cart-row__foot \.cart-unit-actions a \{.*?min-height: 44px;/s', $css);
+        $this->assertMatchesRegularExpression('/\.cart-row__foot \.cart-unit-actions \.bk-del \{.*?min-height: 44px;/s', $css);
+    }
+
     public function test_skrip_dimuat_sebelum_pemakainya(): void
     {
         $layout = File::get(resource_path('views/catalog/layout.blade.php'));

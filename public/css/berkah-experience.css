@@ -2926,7 +2926,10 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
 }
 
 .cart-head__count a {
-    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-top: 2px;
     font-size: var(--bk-fs-2xs);
     font-weight: 800;
 }
@@ -3060,8 +3063,15 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
 }
 
 .cart-row__foot .cart-unit-actions a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-size: var(--bk-fs-xs);
     font-weight: 800;
+}
+
+.cart-row__foot .cart-unit-actions .bk-del {
+    min-height: 44px;
 }
 
 /* Ringkasan. */
@@ -3174,6 +3184,11 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
     .cart-head__count {
         width: 100%;
     }
+}
+
+/* Angka uang di keranjang selalu selebar digit yang sama, juga saat mendarat. */
+.bk-experience :is(.cart-subtotal, .cart-total strong, .cart-head__count strong, .cart-summary__chip) {
+    font-variant-numeric: tabular-nums;
 }
 
 /* Angka yang sedang "mendarat" (berkah-scramble.js) tetap selebar angka aslinya. */

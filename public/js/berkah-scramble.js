@@ -70,6 +70,16 @@
 
         if (frame) window.cancelAnimationFrame(frame);
 
+        // Angka yang tidak berubah tidak perlu berkedip: saat halaman pertama
+        // digambar, semua harga dipanggil sekali dan angkanya memang sudah
+        // benar — tanpa penjagaan ini seluruh daftar bergetar percuma.
+        if (node.textContent === target && !options.force) {
+            running.delete(node);
+            node.classList.remove('is-scrambling');
+
+            return;
+        }
+
         // Satu digit pun tidak perlu diacak bila gerak dibatasi.
         if (reduced() || options.instant || !window.requestAnimationFrame) {
             settle(node, target, live === 'off' ? null : live);

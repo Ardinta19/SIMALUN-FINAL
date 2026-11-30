@@ -26,7 +26,9 @@
 {{-- Kepala halaman: judul di kiri, penghitung unit di kanan. Dulu penghitung
      unit berdiri sendiri di atas daftar sebagai strip penuh; sekarang menempel
      pada judul sehingga mata membaca "keranjang · 3 unit" sekali pandang. --}}
-<header class="cart-head" data-bk-reveal="hero">
+{{-- `bk-cart-heading` dipertahankan: aturan lama memberi kicker blok dan
+     jarak h1 yang konsisten dengan kepala halaman checkout. --}}
+<header class="cart-head bk-cart-heading" data-bk-reveal="hero">
     <div class="cart-head__text">
         <span class="bk-kicker">Pilihanmu</span>
         <h1>Keranjang</h1>

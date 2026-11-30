@@ -256,7 +256,15 @@
                 ? done + ' dari ' + required.length + ' isian wajib'
                 : 'Semua isian wajib lengkap';
         }
-        if (progressPct) progressPct.textContent = pct + '%';
+        if (progressPct) {
+            // Persentase ini satu-satunya angka di halaman checkout yang berubah
+            // saat pelanggan mengisi: biarkan ia "mendarat" seperti angka lain.
+            if (typeof window.bkScramble === 'function') {
+                window.bkScramble(progressPct, pct + '%');
+            } else {
+                progressPct.textContent = pct + '%';
+            }
+        }
         if (progressBar) {
             progressBar.setAttribute('aria-valuenow', String(pct));
             progressBar.setAttribute('aria-valuetext', done + ' dari ' + required.length + ' isian wajib terisi');

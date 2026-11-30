@@ -1974,6 +1974,8 @@ h1, h2, h3 {
     font-weight: 900;
     text-align: right;
     white-space: nowrap;
+    /* Digit tabular: lebar tidak berubah saat nilainya berganti. */
+    font-variant-numeric: tabular-nums;
 }
 
 .bk-items__price small {
