@@ -3211,7 +3211,10 @@ body.adm-gsap .adm-gauge__value {
 .adm-app .adm-card__link {
     color: inherit;
     text-decoration: underline;
-    text-decoration-color: var(--adm-line-strong);
+    /* Rose, bukan --adm-line-strong: garis batas kartu terlalu pudar untuk
+       memberi tahu bahwa judul bisa diketuk. Token rose sendiri berubah
+       menjadi terang di tema gelap, jadi satu nilai cukup untuk dua tema. */
+    text-decoration-color: var(--adm-rose);
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
     overflow-wrap: anywhere;
