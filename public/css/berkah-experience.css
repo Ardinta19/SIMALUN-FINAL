@@ -2273,3 +2273,110 @@ html[data-theme="dark"] .bk-order-items {
 .bk-order-filter form .bk-search {
     width: 100%;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Rapian tampilan checkout (putaran 57)
+
+   Hanya tampilan: tidak ada kolom, langkah, nama isian, atau perilaku yang
+   berubah. Empat hal yang dirapikan, semuanya terlihat mata:
+
+     1. `[hidden]` benar-benar menyembunyikan. Tombol yang ditulis dengan
+        atribut `hidden` (salin detail unit, pakai tanggal yang sama) tetap
+        tampil karena `.btn`/`.bk-co-link` menetapkan `display:inline-flex`
+        yang mengalahkan aturan bawaan peramban. Akibatnya pelanggan melihat
+        tombol yang belum berfungsi.
+     2. Satu geometri untuk semua kartu: radius 22 px, jarak 16 px, padding
+        yang sama. Sebelumnya 26/24/22/20 bercampur dan tepi kanan-kiri
+        kartu tidak sebaris.
+     3. Kolom isian setinggi sama dan selebar kolomnya, termasuk pemilih
+        tanggal: dua tanggal dalam satu baris kini benar-benar mengisi
+        setengah baris masing-masing, bukan selebar isi bawaannya.
+     4. Tombol kirim selebar kartu di kolom kesiapan, dan tombol Lanjut /
+        Kembali melebar penuh di ponsel dengan Lanjut di atas.
+   ══════════════════════════════════════════════════════════════════════════ */
+.bk-co [hidden],
+.checkout-form [hidden] {
+    display: none !important;
+}
+
+.bk-co__progress,
+.bk-co-unit,
+.bk-co-card {
+    border-radius: 22px;
+}
+
+.bk-co-unit,
+.bk-co-card {
+    margin-bottom: 16px;
+}
+
+.bk-co-unit,
+.bk-co-card,
+.bk-co-ready {
+    padding: clamp(16px, 2.6vw, 22px);
+}
+
+.bk-co .checkout-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    line-height: 1.45;
+}
+
+/* Kolom jumlah item tambahan tetap kecil: ia bukan isian teks, dan kolom
+   selebar kartu membuat satu angka terlihat seperti formulir baru. */
+.bk-co .bk-addon__qty input {
+    width: 76px;
+    min-height: 44px;
+}
+
+.bk-co .checkout-form .row {
+    align-items: flex-start;
+}
+
+.bk-co .checkout-form .row > * {
+    min-width: min(100%, 190px);
+}
+
+.bk-co-section__hint {
+    margin-bottom: 10px;
+}
+
+/* Langkah tahapan adalah isi terakhir kartu kemajuan; jarak bawahnya diatur
+   kartu, bukan margin milik daftar. Tanpa ini ada sisa ruang kosong 6 px di
+   bawah kartu yang membuat tinggi kartu berbeda dari kartu lain. */
+.bk-co__progress {
+    padding: 16px 18px;
+}
+
+.bk-co__progress .bk-checkout-steps {
+    margin-bottom: 0;
+}
+
+/* Tombol kirim di kolom kesiapan selalu selebar kartunya. Aturan lama
+   menyempitkannya menjadi 260 px di layar lebar sehingga tombol utama
+   tampak menggantung di tepi kiri. */
+.bk-co-ready .bk-co-submit,
+.bk-co-ready [data-checkout-submit] {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 620px) {
+    .bk-co-unit__nav {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .bk-co-unit__nav .btn {
+        width: 100%;
+        min-height: 48px;
+        justify-content: center;
+    }
+
+    /* Langkah berikutnya di atas: jempol menjangkau bagian atas lebih dulu. */
+    .bk-co-unit__nav .btn[data-co-next] {
+        order: -1;
+    }
+}

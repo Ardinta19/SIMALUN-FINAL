@@ -75,6 +75,32 @@ serta keadaan kosong admin menyebut cakupan dan menawarkan jalan keluar.
   status/tanggal (**Longgarkan filter**), dan daftar yang memang belum berisi apa pun
   (**Buka katalog**).
 
+## Rapian tampilan checkout
+
+Permintaan pengguna: **rapikan tampilannya saja** — jadi tidak ada kolom, langkah,
+nama isian, atau perilaku yang diubah. Semua di `public/css/berkah-experience.css`,
+satu blok bertanda "Rapian tampilan checkout".
+
+1. **`[hidden]` benar-benar menyembunyikan.** `.btn` dan `.bk-co-link` menetapkan
+   `display:inline-flex`, yang mengalahkan aturan bawaan peramban untuk atribut
+   `hidden`. Akibatnya "Salin detail dari unit sebelumnya" dan "Pakai tanggal yang
+   sama" tampil sebelum waktunya — tombol yang belum berfungsi, tepat di tengah
+   formulir. Sekarang `.bk-co [hidden]` dan `.checkout-form [hidden]` disembunyikan,
+   dan JavaScript tetap bisa memunculkannya karena ia melepas atributnya.
+2. **Satu geometri kartu.** Radius 26/24/22/20 → 22 untuk semua kartu; jarak antar
+   kartu 14/16 → 16; padding memakai satu `clamp()` yang sama. Tepi kartu kini
+   sebaris.
+3. **Kolom isian seragam.** Semua isian teks, pilihan, dan tanggal setinggi 48 px,
+   radius 12 px, selebar kolomnya. Dua tanggal dalam satu baris kini benar-benar
+   mengisi setengah baris masing-masing. Kolom jumlah item tambahan sengaja tetap
+   76 px — angka tunggal yang melebar penuh terlihat seperti formulir baru.
+4. **Tombol utama tidak menggantung.** Tombol kirim selalu selebar kartu kesiapan
+   (dulu menyempit 260 px di layar lebar), dan di ponsel tombol Lanjut/Kembali
+   melebar penuh dengan **Lanjut di atas** agar terjangkau jempol.
+5. **Tinggi kartu kemajuan** tidak lagi menyisakan 6 px kosong di bawah langkah
+   tahapan.
+
 ## Belum selesai di putaran ini
 
-- Penyelarasan checkout dan halaman masuk.
+- Halaman masuk: sudah diperiksa, kolom isiannya sudah kotak ber-radius dan satu
+  kolom — tidak ada yang perlu diganti.
