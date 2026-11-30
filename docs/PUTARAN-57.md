@@ -162,6 +162,21 @@ hanya untuk memberi tahu bahwa belum ada yang diketik.
   lebar formulir tetap punya judulnya.
 - Tes penjaga: `SearchExperienceTest` memastikan teks itu tidak pernah kembali.
 
+## Ruang samping di ponsel
+
+Dari tangkapan layar kedua: isi lembar filter menempel 18 px dari tepi kartu, dan
+kolom isiannya berlebar penuh sehingga terasa sesak. Tiga angka diubah:
+
+| Tempat | Sebelum | Sesudah |
+| --- | --- | --- |
+| Padding samping halaman ponsel (`.wrap`) | 18 px | 20 px |
+| Padding dalam dialog/lembar ponsel | 18 px | 20 px atas-bawah, 22 px kiri-kanan |
+| Padding dialog di layar ≤380 px | 14 px | 16 px atas-bawah, 18 px kiri-kanan |
+
+Tidak ada jarak vertikal antar-kolom yang berubah; hanya tepi kartu yang digeser
+masuk. Kotak isian tetap selebar isi lembar, jadi tidak ada perhitungan baru yang
+perlu dijaga.
+
 ## Rapian tampilan dasbor pelanggan
 
 - Lebar 1120 px, hero radius 26 px, kartu progres radius 22 px — sama dengan pesanan
