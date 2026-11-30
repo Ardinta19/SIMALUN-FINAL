@@ -137,6 +137,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 {{-- Varian warna (pemilih swatch + total baris) dan keranjang yang berubah
      tanpa memuat ulang. Keduanya berhenti sendiri bila elemennya tidak ada. --}}
 <script src="{{ $asset('js/berkah-variants.js') }}" defer></script>
+<script src="{{ $asset('js/berkah-search.js') }}" defer></script>
 <script src="{{ $asset('js/berkah-cart-live.js') }}" defer></script>
 @include('layouts.component._form_controls')
 @include('layouts.component._ui_kit')

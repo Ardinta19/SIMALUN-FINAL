@@ -30,6 +30,7 @@ use App\Http\Controllers\RentalPaymentSettingController;
 use App\Http\Controllers\RentalScheduleController;
 use App\Http\Controllers\RentalReceiptController;
 use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SearchSuggestionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [RentalCatalogController::class, 'index'])->name('welcome');
@@ -39,6 +40,8 @@ Route::get('/sitemap.xml', [RentalCatalogController::class, 'sitemap'])->name('s
 // robots.txt disusun per permintaan supaya direktif `Sitemap:` memakai
 // domain yang sedang berjalan, bukan tebakan dari berkas statis.
 Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
+// Saran saat mengetik di kotak pencarian katalog dan pesanan pelanggan.
+Route::get('/cari/saran', SearchSuggestionController::class)->middleware('throttle:60,1')->name('search.suggest');
 Route::get('/katalog/{product}/ketersediaan', [RentalCatalogController::class, 'availability'])->middleware('throttle:60,1')->name('catalog.availability');
 Route::get('/apresiasi/{token}', [RentalFeedbackController::class, 'publicShare'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1')->name('rental.likes.public');
 Route::get('/keranjang', [RentalCartController::class, 'index'])->name('cart.index');

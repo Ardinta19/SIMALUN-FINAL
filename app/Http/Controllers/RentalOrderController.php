@@ -15,6 +15,7 @@ use App\Services\RentalAvailability;
 use App\Services\RentalVouchers;
 use App\Services\RentalPaymentDeadline;
 use App\Services\RentalNotifications;
+use App\Support\SearchText;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -391,29 +392,70 @@ class RentalOrderController extends Controller
             'q' => ['nullable', 'string', 'max:160'],
             'status' => ['nullable', Rule::in(['pending', 'confirmed', 'cancelled'])],
         ]);
-        $orders = RentalOrder::where('customer_id', $request->user()->id)
-            ->when(! empty($filters['q']), function ($query) use ($filters) {
-                // Wildcard LIKE (%, _) di kata kunci di-escape supaya ketikan
-                // "50%" tidak berubah arti menjadi "semua data".
-                $like = '%'.addcslashes(trim($filters['q']), '%_\\').'%';
-                $query->where(function ($query) use ($like) {
-                    $query->where('reference', 'like', $like)
-                        ->orWhereHas('units', fn ($units) => $units->where('product_name', 'like', $like)->orWhere('recipient_name', 'like', $like));
-                });
-            })
-            ->when(! empty($filters['status']), fn ($query) => $query->whereHas('units', fn ($units) => $units->where('status', $filters['status'])))
-            ->withCount(['units', 'units as pending_units_count' => fn ($q) => $q->where('status', 'pending'), 'units as confirmed_units_count' => fn ($q) => $q->where('status', 'confirmed'), 'units as cancelled_units_count' => fn ($q) => $q->where('status', 'cancelled'),
-                // Putaran 35: kartu pesanan ikut menampilkan progres yang
-                // sedang berjalan, bukan hanya hitungan status. Dihitung di
-                // query (bukan di view) supaya tidak ada N+1.
-                'units as working_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'production'),
-                'units as ready_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'ready'),
-                'units as done_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'returned')])
-            // Nama papan per pesanan untuk kartu daftar; hanya tiga kolom supaya
-            // ringan, dan sekaligus mencegah N+1 saat kartu menyebut isinya.
-            ->with(['units' => fn ($q) => $q->select('id', 'rental_order_id', 'product_name', 'variant_name')->orderBy('id')])
-            ->latest()->orderByDesc('id')->paginate(20)->withQueryString();
-        return view('rental.index', compact('orders', 'filters'));
+        $queryQ = trim((string) ($filters['q'] ?? ''));
+
+        // Satu penutup untuk pencarian biasa dan pencarian setelah koreksi:
+        // hasil salah ketik harus memakai kartu, paginasi, dan hitungan yang
+        // persis sama, bukan tampilan kedua yang berbeda.
+        $bangun = function (?string $kataKunci) use ($request, $filters) {
+            return RentalOrder::where('customer_id', $request->user()->id)
+                ->when($kataKunci !== null && $kataKunci !== '', function ($query) use ($kataKunci) {
+                    // Wildcard LIKE (%, _) di kata kunci di-escape supaya ketikan
+                    // "50%" tidak berubah arti menjadi "semua data".
+                    $like = '%'.addcslashes($kataKunci, '%_\\').'%';
+                    $query->where(function ($query) use ($like) {
+                        $query->where('reference', 'like', $like)
+                            ->orWhereHas('units', fn ($units) => $units->where('product_name', 'like', $like)->orWhere('recipient_name', 'like', $like));
+                    });
+                })
+                ->when(! empty($filters['status']), fn ($query) => $query->whereHas('units', fn ($units) => $units->where('status', $filters['status'])))
+                ->withCount(['units', 'units as pending_units_count' => fn ($q) => $q->where('status', 'pending'), 'units as confirmed_units_count' => fn ($q) => $q->where('status', 'confirmed'), 'units as cancelled_units_count' => fn ($q) => $q->where('status', 'cancelled'),
+                    // Putaran 35: kartu pesanan ikut menampilkan progres yang
+                    // sedang berjalan, bukan hanya hitungan status. Dihitung di
+                    // query (bukan di view) supaya tidak ada N+1.
+                    'units as working_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'production'),
+                    'units as ready_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'ready'),
+                    'units as done_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'returned')])
+                // Nama papan per pesanan untuk kartu daftar; hanya tiga kolom supaya
+                // ringan, dan sekaligus mencegah N+1 saat kartu menyebut isinya.
+                ->with(['units' => fn ($q) => $q->select('id', 'rental_order_id', 'product_name', 'variant_name')->orderBy('id')])
+                ->latest()->orderByDesc('id')->paginate(20)->withQueryString();
+        };
+
+        $orders = $bangun($queryQ);
+
+        /*
+         * Salah ketik pada nomor pesanan atau nama penerima dulu berakhir di
+         * "belum ada pesanan" — padahal pesanannya ada. Kandidat diambil dari
+         * pesanan milik pelanggan itu sendiri (maksimal 200), jadi koreksi
+         * tidak pernah menyentuh data pelanggan lain.
+         */
+        $koreksi = null;
+        if ($queryQ !== '' && $orders->total() === 0) {
+            $kandidat = RentalOrder::where('customer_id', $request->user()->id)
+                ->latest()->limit(200)
+                ->with(['units' => fn ($q) => $q->select('id', 'rental_order_id', 'product_name', 'recipient_name')])
+                ->get(['id', 'reference'])
+                ->flatMap(fn (RentalOrder $order) => array_merge(
+                    [$order->reference],
+                    $order->units->pluck('product_name')->all(),
+                    $order->units->pluck('recipient_name')->all()
+                ))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $koreksi = SearchText::koreksi($queryQ, $kandidat);
+            if ($koreksi !== null) {
+                $orders = $bangun($koreksi)->appends(array_merge($request->query(), ['q' => $koreksi]));
+                if ($orders->total() === 0) {
+                    $koreksi = null;
+                }
+            }
+        }
+
+        return view('rental.index', compact('orders', 'filters', 'queryQ', 'koreksi'));
     }
 
     public function adminIndex(Request $request)

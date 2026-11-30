@@ -1751,3 +1751,34 @@ html[data-theme="dark"] .bk-status-chip[data-status="confirmed"] {
 html[data-theme="dark"] .bk-status-chip[data-status="cancelled"] {
     color: var(--theme-danger-ink, #ffb4bd);
 }
+
+/* Kotak pencarian dengan saran (berkah-search.js). Panel memakai permukaan
+   tema, bukan putih, dan sorotan baris memakai lapisan tipis supaya tidak
+   memancar di mode gelap. */
+html[data-theme="dark"] :is(.bk-search__panel) {
+    background: var(--theme-surface);
+    border-color: var(--theme-line);
+    box-shadow: 0 18px 40px #00000059;
+}
+
+html[data-theme="dark"] :is(.bk-search__chip) {
+    background: var(--theme-surface-2);
+    border-color: var(--theme-line);
+    color: var(--theme-ink);
+}
+
+html[data-theme="dark"] :is(.bk-search__item) {
+    color: var(--theme-ink);
+}
+
+html[data-theme="dark"] :is(.bk-search__item--koreksi) {
+    background: var(--theme-surface-2);
+}
+
+html[data-theme="dark"] :is(.bk-search__item:hover, .bk-search__item.is-active) {
+    background: var(--theme-surface-3);
+}
+
+html[data-theme="dark"] :is(.bk-search__heading, .bk-search__meta, .bk-search__scope) {
+    color: var(--theme-ink-mid);
+}

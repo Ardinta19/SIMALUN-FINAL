@@ -20,7 +20,7 @@
 <dialog class="bk-dialog bk-filter-sheet" id="bk-filter" aria-labelledby="bk-filter-title"><div class="bk-dialog-head"><div><span class="bk-eyebrow">Pilihan katalog</span><h2 id="bk-filter-title">Cari papan</h2></div><button type="button" data-close-dialog aria-label="Tutup pencarian">×</button></div><div data-filter-slot></div></dialog>
 <form id="catalog-filter" class="card body stack bk-filter-form" data-filter-form data-filter-errors="{{ $errors->hasAny(['q', 'category', 'starts_on', 'ends_on']) ? '1' : '0' }}" method="get" action="{{ route('welcome') }}">
     <h2>Cari papan untuk tanggalmu</h2>
-    <div class="row"><div><label for="catalog-search">Kata kunci</label><input id="catalog-search" type="search" name="q" maxlength="160" value="{{ $filterValue('q') }}" placeholder="Cari nama papan bunga" @error('q') aria-invalid="true" aria-describedby="catalog-search-error" @enderror>@error('q')<p class="bk-field-error" id="catalog-search-error" role="alert">{{ $message }}</p>@enderror</div>
+    <div class="row"><div><div class="bk-search" data-bk-search data-bk-search-scope="katalog" data-bk-search-key="katalog" data-bk-search-url="{{ route('search.suggest') }}"><label for="catalog-search">Kata kunci</label><input id="catalog-search" type="search" name="q" maxlength="160" value="{{ $filterValue('q') }}" placeholder="Contoh: papan ucapan bunga" data-bk-search-input @error('q') aria-invalid="true" aria-describedby="catalog-search-error" @enderror>@error('q')<p class="bk-field-error" id="catalog-search-error" role="alert">{{ $message }}</p>@enderror<p class="bk-search__scope" id="catalog-search-scope">Mencari di: nama papan dan kategori. Tanggal hanya menyaring ketersediaan.</p><div class="bk-search__panel" id="catalog-search-panel" data-bk-search-panel role="listbox" aria-label="Saran pencarian papan" hidden></div></div></div>
     <div><label for="catalog-category">Kategori</label><select id="catalog-category" name="category" @error('category') aria-invalid="true" aria-describedby="catalog-category-error" @enderror><option value="">Semua kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected((string) $filterValue('category') === (string) $category->id)>{{ $category->name }}</option>@endforeach</select>@error('category')<p class="bk-field-error" id="catalog-category-error" role="alert">{{ $message }}</p>@enderror</div></div>
     <div class="row"><div><label for="catalog-start">Tanggal acara dan penerimaan</label><input id="catalog-start" type="date" name="starts_on" value="{{ $filterValue('starts_on') }}" min="{{ now('Asia/Jakarta')->toDateString() }}" max="{{ now('Asia/Jakarta')->addDays(\App\Services\RentalAvailability::BOOKING_HORIZON_DAYS - 1)->toDateString() }}" data-fc-disabled='@json($blockedDates)' @error('starts_on') aria-invalid="true" aria-describedby="catalog-start-error" @enderror>@error('starts_on')<p class="bk-field-error" id="catalog-start-error" role="alert">{{ $message }}</p>@enderror</div>
     <div><label for="catalog-end">Tanggal pengembalian</label><input id="catalog-end" type="date" name="ends_on" value="{{ $filterValue('ends_on') }}" min="{{ now('Asia/Jakarta')->toDateString() }}" max="{{ now('Asia/Jakarta')->addDays(\App\Services\RentalAvailability::BOOKING_HORIZON_DAYS - 1)->toDateString() }}" data-fc-disabled='@json($blockedDates)' @error('ends_on') aria-invalid="true" aria-describedby="catalog-end-error" @enderror>@error('ends_on')<p class="bk-field-error" id="catalog-end-error" role="alert">{{ $message }}</p>@enderror</div></div>
@@ -28,6 +28,9 @@
     <p class="muted">Tanggal bersifat opsional. Isi keduanya untuk menyaring papan yang diperkirakan tersedia selama seluruh periode. Pemesanan dibuka untuk {{ \App\Services\RentalAvailability::BOOKING_HORIZON_DAYS }} hari ke depan. Untuk sewa satu hari, pilih tanggal yang sama.</p>
     <p><button class="btn" type="submit">Cari papan</button> <a class="btn secondary" href="{{ route('welcome') }}">Hapus filter</a></p>
 </form>
+@if($koreksi)
+<p class="notice" role="status">Tidak ada hasil persis untuk “{{ $queryQ }}”. Menampilkan hasil untuk <strong>{{ $koreksi }}</strong> — periksa ejaan di kotak pencarian bila yang muncul bukan papan yang kamu maksud.</p>
+@endif
 @if($errors->hasAny(['q', 'category', 'starts_on', 'ends_on']))<p class="notice">Pencarian belum diterapkan. Daftar di bawah masih mengikuti filter sebelumnya; perbaiki isian dan cari lagi.</p>@endif
 @if($queryQ !== '' || $queryCategory !== '' || $dates)
 <div class="bk-applied-filters" aria-label="Filter yang digunakan"><span>Filter aktif</span>
@@ -81,6 +84,26 @@
     </div>@if($cardVariants->isNotEmpty())<input type="hidden" name="variant_id" value="{{ $cardVariant?->id }}">@endif @if($dates)<input type="hidden" name="starts_on" value="{{ $dates['starts_on'] }}"><input type="hidden" name="ends_on" value="{{ $dates['ends_on'] }}">@endif<button class="bk-atc" type="submit" data-bk-press aria-label="Tambah {{ $product->name }} ke keranjang"><span class="bk-atc__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20.4" r="1.4"></circle><circle cx="19" cy="20.4" r="1.4"></circle><path d="M2.5 3.2h2.1l2.36 11.09a1.9 1.9 0 0 0 1.86 1.51h8.6a1.9 1.9 0 0 0 1.86-1.51L21.4 7.1H6.1"></path></svg></span><span class="bk-atc__label"><span class="bk-atc__label-long">Tambah ke keranjang</span><span class="bk-atc__label-short">Tambah</span></span><span class="bk-atc__bar" aria-hidden="true"></span></button></form>
     @else<p class="bk-product-unavailable">Belum tersedia untuk dipesan</p>@endif</div>
 </article>
-@empty<div class="card body">@if($dates)<p>Tidak ada papan yang tersedia pada {{ \Carbon\Carbon::parse($dates['starts_on'])->format('d/m/Y') }}–{{ \Carbon\Carbon::parse($dates['ends_on'])->format('d/m/Y') }}. Semua papan sudah dibooking pada rentang itu atau tanggalnya di luar jendela pemesanan.</p><a class="btn secondary" href="{{ route('welcome', request()->only(['q', 'category'])) }}">Hapus filter tanggal</a>@else<p>Tidak ada papan yang cocok atau tersedia untuk pilihan ini.</p><a class="btn secondary" href="{{ route('welcome') }}">Lihat semua papan</a>@endif</div>@endforelse
+@empty<div class="card body bk-search-empty">
+    @if($queryQ !== '')
+        <p><strong>Tidak ada yang cocok dengan “{{ $queryQ }}”.</strong></p>
+        <p class="muted">Pencarian memeriksa nama papan dan kategori{{ $dates ? ', lalu menyaring ketersediaan pada tanggal yang dipilih' : '' }}. Periksa ejaan, pakai kata yang lebih pendek, atau mulai dari kategori di atas.</p>
+        @php $waBantu = \App\Support\WhatsApp::link(\App\Support\Laundry::whatsapp(), 'Halo, saya mencari papan bunga tapi belum menemukannya.'); @endphp
+        <p class="row bk-filter-actions">
+            <a class="btn secondary" href="{{ route('welcome', request()->only(['category', 'starts_on', 'ends_on'])) }}">Hapus kata kunci</a>
+            <a class="btn secondary" href="{{ route('welcome') }}">Lihat semua papan</a>
+            @if($waBantu)<a class="btn secondary" href="{{ $waBantu }}" target="_blank" rel="noopener noreferrer">Tanya admin</a>@endif
+        </p>
+    @elseif($dates)
+        <p>Tidak ada papan yang tersedia pada {{ \Carbon\Carbon::parse($dates['starts_on'])->format('d/m/Y') }}–{{ \Carbon\Carbon::parse($dates['ends_on'])->format('d/m/Y') }}. Semua papan sudah dibooking pada rentang itu atau tanggalnya di luar jendela pemesanan.</p>
+        <p class="muted">Tanggal bisa digeser satu atau dua hari: papan yang penuh pada satu tanggal sering masih kosong di tanggal sebelahnya.</p>
+        <a class="btn secondary" href="{{ route('welcome', request()->only(['q', 'category'])) }}">Hapus filter tanggal</a>
+    @else
+        <p>Belum ada papan yang bisa dipesan saat ini.</p>
+        <p class="muted">Katalog sedang kosong atau seluruh papan dinonaktifkan sementara. Hubungi admin untuk memastikan jadwal berikutnya.</p>
+        @php $waKosong = \App\Support\WhatsApp::link(\App\Support\Laundry::whatsapp(), 'Halo, kapan papan berikutnya tersedia?'); @endphp
+        @if($waKosong)<a class="btn secondary" href="{{ $waKosong }}" target="_blank" rel="noopener noreferrer">Tanya ketersediaan</a>@endif
+    @endif
+</div>@endforelse
 </div><div class="pagination">{{ $products->links() }}</div>
 @endsection

@@ -8,6 +8,7 @@ use App\Models\RentalDurationPackage;
 use App\Models\RentalOrderUnit;
 use App\Services\RentalAvailability;
 use App\Support\Audit;
+use App\Support\SearchText;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -31,16 +32,27 @@ class RentalCatalogController extends Controller
         $dates = ! empty($filters['starts_on']) ? ['starts_on' => $filters['starts_on'], 'ends_on' => $filters['ends_on']] : null;
         if ($dates) $this->validateRentalPeriod($dates);
         $categories = RentalCategory::where('is_active', true)->orderBy('name')->get();
-        $query = RentalProduct::with(['category', 'variants'])->withCount(['likes', 'reviews'])->withAvg('reviews', 'rating')
-            ->when($request->user()?->role === 'customer', fn ($q) => $q->withExists(['likes as liked_by_customer' => fn ($likes) => $likes->where('user_id', $request->user()->id)]))
-            ->where('is_active', true)
-            ->whereHas('category', fn ($q) => $q->where('is_active', true))
-            ->when(! empty($filters['q']), fn ($q) => $q->where('name', 'like', '%'.$filters['q'].'%'))
-            ->when(! empty($filters['category']), fn ($q) => $q->where('rental_category_id', $filters['category']))
-            ->latest()->orderByDesc('id');
-        if (! $dates) {
-            $products = $query->paginate(12)->withQueryString();
-        } else {
+        $queryQ = trim((string) ($filters['q'] ?? ''));
+
+        /*
+         * Satu penutup untuk kedua cabang (dengan/tanpa tanggal): kueri yang
+         * sama dipakai lagi bila kata kuncinya perlu dikoreksi. Dulu kata kunci
+         * yang salah ketik langsung berakhir di "Tidak ada papan yang cocok",
+         * tanpa jalan keluar selain menghapus filter.
+         */
+        $bangun = function (?string $kataKunci) use ($request, $filters, $dates, $availability) {
+            $query = RentalProduct::with(['category', 'variants'])->withCount(['likes', 'reviews'])->withAvg('reviews', 'rating')
+                ->when($request->user()?->role === 'customer', fn ($q) => $q->withExists(['likes as liked_by_customer' => fn ($likes) => $likes->where('user_id', $request->user()->id)]))
+                ->where('is_active', true)
+                ->whereHas('category', fn ($q) => $q->where('is_active', true))
+                ->when($kataKunci !== null && $kataKunci !== '', fn ($q) => $q->where('name', 'like', '%'.$kataKunci.'%'))
+                ->when(! empty($filters['category']), fn ($q) => $q->where('rental_category_id', $filters['category']))
+                ->latest()->orderByDesc('id');
+
+            if (! $dates) {
+                return $query->paginate(12)->withQueryString();
+            }
+
             // Filter before pagination so full pages never hide available items.
             $candidates = $query->where('stock', '>', 0)->get();
             $available = $availability->minimumAvailableForProducts($candidates, $dates['starts_on'], $dates['ends_on']);
@@ -49,14 +61,31 @@ class RentalCatalogController extends Controller
                 return $product->available_for_period > 0;
             })->values();
             $page = max(1, (int) LengthAwarePaginator::resolveCurrentPage());
-            $products = new LengthAwarePaginator($matching->forPage($page, 12)->values(), $matching->count(), 12, $page, ['path' => $request->url(), 'query' => $request->query()]);
+
+            return new LengthAwarePaginator($matching->forPage($page, 12)->values(), $matching->count(), 12, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        };
+
+        $products = $bangun($queryQ);
+
+        // Salah ketik: cari kata terdekat dari nama papan aktif, tampilkan
+        // hasilnya, dan katakan terus terang bahwa kata kuncinya dikoreksi.
+        $koreksi = null;
+        if ($queryQ !== '' && $products->total() === 0) {
+            $koreksi = SearchText::koreksi($queryQ, $this->namaPapanAktif());
+            if ($koreksi !== null) {
+                $products = $bangun($koreksi)->appends(array_merge($request->query(), ['q' => $koreksi]));
+                if ($products->total() === 0) {
+                    $koreksi = null;
+                }
+            }
         }
+
         // Kalender filter hanya memblokir tanggal yang penuh untuk SEMUA papan,
         // bukan untuk satu produk: filter ini mencari papan mana saja yang kosong.
         $blockedDates = $availability->datesWithNoAvailableProduct(
             RentalProduct::with('variants')->where('is_active', true)->whereHas('category', fn ($q) => $q->where('is_active', true))->get(['id', 'stock'])
         );
-        return view('catalog.index', compact('products', 'categories', 'dates', 'blockedDates'));
+        return view('catalog.index', compact('products', 'categories', 'dates', 'blockedDates', 'queryQ', 'koreksi'));
     }
 
     /**
@@ -557,5 +586,25 @@ class RentalCatalogController extends Controller
             'price_unit' => ['required', Rule::in(['day', 'event'])], 'stock' => ['required', 'integer', 'min:0', 'max:10000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
+    }
+
+    /**
+     * Nama papan aktif untuk mengoreksi salah ketik.
+     *
+     * Dibatasi 300 baris: usulan koreksi hanya perlu kandidat terdekat, dan
+     * memuat seluruh katalog ke memori pada setiap pencarian kosong bukan
+     * pertukaran yang sepadan.
+     *
+     * @return array<int, string>
+     */
+    private function namaPapanAktif(): array
+    {
+        return RentalProduct::query()
+            ->where('is_active', true)
+            ->whereHas('category', fn ($q) => $q->where('is_active', true))
+            ->orderBy('name')
+            ->limit(300)
+            ->pluck('name')
+            ->all();
     }
 }

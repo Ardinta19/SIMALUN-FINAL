@@ -2150,3 +2150,126 @@ html[data-theme="dark"] .bk-co-section__hint {
 html[data-theme="dark"] .bk-order-items {
     color: var(--theme-ink, #eadfe3);
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Kotak pencarian dengan saran
+   ──────────────────────────────────────────────────────────────────────────
+   Pencarian dulu hanya kotak + tombol: salah ketik berakhir di halaman
+   kosong, dan kata yang baru dipakai harus diketik ulang. Komponen ini
+   menambahkan tiga pencarian terakhir (disimpan di peramban), saran saat
+   mengetik, dan teks "Mungkin maksudmu" — tanpa mengubah apa pun bagi pengguna
+   tanpa JavaScript, karena formulirnya tetap formulir biasa.
+   ══════════════════════════════════════════════════════════════════════════ */
+.bk-search {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.bk-search__scope {
+    margin: 0;
+    font-size: var(--bk-fs-2xs);
+    color: #715b60;
+    line-height: 1.4;
+}
+
+.bk-search__panel {
+    position: absolute;
+    z-index: 1200;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    padding: 8px;
+    max-height: min(52vh, 340px);
+    overflow: auto;
+    background: #fffaf7;
+    border: 1px solid #eadbd6;
+    border-radius: 16px;
+    box-shadow: 0 18px 40px #4a17261f;
+}
+
+.bk-search__panel[hidden] {
+    display: none;
+}
+
+.bk-search__heading {
+    margin: 6px 10px 8px;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #806975;
+}
+
+.bk-search__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 8px 6px;
+}
+
+.bk-search__chip {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid #e7d5d1;
+    border-radius: 999px;
+    background: #fff;
+    color: #5c2a3a;
+    font: inherit;
+    font-size: var(--bk-fs-xs);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bk-search__chip:hover {
+    border-color: #c98a9c;
+}
+
+.bk-search__item {
+    display: grid;
+    gap: 2px;
+    align-content: center;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    color: var(--bk-ink);
+    text-decoration: none;
+}
+
+.bk-search__item strong {
+    font-size: var(--bk-fs-sm);
+}
+
+.bk-search__meta {
+    font-size: var(--bk-fs-2xs);
+    color: #715b60;
+}
+
+.bk-search__item:hover,
+.bk-search__item.is-active {
+    background: #f6eae7;
+}
+
+.bk-search__item--koreksi {
+    width: 100%;
+    margin-bottom: 6px;
+    border: 0;
+    background: #fdf3ee;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.bk-search__chip:focus-visible,
+.bk-search__item:focus-visible {
+    outline: 3px solid #bc5b75;
+    outline-offset: 2px;
+}
+
+/* Kotak pencarian di dalam panel filter: label tetap di atas, bantuan di
+   bawah, dan panel saran tidak boleh terpotong oleh `overflow` kartunya. */
+.bk-filter-form .bk-search,
+.bk-order-filter form .bk-search {
+    width: 100%;
+}

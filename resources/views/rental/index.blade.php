@@ -8,12 +8,13 @@
     <details class="bk-order-filter" @if(!empty($filters['q']) || !empty($filters['status']) || $errors->hasAny(['q', 'status'])) open @endif>
         <summary><span>⌕ &nbsp; Cari dan filter pesanan</span><span class="bk-order-filter__hint">{{ !empty($filters['q']) || !empty($filters['status']) ? 'Filter aktif' : 'Nama, referensi, status' }}</span></summary>
         <form class="stack" method="get" action="{{ route('rental.orders.index') }}">
-            <div class="row"><div><label for="order-search">Cari referensi, nama papan, atau penerima</label><input placeholder="Cari nama pelanggan atau nomor referensi" type="search" autocomplete="off" id="order-search" name="q" maxlength="160" value="{{ $orderFilterValue('q') }}" @error('q') aria-invalid="true" aria-describedby="order-search-error" @enderror>@error('q')<p class="bk-field-error" id="order-search-error" role="alert">{{ $message }}</p>@enderror</div>
+            <div class="row"><div><div class="bk-search" data-bk-search data-bk-search-scope="pesanan" data-bk-search-key="pesanan" data-bk-search-url="{{ route('search.suggest') }}"><label for="order-search">Cari referensi, nama papan, atau penerima</label><input placeholder="Contoh: BK-261127-001" type="search" autocomplete="off" id="order-search" name="q" maxlength="160" value="{{ $orderFilterValue('q') }}" data-bk-search-input @error('q') aria-invalid="true" aria-describedby="order-search-error" @enderror>@error('q')<p class="bk-field-error" id="order-search-error" role="alert">{{ $message }}</p>@enderror<p class="bk-search__scope">Mencari di pesananmu sendiri: nomor referensi, nama papan, dan nama penerima.</p><div class="bk-search__panel" id="order-search-panel" data-bk-search-panel role="listbox" aria-label="Saran pencarian pesanan" hidden></div></div></div>
             <div><label for="order-status">Status unit</label><select id="order-status" name="status" @error('status') aria-invalid="true" aria-describedby="order-status-error" @enderror><option value="">Semua status</option>@foreach(\App\Support\RentalLabels::CUSTOMER_STATUS as $value => $label)<option value="{{ $value }}" @selected($orderFilterValue('status') === $value)>{{ $label }}</option>@endforeach</select>@error('status')<p class="bk-field-error" id="order-status-error" role="alert">{{ $message }}</p>@enderror</div></div>
             <p class="muted">Filter status menampilkan pesanan yang memiliki setidaknya satu unit dengan status tersebut.</p><div class="row bk-filter-actions"><button class="btn" type="submit">Cari pesanan</button><a class="btn secondary" href="{{ route('rental.orders.index') }}">Atur ulang filter</a></div>
         </form>
     </details>
     @if($errors->hasAny(['q', 'status']))<p class="notice">Pencarian belum diterapkan. Daftar berikut masih mengikuti filter sebelumnya.</p>@endif
+    @if($koreksi)<p class="notice" role="status">Tidak ada hasil persis untuk “{{ $queryQ }}”. Menampilkan hasil untuk <strong>{{ $koreksi }}</strong>.</p>@endif
     <div class="bk-section-heading"><h2>Daftar pesanan</h2><span class="muted">{{ $orders->total() }} pesanan</span></div>
     <div class="bk-order-cards" data-bk-reveal-group="orders" data-bk-reveal-stagger="0.06">
     @forelse($orders as $order)
@@ -52,7 +53,24 @@
             <a class="bk-order-card__link" href="{{ route('rental.orders.show', $order) }}">Lihat detail <span aria-hidden="true">↗</span></a>
         </article>
     @empty
-        <div class="bk-inbox-empty"><span aria-hidden="true"><span class="bk-i">@include('layouts.component._icon', ['name' => 'flower-2', 'size' => 24])</span></span><h2>Tidak ada pesanan yang cocok</h2><p>Coba ubah filter atau temukan papan untuk momenmu.</p><a href="{{ route('welcome') }}" class="btn secondary">Lihat katalog</a></div>
+        <div class="bk-inbox-empty"><span aria-hidden="true"><span class="bk-i">@include('layouts.component._icon', ['name' => 'flower-2', 'size' => 24])</span></span>
+            @if(!empty($filters['q']))
+                <h2>Tidak ada pesanan untuk “{{ $queryQ }}”</h2>
+                <p>Pencarian memeriksa nomor referensi, nama papan, dan nama penerima — bukan catatan desain atau ucapan. Coba potongan nomor saja (mis. <strong>261127</strong>) atau nama papan.</p>
+                <p class="row bk-filter-actions">
+                    <a href="{{ route('rental.orders.index', request()->only('status')) }}" class="btn secondary">Hapus kata kunci</a>
+                    <a href="{{ route('welcome') }}" class="btn secondary">Lihat katalog</a>
+                </p>
+            @elseif(!empty($filters['status']))
+                <h2>Belum ada pesanan dengan status itu</h2>
+                <p>Status yang dipilih hanya menampilkan pesanan yang punya setidaknya satu unit dengan status tersebut.</p>
+                <a href="{{ route('rental.orders.index') }}" class="btn secondary">Lihat semua pesanan</a>
+            @else
+                <h2>Belum ada pesanan</h2>
+                <p>Pesanan pertama muncul di sini setelah kamu mengirim pesanan dari katalog.</p>
+                <a href="{{ route('welcome') }}" class="btn secondary">Lihat katalog</a>
+            @endif
+        </div>
     @endforelse
     </div>
     <div class="pagination">{{ $orders->links('vendor.pagination.berkah') }}</div>

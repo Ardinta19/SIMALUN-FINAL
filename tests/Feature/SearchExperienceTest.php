@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\RentalCategory;
+use App\Models\RentalOrder;
+use App\Models\RentalProduct;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * Pengalaman pencarian di etalase dan daftar pesanan pelanggan.
+ *
+ * Yang dijaga: saran saat mengetik tidak membocorkan data pelanggan lain,
+ * salah ketik tidak berakhir di halaman kosong tanpa penjelasan, dan halaman
+ * kosong selalu memberi jalan keluar.
+ */
+class SearchExperienceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function kategori(string $nama = 'Ucapan'): RentalCategory
+    {
+        return RentalCategory::create(['name' => $nama, 'is_active' => true]);
+    }
+
+    private function papan(string $nama, RentalCategory $kategori, bool $aktif = true): RentalProduct
+    {
+        return RentalProduct::create([
+            'rental_category_id' => $kategori->id,
+            'name' => $nama,
+            'base_price' => 350000,
+            'price_unit' => 'event',
+            'stock' => 3,
+            'is_active' => $aktif,
+        ]);
+    }
+
+    public function test_saran_katalog_hanya_memuat_papan_aktif(): void
+    {
+        $kategori = $this->kategori();
+        $this->papan('Papan Ucapan Bunga', $kategori);
+        $this->papan('Papan Ucapan Arsip', $kategori, false);
+
+        $respons = $this->getJson(route('search.suggest', ['scope' => 'katalog', 'q' => 'ucapan']))->assertOk();
+
+        $respons->assertJsonPath('total', 1);
+        $this->assertStringContainsString('Papan Ucapan Bunga', (string) $respons->getContent());
+        $this->assertStringNotContainsString('Papan Ucapan Arsip', (string) $respons->getContent());
+    }
+
+    public function test_saran_menawarkan_koreksi_saat_tidak_ada_yang_cocok(): void
+    {
+        $kategori = $this->kategori();
+        $this->papan('Papan Ucapan Bunga', $kategori);
+
+        $this->getJson(route('search.suggest', ['scope' => 'katalog', 'q' => 'ucapa']))
+            ->assertOk()
+            ->assertJsonPath('total', 0)
+            ->assertJsonPath('koreksi', 'Papan Ucapan Bunga');
+    }
+
+    public function test_saran_pesanan_tidak_membocorkan_pesanan_pelanggan_lain(): void
+    {
+        $pemilik = User::factory()->create();
+        $pemilik->forceFill(['role' => 'customer'])->save();
+        $lain = User::factory()->create();
+        $lain->forceFill(['role' => 'customer'])->save();
+
+        RentalOrder::create([
+            'reference' => 'BK-261127-001',
+            'customer_id' => $pemilik->id,
+            'confirmation_deadline' => now()->addDay(),
+        ]);
+
+        $this->actingAs($pemilik)
+            ->getJson(route('search.suggest', ['scope' => 'pesanan', 'q' => 'BK-261127']))
+            ->assertOk()
+            ->assertJsonPath('total', 1);
+
+        // Pelanggan lain tidak boleh menerima referensi itu lewat saran.
+        $this->actingAs($lain)
+            ->getJson(route('search.suggest', ['scope' => 'pesanan', 'q' => 'BK-261127']))
+            ->assertOk()
+            ->assertJsonPath('total', 0);
+
+        // Tamu pun tidak.
+        auth()->logout();
+        $this->getJson(route('search.suggest', ['scope' => 'pesanan', 'q' => 'BK-261127']))
+            ->assertOk()
+            ->assertJsonPath('total', 0);
+    }
+
+    public function test_salah_ketik_dikoreksi_dan_ditulis_terus_terang(): void
+    {
+        $kategori = $this->kategori();
+        $this->papan('Papan Ucapan Bunga', $kategori);
+
+        $this->get(route('welcome', ['q' => 'ucapa']))
+            ->assertOk()
+            ->assertSee('Menampilkan hasil untuk')
+            ->assertSee('Papan Ucapan Bunga');
+    }
+
+    public function test_pencarian_tanpa_hasil_memberi_jalan_keluar(): void
+    {
+        $this->papan('Papan Ucapan Bunga', $this->kategori());
+
+        $this->get(route('welcome', ['q' => 'zzzzzz']))
+            ->assertOk()
+            ->assertSee('Tidak ada yang cocok dengan')
+            ->assertSee('Hapus kata kunci')
+            ->assertSee('Lihat semua papan')
+            // Cakupan pencarian dijelaskan, bukan ditebak pengguna.
+            ->assertSee('Mencari di: nama papan dan kategori');
+    }
+
+    public function test_kotak_pencarian_pesanan_menyebut_cakupannya(): void
+    {
+        $pelanggan = User::factory()->create();
+        $pelanggan->forceFill(['role' => 'customer'])->save();
+
+        $this->actingAs($pelanggan)
+            ->get(route('rental.orders.index'))
+            ->assertOk()
+            ->assertSee('Mencari di: pesananmu sendiri')
+            ->assertSee('data-bk-search-scope="pesanan"', false);
+    }
+
+    public function test_skrip_pencarian_dimuat_dan_membatasi_tiga_pencarian_terakhir(): void
+    {
+        $layout = (string) File::get(resource_path('views/catalog/layout.blade.php'));
+        $this->assertStringContainsString('js/berkah-search.js', $layout);
+
+        $skrip = (string) File::get(public_path('js/berkah-search.js'));
+        $this->assertStringContainsString('bk-search-recent:', $skrip);
+        $this->assertMatchesRegularExpression('/MAKS_TERAKHIR = 3;/', $skrip);
+        $this->assertStringContainsString("input.setAttribute('role', 'combobox')", $skrip);
+        // Teks saran tidak boleh dimasukkan sebagai HTML (komentar boleh
+        // menyebut namanya; yang diperiksa adalah penugasannya).
+        $this->assertStringNotContainsString('.innerHTML', $skrip);
+    }
+}

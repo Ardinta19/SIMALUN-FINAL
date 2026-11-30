@@ -31,7 +31,7 @@ class RentalCustomerSearchTest extends TestCase
         $url = route('rental.orders.index');
         $this->actingAs($customer)->get($url.'?q=Penerima+unik&status=confirmed')->assertOk()->assertSee($first->reference)->assertDontSee($second->reference)->assertDontSee($private->reference)->assertSee('Menunggu konfirmasi: 1')->assertSee('Dikonfirmasi: 1')->assertSee('Filter aktif')->assertSee(route('rental.orders.show', $first));
         $this->get($url.'?status=cancelled')->assertOk()->assertSee($second->reference)->assertDontSee($first->reference);
-        $this->get($url.'?q=tidak-ada')->assertOk()->assertSee('Tidak ada pesanan yang cocok');
+        $this->get($url.'?q=tidak-ada')->assertOk()->assertSee('Tidak ada pesanan untuk')->assertSee('Hapus kata kunci');
         $this->from($url)->get($url.'?status=invalid')->assertRedirect($url)->assertSessionHasErrors('status');
     }
 }
