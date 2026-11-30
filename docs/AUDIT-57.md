@@ -123,9 +123,50 @@ Yang **sengaja tidak diubah**:
 Penjaga baru: `AdminPolishTest` (10 tes), `TypographyScaleTest` (skala admin
 diperluas).
 
+
+## Kontras: audit menyeluruh (putaran 58)
+
+Pemicu: tangkapan layar dasbor admin di mode gelap. Warnanya diukur piksel per
+piksel, lalu dicocokkan dengan token yang ada:
+
+| Elemen | Warna di tangkapan | Kontras | Sekarang |
+| --- | --- | --- | --- |
+| Nomor pesanan (UUID) | `#4c3943` | **1,5:1** | `.adm-ref` → `--adm-ink-2`, 8,4:1, dipotong 16 karakter + `title` |
+| Angka "1" di Perlu tindakanmu | `#f2a1b4` sendirian di barisnya | 8,2:1 tapi salah peran | `--adm-ink` (14,3:1) dan sebaris dengan kalimatnya |
+| Catatan batas konfirmasi | `#d0b9c0` | 6,9:1 | `--adm-ink-2`, 8,4:1 |
+| Tiga baris "0 unit" | tampil walau kosong | — | disaring; bila kosong muncul satu kalimat |
+
+Tiga akar masalahnya:
+
+1. `.adm-attention__text` memakai `display: grid`, jadi teks inline
+   `<strong>1</strong> unit menunggu konfirmasi` pecah menjadi dua item grid —
+   angka menggantung sendirian di baris pertama. Diperbaiki dengan pembungkus
+   `.adm-attention__line`.
+2. Nomor pesanan adalah penanda, bukan petunjuk; ia dicetak dengan tinta paling
+   samar sekaligus 36 karakter. Sekarang tinta jelas + dipotong.
+3. Baris berangka nol tidak memberi informasi apa pun; tiga baris "0 unit"
+   membuat mata memindai tiga baris untuk menyimpulkan "tidak ada apa-apa".
+
+Audit menyeluruh berikutnya menemukan dua lagi di luar dasbor:
+
+- bintang penilaian kosong memakai `--theme-line` (**2,0:1**) → `--theme-ink-lt`
+  dengan opasitas 55% (3,06:1, memenuhi 3:1 untuk grafik);
+- harga add-on memakai `--theme-brand-strong` sebagai tinta (3,5:1 di gelap) →
+  `--bk-wine` (8,5:1).
+
+Penjaga baru `ContrastAuditTest` (8 tes) membaca token langsung dari CSS:
+setiap token yang dipakai sebagai `color:` wajib lolos 4,5:1 di **kedua** tema,
+garis dan tint tidak boleh dipakai sebagai tinta, dan info penting dasbor
+dikunci ke tinta jelas. Ini yang seharusnya menangkap kasus `--adm-line` sebagai
+warna teks tanpa perlu ada yang melihat layar.
+
+Panduan yang dipakai: `modern-web-guidance` → `color` (4,5:1 teks, 3:1 grafik,
+`prefers-contrast`, mode kontras paksa). Ditambahkan juga pemetaan token ke
+warna sistem pada `@media (forced-colors: active)`.
+
 ## Riwayat commit putaran 57 (pencarian & rapian)
 
 `d55b114` pencarian pelanggan · `7148df5` pencarian admin · `42ff0cf` checkout ·
 `a30481f` halaman pesanan · `6dfaa28` perbaikan tes · `e265e27` `SearchText` ·
 `f5c6655` lembar filter + dasbor · `518bcca` spasi ponsel · `dc92440` temuan
-modern-web · `65e9011` skill + `@supports` · `96c1146` pemenggalan teks · `7eb9f09` judul langkah + saturasi gelap · lalu admin: `d07c32f` kartu/radius/sentuh, `33d3e27` warna keadaan, `c06879a` skala tipe + geser sidebar.
+modern-web · `65e9011` skill + `@supports` · `96c1146` pemenggalan teks · `7eb9f09` judul langkah + saturasi gelap · lalu admin: `d07c32f` kartu/radius/sentuh, `33d3e27` warna keadaan, `c06879a` skala tipe + geser sidebar · `89597d6` kontras dasbor + `ContrastAuditTest`.
