@@ -43,7 +43,14 @@ fitur — salahnya tes yang saya tulis:
    "ucapan": pencarian biasa (`LIKE %ucapa%`) sudah menemukannya, sehingga koreksi
    tidak pernah dijalankan. Tes koreksi sekarang memakai `ucapn` — bukan potongan
    kata apa pun, dan memang hanya koreksi yang bisa menemukannya.
-2. **Kalimat cakupan pesanan berbeda bentuk** dari dua halaman lain ("Mencari di
+2. **`SearchText::cocok()` membandingkan kalimat utuh, bukan kata per kata.**
+   "papan ucapn" dibandingkan dengan "papan ucapan bunga" sebagai satu kesatuan
+   menghasilkan jarak jauh di luar toleransi, padahal hanya satu huruf yang salah
+   pada satu kata. Sekarang tiap kata pada kata kunci diperiksa sendiri: cocok
+   sebagai potongan kata, atau salah ketik dalam toleransi kata itu. (Helper ini
+   tidak dipakai jalur pencarian langsung — pencarian memakai `LIKE` + `koreksi()`
+   — jadi perilaku pencarian pengguna tidak berubah.)
+3. **Kalimat cakupan pesanan berbeda bentuk** dari dua halaman lain ("Mencari di
    pesananmu sendiri:" vs "Mencari di: …"). Yang diperbaiki bukan tesnya, melainkan
    kalimatnya: ketiga halaman kini berbunyi "Mencari di: …".
 

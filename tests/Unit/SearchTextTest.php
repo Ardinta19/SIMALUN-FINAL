@@ -40,7 +40,21 @@ class SearchTextTest extends TestCase
     public function test_cocok_menerima_potongan_kata(): void
     {
         $this->assertTrue(SearchText::cocok('ucap', 'Papan Ucapan Bunga'));
-        $this->assertTrue(SearchText::cocok('papan ucapn', 'Papan Ucapan Bunga'));
+        $this->assertTrue(SearchText::cocok('papan bunga', 'Papan Ucapan Bunga'));
+        $this->assertTrue(SearchText::cocok('PAPAN', 'papan ucapan bunga'));
         $this->assertFalse(SearchText::cocok('zzzz', 'Papan Ucapan Bunga'));
+    }
+
+    /**
+     * Kata kunci beberapa kata diperiksa kata per kata.
+     *
+     * Membandingkan "papan ucapn" dengan "papan ucapan bunga" secara utuh
+     * menghasilkan jarak jauh di luar toleransi, padahal hanya satu huruf yang
+     * salah pada satu kata. Dulu tes ini gagal karena itu.
+     */
+    public function test_cocok_memeriksa_tiap_kata_kata_kunci(): void
+    {
+        $this->assertTrue(SearchText::cocok('papan ucapn', 'Papan Ucapan Bunga'));
+        $this->assertFalse(SearchText::cocok('papan zzzz', 'Papan Ucapan Bunga'), 'Satu kata asing tetap menolak.');
     }
 }

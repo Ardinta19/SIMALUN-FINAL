@@ -56,7 +56,12 @@ final class SearchText
         return $panjang <= 6 ? 1 : 2;
     }
 
-    /** Benar bila `$target` masih terbaca sebagai maksud `$kunci`. */
+    /**
+     * Benar bila `$target` masih terbaca sebagai maksud `$kunci`.
+     *
+     * Setiap kata pada kata kunci diperiksa sendiri-sendiri: cocok sebagai
+     * potongan kata, atau salah ketik yang masih dalam toleransi.
+     */
     public static function cocok(string $kunci, string $target): bool
     {
         $kunciBaku = self::normalisasi($kunci);
@@ -71,22 +76,39 @@ final class SearchText
             return true;
         }
 
-        // Bandingkan dengan keseluruhan teks dan dengan tiap kata: pengguna
-        // sering hanya salah di satu kata dari nama papan yang panjang.
-        $kandidat = array_merge([$targetBaku], explode(' ', $targetBaku));
-        $toleransi = self::toleransi($kunciBaku);
+        /*
+         * Periksa kata per kata, bukan seluruh kalimat sekaligus.
+         *
+         * Pengguna yang mengetik "papan ucapn" mencari dua kata sekaligus;
+         * membandingkannya dengan "papan ucapan bunga" secara utuh menghasilkan
+         * jarak yang jauh lebih besar dari toleransi, padahal hanya satu huruf
+         * yang salah. Karena itu tiap kata pada kata kunci harus dikenali di
+         * teks target — sebagai potongan kata, atau sebagai salah ketik yang
+         * masih dalam toleransi kata itu sendiri.
+         */
+        $kataTarget = explode(' ', $targetBaku);
 
-        foreach ($kandidat as $teks) {
-            if (abs(mb_strlen($teks) - mb_strlen($kunciBaku)) > $toleransi) {
+        foreach (explode(' ', $kunciBaku) as $kata) {
+            if (str_contains($targetBaku, $kata)) {
                 continue;
             }
 
-            if (levenshtein($kunciBaku, $teks) <= $toleransi) {
-                return true;
+            $toleransi = self::toleransi($kata);
+            $dikenali = false;
+
+            foreach ($kataTarget as $kandidat) {
+                if ($kandidat === $kata || self::jarak($kata, $kandidat) <= $toleransi) {
+                    $dikenali = true;
+                    break;
+                }
+            }
+
+            if (! $dikenali) {
+                return false;
             }
         }
 
-        return false;
+        return true;
     }
 
     /**
