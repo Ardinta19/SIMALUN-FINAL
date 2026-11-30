@@ -117,8 +117,12 @@ html[data-theme="dark"] {
     --adm-wine: #e9a7b8;
     /* Di tema gelap warna "deep" dipakai sebagai teks hover, jadi harus terang. */
     --adm-wine-deep: #ffd3de;
-    --adm-solid: #a8143a;
-    --adm-danger-solid: #b0201b;
+    /* Isian tombol diturunkan saturasinya ~10% (79%→71%, 73%→67%):
+       di atas latar gelap merah pekat tampak menyala, dan tombol selebar
+       kartu jadi melelahkan. Lightness tetap, jadi kontras teks putih
+       justru naik (7,4:1 → 7,7:1). */
+    --adm-solid: #a11b3e;
+    --adm-danger-solid: #a92722;
     --adm-wine-soft: #33222a;
     --adm-rose: #f0b6c4;
     --adm-rose-soft: #36232b;
@@ -135,7 +139,7 @@ html[data-theme="dark"] {
     --adm-ink: #f7edf0;
     --adm-ink-2: #c9b4bb;
     --adm-ink-3: #a68f97;
-    --adm-link: #f3a8bb;
+    --adm-link: #efacbd;
 
     --adm-ok: #62d3a8;
     --adm-ok-soft: #1c332a;
@@ -232,7 +236,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-sidebar :is(.adm-brand, .adm-user__name, .adm-user__edit) { color: #fff; }
 .adm-sidebar :is(.adm-user__name, .adm-user__edit):hover { color: #fff; text-decoration: underline; }
 .adm-brand__logo {
-    width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; overflow: hidden;
+    width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--adm-r-md); overflow: hidden;
     background: #fff; display: grid; place-items: center;
     box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .7);
     transition: transform var(--adm-dur-3) var(--adm-ease-spring);
@@ -267,7 +271,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-nav a[aria-current="page"]::before { transform: translateY(-50%) scaleY(1); }
 .adm-nav__icon {
     display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px;
-    border-radius: 10px; background: rgba(255, 255, 255, .1);
+    border-radius: var(--adm-r-sm); background: rgba(255, 255, 255, .1);
     transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-3) var(--adm-ease-spring);
 }
 .adm-nav a:hover .adm-nav__icon { transform: translateY(-1px); background: rgba(255, 255, 255, .18); }
@@ -314,7 +318,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-user__edit:focus-visible { outline: 3px solid var(--adm-rose); outline-offset: 2px; border-radius: 4px; }
 .adm-user__out {
     margin-left: auto; display: grid; place-items: center;
-    width: var(--adm-touch-sm); height: var(--adm-touch-sm); border-radius: 10px; border: 0;
+    width: var(--adm-touch-sm); height: var(--adm-touch-sm); border-radius: var(--adm-r-sm); border: 0;
     background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer;
     transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease);
 }
@@ -348,7 +352,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 }
 .adm-topbar__menu {
     display: none; place-items: center; width: 40px; height: 40px;
-    border-radius: 12px; border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-md); border: 1px solid var(--adm-line);
     background: var(--adm-surface-2); color: var(--adm-ink); cursor: pointer;
     transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease);
 }
@@ -363,7 +367,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-topbar__tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .adm-iconbtn {
     position: relative; display: inline-grid; place-items: center;
-    width: 40px; height: 40px; border-radius: 12px;
+    width: 40px; height: 40px; border-radius: var(--adm-r-md);
     border: 1px solid var(--adm-line); background: var(--adm-surface-2); color: var(--adm-ink-2);
     text-decoration: none; cursor: pointer;
     transition: color var(--adm-dur-2) var(--adm-ease), border-color var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease), background var(--adm-dur-2) var(--adm-ease);
@@ -442,7 +446,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 }
 .adm-btn--quiet:hover { color: var(--adm-wine); background: var(--adm-wine-soft); }
 .adm-btn--danger { background: linear-gradient(140deg, #c93a31, var(--adm-danger-solid)); box-shadow: 0 10px 24px -16px rgba(179, 38, 30, .9); }
-.adm-btn--sm { min-height: 38px; padding: 8px 14px; font-size: var(--adm-fs-xs); border-radius: 11px; }
+.adm-btn--sm { min-height: 38px; padding: 8px 14px; font-size: var(--adm-fs-xs); border-radius: var(--adm-r-sm); }
 .adm-btn--block { width: 100%; }
 
 /* Keadaan memuat (dipasang oleh berkah-admin.js saat submit) */
@@ -513,7 +517,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-stat:hover::after { transform: scale(1.12); }
 .adm-stat__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .adm-stat__icon {
-    display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--adm-r-sm);
     background: var(--adm-wine-soft); color: var(--adm-wine); font-size: 1.05rem;
 }
 .adm-stat__icon--amber { background: var(--adm-warn-soft); color: var(--adm-warn); }
@@ -549,7 +553,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 
 .adm-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 2px 9px; border-radius: 8px; font-size: var(--adm-fs-2xs); font-weight: 700;
+    padding: 2px 9px; border-radius: var(--adm-r-sm); font-size: var(--adm-fs-2xs); font-weight: 700;
     background: var(--adm-surface-3); color: var(--adm-ink-2);
     border: 1px solid var(--adm-line);
 }
@@ -559,7 +563,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
    dan tinggi 40 px — cukup lega untuk dua kata, tetap di bawah tombol aksi
    supaya hierarkinya tidak terbalik. */
 .adm-chip--link {
-    min-height: 40px; padding: 9px 15px; border-radius: 12px;
+    min-height: 40px; padding: 9px 15px; border-radius: var(--adm-r-md);
     font-size: var(--adm-fs-2xs); font-weight: 700; text-decoration: none;
     color: var(--adm-ink-2); background: var(--adm-surface-2);
     transition: background var(--adm-dur-2) var(--adm-ease), border-color var(--adm-dur-2) var(--adm-ease), color var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease);
@@ -649,7 +653,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     width: 100%; font: inherit; font-size: var(--adm-fs-md); color: var(--adm-ink);
     background: var(--adm-surface-2);
     border: 1px solid var(--adm-line-strong);
-    border-radius: 12px; padding: 10px 12px;
+    border-radius: var(--adm-r-md); padding: 10px 12px;
     transition: border-color var(--adm-dur-2) var(--adm-ease), box-shadow var(--adm-dur-2) var(--adm-ease), background var(--adm-dur-2) var(--adm-ease);
 }
 .adm-app input:not([type="checkbox"]):not([type="radio"]),
@@ -779,7 +783,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 }
 .adm-suggest__chip:hover { border-color: var(--adm-line-strong); color: var(--adm-ink); }
 .adm-suggest__item {
-    display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px;
+    display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--adm-r-sm);
     color: var(--adm-ink); text-decoration: none; font-size: var(--adm-fs-sm);
 }
 .adm-suggest__item:hover, .adm-suggest__item.is-active {
@@ -797,7 +801,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 }
 
 .adm-skel {
-    position: relative; overflow: hidden; border-radius: 8px;
+    position: relative; overflow: hidden; border-radius: var(--adm-r-sm);
     background: var(--adm-surface-3); min-height: 12px;
 }
 .adm-skel::after {
@@ -887,14 +891,14 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     animation: adm-toast-in var(--adm-dur-4) var(--adm-ease-out) both;
 }
 .adm-toast.is-leaving { animation: adm-toast-out var(--adm-dur-3) var(--adm-ease) forwards; }
-.adm-toast__icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--adm-ok-soft); color: var(--adm-ok); font-weight: 800; }
+.adm-toast__icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--adm-r-sm); background: var(--adm-ok-soft); color: var(--adm-ok); font-weight: 800; }
 .adm-toast--danger .adm-toast__icon { background: var(--adm-danger-soft); color: var(--adm-danger); }
 .adm-toast--warn .adm-toast__icon { background: var(--adm-warn-soft); color: var(--adm-warn); }
 .adm-toast__body { font-size: var(--adm-fs-sm); line-height: 1.5; }
 .adm-toast__title { font-weight: 800; display: block; }
 .adm-toast__close {
     border: 0; background: transparent; color: var(--adm-ink-3); cursor: pointer;
-    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    width: 28px; height: 28px; border-radius: var(--adm-r-sm); display: grid; place-items: center;
     transition: background var(--adm-dur-2) var(--adm-ease), color var(--adm-dur-2) var(--adm-ease);
 }
 .adm-toast__close:hover { background: var(--adm-surface-3); color: var(--adm-ink); }
@@ -1104,7 +1108,7 @@ html.adm-js .adm-app tbody tr[data-adm-reveal] { opacity: 0; transform: translat
 .adm-sidebar__head .adm-brand { flex: 1 1 auto; min-width: 0; }
 .adm-side-close {
     display: none; place-items: center;
-    width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px;
+    width: 36px; height: 36px; flex: 0 0 36px; border-radius: var(--adm-r-sm);
     border: 1px solid rgba(255, 255, 255, .22);
     background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer;
     transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease);
@@ -1117,7 +1121,7 @@ html.adm-js .adm-app tbody tr[data-adm-reveal] { opacity: 0; transform: translat
 
 .adm-iconbtn .adm-avatar { width: 30px; height: 30px; flex: 0 0 30px; font-size: var(--adm-fs-2xs); }
 .adm-topbar__tools [data-bk-theme-host] { display: inline-flex; align-items: center; gap: 8px; }
-.adm-topbar__tools .bk-theme-btn { width: 40px; height: 40px; border-radius: 12px; }
+.adm-topbar__tools .bk-theme-btn { width: 40px; height: 40px; border-radius: var(--adm-r-md); }
 
 body.adm-layer-open { overflow: hidden; }
 
@@ -1257,7 +1261,7 @@ body.adm-layer-open { overflow: hidden; }
     .adm-crumbs__sep { display: none; }
     .adm-crumbs strong { font-size: var(--adm-fs-xs); }
     .adm-topbar { min-height: 58px; padding: 8px 12px; gap: 10px; }
-    .adm-iconbtn { width: 36px; height: 36px; border-radius: 11px; }
+    .adm-iconbtn { width: 36px; height: 36px; border-radius: var(--adm-r-sm); }
     .adm-iconbtn svg { width: 17px; height: 17px; }
     .adm-topbar__menu { width: 38px; height: 38px; }
     .adm-page-head { gap: 12px; }
@@ -1707,7 +1711,10 @@ html[data-theme="dark"] .adm-app {
     --fc-focus: var(--adm-rose-soft);
     --fc-shadow: var(--adm-shadow-2);
     --fc-shadow-soft: var(--adm-shadow-1);
-    --fc-radius: 12px;
+    /* Ikut skala admin: kontrol bersama 14 px, sama dengan `.adm-btn` dan
+       kolom isian. Dulu 12 px, dua piksel lebih tajam dari tombol di
+       sebelahnya. */
+    --fc-radius: var(--adm-r-md);
 }
 
 /* ════════════════════════════════════════════════
@@ -1724,7 +1731,7 @@ html[data-theme="dark"] .adm-app {
     min-height: 44px;
     padding: 9px 12px;
     border: 1px solid var(--adm-line-strong);
-    border-radius: 12px;
+    border-radius: var(--adm-r-md);
     background: var(--adm-surface-2);
     color: var(--adm-ink);
     font-family: inherit;
@@ -1800,7 +1807,7 @@ html[data-theme="dark"] .adm-app {
     min-height: 44px;
     padding: 8px 14px;
     border: 1.5px solid transparent;
-    border-radius: 12px;
+    border-radius: var(--adm-r-md);
     font-size: .8125rem;
     font-weight: 800;
     line-height: 1.2;
@@ -1934,7 +1941,7 @@ html[data-theme="dark"] .adm-app {
     height: 72px;
     flex: none;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: var(--adm-r-md);
     border: 1px solid var(--adm-line);
     background: var(--adm-surface-3);
 }
@@ -1975,7 +1982,7 @@ html[data-theme="dark"] .adm-app {
     aspect-ratio: 4 / 3;
     margin: 0 0 14px;
     padding: 6px;
-    border-radius: 14px;
+    border-radius: var(--adm-r-md);
     overflow: hidden;
     background: var(--adm-surface-2, #fbf3f4);
     border: 1px dashed var(--adm-line, #eadbdd);
@@ -2211,7 +2218,7 @@ html[data-theme="dark"] .adm-app {
     padding: var(--adm-space-4);
     border: 1px solid var(--adm-line);
     border-left: 3px solid var(--adm-wine, #85092d);
-    border-radius: 14px;
+    border-radius: var(--adm-r-md);
     background: #fdf6f4;
 }
 
@@ -2293,7 +2300,7 @@ html[data-theme="dark"] .adm-app {
     min-height: 44px;
     margin-left: -8px;
     padding: 0 8px;
-    border-radius: 10px;
+    border-radius: var(--adm-r-sm);
     font-size: .92rem;
     font-weight: 700;
     color: #7b1f37;
@@ -2511,7 +2518,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     width: 96px;
     height: 96px;
     border: 1px solid #ecd8d8;
-    border-radius: 12px;
+    border-radius: var(--adm-r-md);
     object-fit: cover;
     background: #fbf3f1;
 }
@@ -2799,7 +2806,7 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     margin-top: 8px;
     padding: 12px 14px;
     border: 1px solid rgba(179, 38, 30, .22);
-    border-radius: 12px;
+    border-radius: var(--adm-r-md);
     background: #fdf5f4;
     max-width: 46ch;
 }
@@ -3183,4 +3190,49 @@ body.adm-gsap .adm-gauge__value {
    konfirmasi hari ini" tidak lagi menyisakan satu kata di baris kedua. */
 .adm-app :is(h1, h2, h3, .adm-btn) {
     text-wrap: balance;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Judul kartu sebagai tautan (putaran 57)
+
+   Kartu pesanan dulu hanya punya satu jalan masuk: tombol kecil di kanan
+   bawah. Nama pelanggan di judul kini tautan, jadi sasaran tap-nya selebar
+   kartu — lewat teks, bukan lapisan tak terlihat di atas seluruh kartu.
+
+   Sengaja TIDAK memakai tautan teregang (::after menutup kartu): di dalam
+   kartu ada chip tugas yang masing-masing punya alamat sendiri, dan lapisan
+   itu akan menelannya.
+   ══════════════════════════════════════════════════════════════════════════ */
+/* `.adm-app a` (0,1,1) mewarnai semua tautan wine; judul kartu harus tetap
+   bertinta judul. karena itu selektornya dua kelas, bukan satu. */
+.adm-app .adm-card__link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--adm-line-strong);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+.adm-app .adm-card__link:hover { text-decoration-color: currentColor; }
+.adm-app .adm-card__link:focus-visible {
+    outline: 3px solid var(--adm-link);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+/* ── Sasaran sentuh kendali kecil ────────────────────────────────────────
+   Desktop tetap rapat (38–40 px) supaya tabel tidak boros baris; di perangkat
+   sentuh semua kendali kecil dinaikkan ke 44 px. Tanpa ini tombol aksi baris
+   dan chip saran pencarian sulit dikenai jempol. */
+@media (pointer: coarse) {
+    .adm-app :is(.adm-btn--sm, .adm-chip--link, .adm-quietdays summary,
+                 .adm-chart__segbtn, .adm-suggest__item, .adm-suggest__chip,
+                 .adm-page-note summary, .adm-faq summary) {
+        min-height: var(--adm-touch);
+    }
+
+    .adm-app :is(.adm-suggest__chip, .adm-suggest__item) {
+        display: flex;
+        align-items: center;
+    }
 }

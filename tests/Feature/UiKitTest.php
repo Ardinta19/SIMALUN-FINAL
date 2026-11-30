@@ -1121,7 +1121,7 @@ class UiKitTest extends TestCase
         $admin = File::get(public_path('css/berkah-admin.css'));
 
         $this->assertStringContainsString('--adm-link: #85092d;', $admin);
-        $this->assertStringContainsString('--adm-link: #f3a8bb;', $admin);
+        $this->assertStringContainsString('--adm-link: #efacbd;', $admin);
         $this->assertStringContainsString('.adm-app a { color: var(--adm-link); text-underline-offset: 3px; }', $admin);
         $this->assertStringContainsString(
             '.adm-sidebar :is(.adm-brand, .adm-user__name, .adm-user__edit) { color: #fff; }',

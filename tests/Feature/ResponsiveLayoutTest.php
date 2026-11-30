@@ -552,11 +552,12 @@ class ResponsiveLayoutTest extends TestCase
         $this->assertStringContainsString('--fc-cream: var(--adm-surface);', $css);
         $this->assertStringContainsString('--fc-line: var(--adm-line);', $css);
         $this->assertStringContainsString('--fc-ink: var(--adm-ink);', $css);
-        $this->assertStringContainsString('--fc-radius: 12px;', $css);
+        $this->assertStringContainsString('--fc-radius: var(--adm-r-md);', $css,
+            'Radius kontrol bersama harus ikut skala admin, bukan angka lepas.');
 
         $this->assertStringContainsString('.adm-app .fc-trigger {', $css);
         $this->assertMatchesRegularExpression('/\.adm-app \.fc-trigger \{[^}]*min-height: 44px;/s', $css);
-        $this->assertMatchesRegularExpression('/\.adm-app \.fc-trigger \{[^}]*border-radius: 12px;/s', $css);
+        $this->assertMatchesRegularExpression('/\.adm-app \.fc-trigger \{[^}]*border-radius: var\(--adm-r-md\);/s', $css);
         // Warna katalog tidak boleh tertinggal di aturan trigger admin.
         preg_match('/\.adm-app \.fc-trigger \{([^}]*)\}/s', $css, $rule);
         $this->assertNotEmpty($rule, 'Aturan trigger admin tidak ditemukan.');

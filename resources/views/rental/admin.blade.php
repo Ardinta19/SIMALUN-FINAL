@@ -174,7 +174,10 @@
         <div class="adm-row adm-row--between adm-row--top">
             <div class="adm-min0">
                 <span class="adm-kicker">Pesanan</span>
-                <h2 id="adm-order-{{ $order->id }}">{{ $order->customer?->name ?? 'Pelanggan tidak tersedia' }}</h2>
+                {{-- Nama pelanggan sekaligus pintu masuk kartu: sasaran tap
+                     selebar judul, tanpa menjadikan seluruh kartu bisa diklik
+                     (chip tugas di bawahnya punya alamat sendiri). --}}
+                <h2 id="adm-order-{{ $order->id }}"><a class="adm-card__link" href="{{ route('admin.rental.orders.show', $order) }}">{{ $order->customer?->name ?? 'Pelanggan tidak tersedia' }}</a></h2>
                 <p class="muted adm-note-line">Nomor pesanan <span class="adm-ref">{{ $order->reference }}</span></p>
             </div>
             <div class="adm-row adm-row--end adm-row--tight">
