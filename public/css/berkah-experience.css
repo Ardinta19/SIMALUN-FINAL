@@ -2621,3 +2621,22 @@ html[data-theme="dark"] .bk-order-items {
         transition: none;
     }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Ketebalan teks & pemenggalan (putaran 57)
+
+   Judul dan label tombol dipenggal seimbang (`text-wrap: balance`) supaya tidak
+   ada satu kata menggantung sendirian di baris kedua — mis. "Lihat semua
+   papan" pecah menjadi "Lihat semua / papan". Paragraf memakai `pretty`, yang
+   menahan kata terakhir agar tidak menjadi baris yatim.
+
+   Keduanya properti yang diabaikan peramban lama tanpa merusak apa pun, jadi
+   tidak perlu @supports: nilai yang tidak dikenal hanya dilewati.
+   ══════════════════════════════════════════════════════════════════════════ */
+:is(.bk-experience, .bk-co, .bk-orders, .bk-order-detail) :is(h1, h2, h3, .btn, .bk-co-submit) {
+    text-wrap: balance;
+}
+
+:is(.bk-experience, .bk-co, .bk-orders, .bk-order-detail) :is(p, li) {
+    text-wrap: pretty;
+}

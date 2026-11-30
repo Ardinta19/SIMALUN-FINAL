@@ -3178,3 +3178,9 @@ body.adm-gsap .adm-gauge__value {
 .adm-bars--live .adm-bars__hit {
     height: 100%;
 }
+
+/* Judul admin dipenggal seimbang: judul panjang seperti "Pesanan menunggu
+   konfirmasi hari ini" tidak lagi menyisakan satu kata di baris kedua. */
+.adm-app :is(h1, h2, h3, .adm-btn) {
+    text-wrap: balance;
+}

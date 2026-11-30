@@ -54,6 +54,50 @@ class ModernWebGuidanceTest extends TestCase
         }
     }
 
+    public function test_pemenggalan_teks_diatur_seimbang(): void
+    {
+        $css = $this->css('berkah-experience.css');
+
+        $this->assertStringContainsString('text-wrap: balance', $css);
+        $this->assertStringContainsString('text-wrap: pretty', $css);
+    }
+
+    /**
+     * Tidak ada kolom isian yang digambar sebagai garis bawah saja.
+     *
+     * Kotak isian lebih mudah dikenali: batas atas dan bawahnya terlihat, jadi
+     * mata tahu di mana isian mulai dan berakhir. Aturan garis bawah hanya
+     * boleh muncul pada tab (indikator pilihan), bukan pada kendali formulir.
+     */
+    public function test_tidak_ada_kolom_isian_bergaris_bawah_saja(): void
+    {
+        $pelanggaran = [];
+
+        foreach (glob(public_path('css/*.css')) as $berkas) {
+            $css = (string) File::get($berkas);
+
+            preg_match_all('/([^{}]{0,120}(?:input|select|textarea)[^{}]{0,80})\{([^{}]*)\}/', $css, $cocok, PREG_SET_ORDER);
+
+            foreach ($cocok as [$utuh, $selector, $isi]) {
+                if (! str_contains($isi, 'border-bottom')) {
+                    continue;
+                }
+
+                if (preg_match('/(?<!-)border\s*:/', $isi)) {
+                    continue;
+                }
+
+                if (str_contains($selector, 'tab')) {
+                    continue;
+                }
+
+                $pelanggaran[] = basename($berkas).': '.trim($selector);
+            }
+        }
+
+        $this->assertSame([], $pelanggaran, 'Kolom isian digambar sebagai garis bawah.');
+    }
+
     public function test_enter_di_layar_pembuka_aman_untuk_ime(): void
     {
         $js = (string) File::get(public_path('js/berkah-login-splash.js'));
