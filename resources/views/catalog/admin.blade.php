@@ -3,10 +3,11 @@
 @section('title', 'Katalog papan')
 @section('crumbs')<strong>Katalog papan</strong>@endsection
 @section('content')
-@unless(file_exists(public_path('storage')))
-    {{-- Tautan folder unggahan belum dibuat: semua foto produk tampil rusak
-         tanpa pesan apa pun. Beri tahu admin langkah satu baris ini. --}}
-    <div class="notice" role="status">Foto unggahan belum tertaut ke folder publik. Jalankan <code>php artisan storage:link</code> sekali di server, lalu muat ulang halaman ini.</div>
+@unless(\App\Support\PublicMedia::tautanSiap())
+    {{-- Foto akan 404 walau berkasnya ada bila `public/storage` bukan tautan ke
+         `storage/app/public`. Dulu syaratnya cuma `file_exists()`, sehingga
+         folder kosong biasa dianggap sehat dan admin tidak diberi tahu. --}}
+    <div class="notice" role="status">Foto unggahan belum tertaut ke folder publik. Jalankan <code>php artisan storage:link</code> sekali di server, lalu muat ulang halaman ini. Rinciannya: <code>php artisan media:check</code>.</div>
 @endunless
 <div class="adm-page-head" data-adm-reveal="head">
     <div class="adm-page-head__text">

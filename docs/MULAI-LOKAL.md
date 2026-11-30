@@ -91,6 +91,7 @@ Perintah ini memisahkan tiga penyebab yang tampak sama di peramban:
 | --- | --- | --- |
 | `public/storage menunjuk …` (peringatan) | Tautan ada, tetapi menunjuk folder lain (sisa pemasangan lama / junction ke proyek lain) | Hapus `public\storage`, lalu `php artisan storage:link` |
 | `Berkas tidak ada: Papan #3 …` | Record di basis data menunjuk foto yang tidak ada di mesin ini (basis data disalin, foto terhapus) | Unggah ulang foto lewat panel katalog |
+| `Jenis: folder biasa (bukan tautan)` | `public/storage` adalah folder sungguhan — mungkin sisa pemasangan lama, atau dibuat manual. Berkasnya ada di `storage/app/public`, tetapi tidak dilayani server | `Remove-Item public\storage -Recurse -Force`, lalu `php artisan storage:link` |
 | `public/storage belum ada` | Tautan belum dibuat | `php artisan storage:link` |
 
 Pemeriksaan tambahan tanpa artisan:

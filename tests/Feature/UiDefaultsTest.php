@@ -1394,7 +1394,7 @@ class UiDefaultsTest extends TestCase
 
         $this->assertStringContainsString('artisan storage:link', $composer, '`composer setup` harus membuat tautan storage.');
         $this->assertStringContainsString('php artisan storage:link', $readme, 'README harus menyebut storage:link untuk pemasangan baru.');
-        $this->assertStringContainsString("file_exists(public_path('storage'))", $admin, 'Panel katalog perlu memberi tahu admin bila tautan storage belum ada.');
+        $this->assertStringContainsString('PublicMedia::tautanSiap()', $admin, 'Panel katalog perlu memberi tahu admin bila tautan storage belum benar (bukan hanya belum ada).');
     }
 
     /** Penghitung lencana navigasi diambil dari satu tempat.

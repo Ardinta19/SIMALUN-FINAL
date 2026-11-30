@@ -6,6 +6,7 @@ use App\Models\RentalAddon;
 use App\Models\RentalProduct;
 use App\Models\RentalProductVariant;
 use App\Models\User;
+use App\Support\PublicMedia;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -40,24 +41,25 @@ class CheckMedia extends Command
 
         // ── 1. Tautan publik ────────────────────────────────────────────────
         $tautan = public_path('storage');
-        $tujuan = storage_path('app/public');
 
         $this->line('Tautan     : '.$tautan);
         if (! file_exists($tautan)) {
             $peringatan[] = 'public/storage belum ada. Jalankan: php artisan storage:link';
         } else {
-            $nyata = realpath($tautan) ?: null;
-            $seharusnya = realpath($tujuan) ?: null;
-
-            $this->line('Menunjuk   : '.($nyata ?? 'tidak bisa dibaca'));
-            $this->line('Jenis      : '.(is_link($tautan) ? 'symlink' : (is_dir($tautan) ? 'folder biasa' : 'berkas lain')));
+            $this->line('Menunjuk   : '.(PublicMedia::tautanNyata() ?? 'tidak bisa dibaca'));
+            $this->line('Jenis      : '.(PublicMedia::berupaTautan() ? 'symlink' : 'folder biasa (bukan tautan)'));
 
             if (! is_dir($tautan)) {
                 $galat[] = 'public/storage ada tetapi bukan folder yang bisa dibaca.';
-            } elseif ($seharusnya !== null && $nyata !== $seharusnya) {
-                $peringatan[] = 'public/storage menunjuk '.$nyata.', seharusnya '.$seharusnya.'. Foto akan 404 walau berkasnya ada. Hapus tautan lama lalu jalankan ulang: php artisan storage:link';
-            } else {
+            } elseif (PublicMedia::tautanSiap()) {
                 $this->line('Status     : tautan ke folder yang benar');
+            } else {
+                $isi = count(glob($tautan.'/*') ?: []);
+                $peringatan[] = 'public/storage TIDAK menunjuk '.PublicMedia::tautanSeharusnya().'. '
+                    .($isi > 0
+                        ? 'Folder itu berisi '.$isi.' berkas; periksa dulu sebelum dihapus. '
+                        : 'Foldernya kosong. ')
+                    .'Perbaiki: Remove-Item public\storage -Recurse -Force, lalu php artisan storage:link';
             }
         }
 
@@ -108,8 +110,10 @@ class CheckMedia extends Command
         $this->newLine();
         $this->line('Ringkasan  : '.count($galat).' galat, '.count($peringatan).' peringatan.');
 
-        if ($galat === []) {
+        if ($galat === [] && $peringatan === []) {
             $this->line('Foto siap tampil. Kalau peramban masih menampilkan gambar rusak, tekan Ctrl+Shift+R.');
+        } elseif ($galat === []) {
+            $this->line('Berkas fotonya ada, tetapi tautan publiknya belum benar — foto tetap 404 sampai peringatan di atas diperbaiki.');
         }
 
         if ($galat !== []) {
