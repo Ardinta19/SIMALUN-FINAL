@@ -973,3 +973,29 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
 
     .dash-spark__area { opacity: .3; }
 }
+
+/* Baris "tidak ada" pada kartu antrean.
+   Antrean toleransi pembayaran punya batas waktu (H+1 pukul 12.00 WIB), jadi
+   statusnya tetap disebut walau jumlahnya nol — tanpa memajang angka nol.
+   Bentuknya mengikuti baris antrean lain (kolom ikon 28 px) agar sejajar. */
+.dash-queue__idle {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 0;
+    padding: 9px 11px;
+    color: var(--adm-ink-3);
+    font-size: var(--adm-fs-13, 13px);
+    font-weight: 600;
+    line-height: var(--adm-lh-snug, 1.45);
+}
+
+.dash-queue__idle::before {
+    content: "";
+    justify-self: center;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--adm-line-strong);
+}

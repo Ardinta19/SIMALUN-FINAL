@@ -159,3 +159,24 @@ Yang berubah:
    (`ProductVariantTest`, `CheckoutFlowTest`) diperbarui: harga kini satu
    partial, bukan markup sebaris di dua view.
 
+
+---
+
+## 7. Tes merah dari mesin pengguna (RentalWaitingQueuesTest)
+
+`tests/Feature/RentalWaitingQueuesTest.php:53` gagal karena dasbor tidak lagi
+menyebut "unit dalam toleransi pembayaran" ketika jumlahnya nol: baris berangka
+nol disaring, padahal tes (dan catatan P2 di `docs/ALUR-PEMESANAN.md`) meminta
+tiga antrean itu selalu terbaca.
+
+Perbaikan yang dipilih menjaga dua keputusan yang tampak bertentangan:
+
+- baris berangka nol tetap **tidak** dipajang (dikunci
+  `AdminPolishTest::test_dasbor_tidak_menampilkan_baris_berangka_nol`);
+- antrean toleransi pembayaran tetap **disebut** satu kalimat karena batasnya
+  H+1 pukul 12.00 WIB: `Tidak ada unit dalam toleransi pembayaran saat ini.`
+  (kelas `.dash-queue__idle`, sejajar dengan baris antrean lain).
+
+Kalimat cadangan itu hanya muncul bila kartu berisi baris lain, sehingga kasus
+"semua kosong" tetap satu kalimat tenang. Dikunci tes baru
+`AdminPolishTest::test_antrean_toleransi_pembayaran_tetap_disebut_saat_nol`.

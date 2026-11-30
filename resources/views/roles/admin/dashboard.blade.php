@@ -475,6 +475,16 @@
             @empty
                 <p class="adm-meta adm-flat">Tidak ada unit yang menunggu persetujuan pelanggan saat ini.</p>
             @endforelse
+            @php
+                /* Antrean toleransi pembayaran paling sensitif waktu: batasnya
+                   H+1 pukul 12.00 WIB. Baris berangka nol tetap tidak dipajang,
+                   tetapi statusnya disebut satu kalimat supaya admin tahu antrean
+                   ini kosong — bukan lupa diperiksa. Kalimat ini dilewati bila
+                   kartu sudah memakai kalimat kosong di atas. */
+            @endphp
+            @if((int) $rentalWaitingGrace === 0 && $menungguPelanggan !== [])
+                <p class="dash-queue__idle">Tidak ada unit dalam toleransi pembayaran saat ini.</p>
+            @endif
         </section>
     </div>
 

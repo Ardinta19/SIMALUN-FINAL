@@ -262,4 +262,29 @@ class AdminPolishTest extends TestCase
         $this->assertStringContainsString('Tidak ada unit yang menunggu persetujuan pelanggan saat ini.', $dasbor);
         $this->assertStringContainsString('@forelse($menungguPelanggan as $baris)', $dasbor);
     }
+
+    /**
+     * Antrean toleransi pembayaran tetap disebut walau jumlahnya nol.
+     *
+     * Baris berangka nol memang tidak dipajang, tetapi antrean ini punya batas
+     * waktu (H+1 pukul 12.00 WIB): admin perlu tahu bahwa antreannya kosong,
+     * bukan lupa diperiksa. Kalimatnya hanya muncul bila kartu tidak sedang
+     * memakai kalimat kosong, supaya tidak ada dua kalimat "tidak ada".
+     */
+    public function test_antrean_toleransi_pembayaran_tetap_disebut_saat_nol(): void
+    {
+        $dasbor = (string) File::get(resource_path('views/roles/admin/dashboard.blade.php'));
+
+        $this->assertStringContainsString('Tidak ada unit dalam toleransi pembayaran saat ini.', $dasbor);
+        $this->assertStringContainsString(
+            "(int) \$rentalWaitingGrace === 0 && \$menungguPelanggan !== []",
+            $dasbor,
+            'Kalimat cadangan hanya boleh muncul saat kartu berisi baris lain.'
+        );
+
+        // Aturan baris antrean tinggal di berkas dasbor, bukan berkah-admin.css.
+        $css = preg_replace('/\s+/', ' ', preg_replace('!/\*.*?\*/!s', '', (string) File::get(public_path('css/berkah-dashboard.css'))));
+        $this->assertStringContainsString('.dash-queue__idle {', $css);
+        $this->assertStringContainsString('.dash-queue__idle::before {', $css);
+    }
 }
