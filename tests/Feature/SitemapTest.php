@@ -30,10 +30,18 @@ class SitemapTest extends TestCase
         $this->assertFileExists($berkas);
 
         $isi = (string) file_get_contents($berkas);
+        $kendali = (string) file_get_contents(app_path('Http/Controllers/RentalCatalogController.php'));
+
         $this->assertStringContainsString('urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"', $isi);
-        // Deklarasi XML tidak boleh ditulis mentah: PHP akan menganggapnya tag
-        // pendek dan halaman gagal dirender.
-        $this->assertStringContainsString("{!! '<?xml version=\"1.0\" encoding=\"UTF-8\"?>' !!}", $isi);
+
+        // Deklarasi XML dikirim controller sebagai `$deklarasi`. Dulu ditulis
+        // langsung di Blade, dan linter PHP di editor membacanya sebagai tag
+        // pembuka pendek sehingga muncul tiga galat palsu (unexpected token
+        // 'version', undefined constant 'version'/'encoding') yang membuat
+        // pemilik mengira peta situsnya rusak.
+        $this->assertStringContainsString('{!! $deklarasi !!}', $isi);
+        $this->assertStringContainsString("'<?xml version=\"1.0\" encoding=\"UTF-8\"?>'", $kendali);
+        $this->assertStringNotContainsString('<?xml', $isi, 'Berkas Blade tidak boleh memuat tag pembuka XML.');
     }
 
     public function test_peta_situs_hanya_memuat_papan_aktif(): void
@@ -91,6 +99,9 @@ class SitemapTest extends TestCase
         $isi = (string) $this->get('/sitemap.xml')->assertOk()->getContent();
 
         $this->assertNotFalse(simplexml_load_string($isi), 'XML tidak terbaca.');
+        // Deklarasi wajib di byte pertama: satu baris kosong di depannya sudah
+        // cukup untuk membuat perayap menolak seluruh dokumen.
+        $this->assertStringStartsWith('<?xml', $isi);
         $this->assertStringContainsString('xmlns="'.\App\Support\SitemapAudit::NAMESPACE.'"', $isi);
         $this->assertStringContainsString('<loc>'.route('catalog.show', $papan).'</loc>', $isi);
 

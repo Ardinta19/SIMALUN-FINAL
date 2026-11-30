@@ -67,7 +67,24 @@ php artisan migrate
 `php artisan migrate --seed` hanya untuk basis data **kosong**; pada basis data
 yang sudah berisi data UAT, `migrate` saja.
 
-## 5. Jalankan
+## 5. Tautkan folder unggahan
+
+Foto papan disimpan di `storage/app/public`, sedangkan peramban memintanya dari
+`/storage/…`. Tanpa tautan, **semua foto tampil rusak** meski berkasnya ada:
+
+```powershell
+php artisan storage:link
+```
+
+Tautan ini tidak ikut Git, jadi harus dibuat sekali di setiap pemasangan.
+Kalau Windows menolak membuat symlink, jalankan terminal **sebagai
+Administrator**, atau aktifkan **Developer Mode**, atau pakai junction:
+
+```powershell
+cmd /c mklink /J public\storage storage\app\public
+```
+
+## 6. Jalankan
 
 ```powershell
 php artisan serve
@@ -76,7 +93,7 @@ php artisan serve
 Buka http://127.0.0.1:8000 (etalase) dan http://127.0.0.1:8000/admin (panel).
 Setelah mengubah CSS/JS, tekan **Ctrl+Shift+R** sekali.
 
-## 6. Periksa peta situs
+## 7. Periksa peta situs
 
 ```powershell
 php artisan sitemap:check

@@ -83,8 +83,18 @@ class RentalCatalogController extends Controller
          * yang paling sering terlewat). Perayap yang datang lagi cukup membawa
          * `If-None-Match` dan dibalas 304 tanpa isi.
          */
+        /*
+         * Deklarasi XML dibuat di sini, bukan ditulis di berkas Blade. Di dalam
+         * `.blade.php`, urutan `<?xml` dibaca linter PHP sebagai tag pembuka
+         * pendek (short open tag) sehingga VS Code melaporkan tiga galat palsu
+         * — "unexpected token 'version'", "undefined constant 'version'",
+         * "undefined constant 'encoding'" — padahal PHP tidak pernah menyentuh
+         * berkas itu sebagai kode: `{!! ... !!}` hanya mencetak string.
+         */
+        $deklarasi = '<?xml version="1.0" encoding="UTF-8"?>';
+
         $respons = response()
-            ->view('catalog.sitemap', compact('products'))
+            ->view('catalog.sitemap', compact('products', 'deklarasi'))
             ->header('Content-Type', 'application/xml; charset=UTF-8')
             ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
 
