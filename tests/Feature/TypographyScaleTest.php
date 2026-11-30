@@ -31,12 +31,17 @@ class TypographyScaleTest extends TestCase
         '--bk-fs-lg' => '1.0625rem',
     ];
 
+    /* Dua anak tangga teratas hanya dipakai panel admin (judul panel dan
+       sub-judul). Tanpa keduanya, ukuran 1.25rem/1.5rem ditulis lepas —
+       persis kebiasaan yang tes ini kunci. */
     private const ADMIN_SCALE = [
         '--adm-fs-2xs' => '.75rem',
         '--adm-fs-xs' => '.8125rem',
         '--adm-fs-sm' => '.875rem',
         '--adm-fs-md' => '.9375rem',
         '--adm-fs-lg' => '1.0625rem',
+        '--adm-fs-xl' => '1.25rem',
+        '--adm-fs-2xl' => '1.5rem',
     ];
 
     /** Berkas CSS aplikasi yang memakai token (bukan email/PDF). */

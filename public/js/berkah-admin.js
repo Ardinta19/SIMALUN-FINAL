@@ -233,6 +233,76 @@
             syncSidebar();
         });
 
+        /* Geser untuk menutup sidebar di ponsel.
+
+           Menu ini dibuka dari kiri, jadi gerakan yang wajar untuk menutupnya
+           adalah menggeser ke kiri — sama seperti lembar filter pelanggan.
+           Hanya gerakan mendatar yang diambil: syarat |dx| > |dy| * 1.2
+           membuat gulir vertikal di dalam menu (daftar panjang) tetap
+           berjalan. Panel mengikuti jari, lalu kembali ke tempatnya bila
+           lepasnya belum cukup jauh. */
+        if (sidebar && window.PointerEvent) {
+            var geser = null;
+
+            var akhiriGeser = function () {
+                if (!geser) return;
+
+                var dx = geser.dx;
+                var cepat = (Date.now() - geser.mulai) < 260 && dx < -60;
+                var lebar = sidebar.getBoundingClientRect().width || 260;
+                var menutup = geser.aktif && (dx < -lebar * 0.35 || cepat);
+
+                sidebar.style.transition = '';
+                sidebar.style.transform = '';
+                geser = null;
+
+                if (menutup) {
+                    closeLayer(sidebar, backdrop);
+                    syncSidebar();
+                }
+            };
+
+            on(sidebar, 'pointerdown', function (event) {
+                if (window.innerWidth > 700) return;
+                if (event.pointerType === 'mouse') return;
+                if (sidebar.getAttribute('data-open') !== 'true') return;
+
+                geser = { x: event.clientX, y: event.clientY, dx: 0, mulai: Date.now(), aktif: false, id: event.pointerId };
+            });
+
+            on(sidebar, 'pointermove', function (event) {
+                if (!geser || event.pointerId !== geser.id) return;
+
+                var dx = event.clientX - geser.x;
+                var dy = event.clientY - geser.y;
+
+                if (!geser.aktif) {
+                    // Belum jelas arahnya: tunggu sampai 12 px.
+                    if (Math.abs(dx) < 12) return;
+                    if (Math.abs(dx) < Math.abs(dy) * 1.2) return;
+                    // Geser ke kanan bukan gerakan menutup; biarkan sentuhan
+                    // diteruskan ke tautan di dalam menu.
+                    if (dx > 0) { geser = null; return; }
+
+                    geser.aktif = true;
+                    if (sidebar.setPointerCapture) {
+                        try { sidebar.setPointerCapture(geser.id); } catch (e) {}
+                    }
+                    sidebar.style.transition = 'none';
+                }
+
+                geser.dx = Math.min(0, dx);
+
+                if (!reduced) {
+                    sidebar.style.transform = 'translateX(' + geser.dx + 'px)';
+                }
+            });
+
+            on(sidebar, 'pointerup', akhiriGeser);
+            on(sidebar, 'pointercancel', akhiriGeser);
+            on(sidebar, 'lostpointercapture', akhiriGeser);
+        }
+
         // Tutup sidebar setelah memilih menu di layar kecil.
         each('.adm-sidebar a', document, function (link) {
             on(link, 'click', function () {

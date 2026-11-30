@@ -190,4 +190,54 @@ class AdminPolishTest extends TestCase
 
         return (max($la, $lb) + 0.05) / (min($la, $lb) + 0.05);
     }
+
+    public function test_ukuran_teks_admin_hanya_dari_skala(): void
+    {
+        // Sebelum putaran 57 ada 9 nilai .75rem, 3 nilai .82rem, dan beberapa
+        // angka lepas lain di samping token skala yang sudah ada. Selisih satu
+        // piksel tidak terlihat satu per satu, tetapi membuat label dan judul
+        // tidak pernah benar-benar sebaris.
+        $css = preg_replace('!/\*.*?\*/!s', '', $this->css());
+
+        preg_match_all('/font-size:\s*([^;}]+)/', $css, $cocok);
+
+        $asing = [];
+
+        foreach ($cocok[1] as $nilai) {
+            $nilai = trim($nilai);
+
+            // Token skala, nol, atau ukuran relatif terhadap induk.
+            if (str_starts_with($nilai, 'var(--adm-fs-')
+                || in_array($nilai, ['0', '1rem'], true)
+                || str_ends_with($nilai, 'em')) {
+                continue;
+            }
+
+            // Judul memakai clamp(); nilainya sudah diuji batas bawahnya 12 px.
+            if (str_starts_with($nilai, 'clamp(') || str_starts_with($nilai, 'max(')) {
+                continue;
+            }
+
+            $asing[] = $nilai;
+        }
+
+        $this->assertSame([], $asing, 'Ukuran teks di luar skala: '.implode(', ', $asing));
+    }
+
+    public function test_geser_menutup_sidebar_di_ponsel(): void
+    {
+        $js = (string) File::get(public_path('js/berkah-admin.js'));
+
+        $this->assertStringContainsString("on(sidebar, 'pointerdown'", $js);
+        $this->assertStringContainsString("on(sidebar, 'pointermove'", $js);
+        $this->assertStringContainsString("on(sidebar, 'pointerup', akhiriGeser)", $js);
+
+        // Hanya gerakan mendatar; gulir vertikal di dalam menu tidak diambil.
+        $this->assertStringContainsString('Math.abs(dx) < Math.abs(dy) * 1.2', $js);
+        $this->assertStringContainsString('-lebar * 0.35', $js);
+        // Sidebar tetap statis di layar lebar.
+        $this->assertStringContainsString('window.innerWidth > 700', $js);
+        // Pengguna yang meminta gerak dikurangi tidak digeser-geser.
+        $this->assertStringContainsString('if (!reduced) {', $js);
+    }
 }
