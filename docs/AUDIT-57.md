@@ -90,9 +90,42 @@ Sudah ditutup:
 - ~~`register` 9 kendali~~ → dipecah tiga langkah yang kini berjudul.
 - ~~Saturasi aksen mode gelap~~ → diturunkan 10% dengan kontras teruji.
 
+
+## Panel admin (putaran 57)
+
+Admin dikerjakan setelah halaman lain dinyatakan aman. Pemeriksaan awal:
+15 halaman, 1 `<h1>` per halaman, **nol** `<dialog>` (semua lipatan memakai
+`<details>`), semua `type="number"` sudah ber-`inputmode`, dan semua isian
+kosong punya `placeholder` "Contoh: …" — jadi tidak ada yang perlu ditambah di
+sana. Yang ditemukan justru tiga ketidakkonsistenan diam-diam:
+
+| Temuan | Akibat | Perbaikan |
+| --- | --- | --- |
+| Radius ditulis sebagai angka lepas (8/10/11/12/14/18/24 px) padahal token `--adm-r-*` ada | Tombol dan kolom isian dua piksel berbeda, tidak pernah benar-benar sebangun | 77 nilai ditokenkan; `--fc-radius` ikut 14 px |
+| 131 `font-size` lepas (`.75rem` 9×, `.82rem` 3×, `.78rem` 3×, …) | Skala 12–17 px tidak pernah dipakai habis | Semua ke token; skala bertambah `--adm-fs-xl` (20 px) dan `--adm-fs-2xl` (24 px) |
+| 53 heksa terang di aturan keadaan (chip status, tahap, hitungan) | Di tema gelap chip tetap krem dan menyala; tinta `#7b1f37`/`#6b4b55` nyaris hilang di atas kartu hitam | Semua ke token `--adm-*`; 10 pasangan warna diuji 4,5:1 di dua tema |
+| Tombol aksi baris 38 px, chip saran 32 px | Hanya nyaman untuk kursor | `@media (pointer: coarse)` menaikkan semuanya ke 44 px |
+| Judul kartu pesanan bukan tautan | Satu-satunya jalan masuk: tombol kecil di kanan bawah | `h2` kartu menaut ke detail; kartu **tidak** ditutup tautan teregang karena chip tugas punya alamat sendiri |
+| Sidebar ponsel hanya bisa ditutup lewat tombol | Tidak ada gerak yang wajar untuk menutup panel kiri | Geser ke kiri: panel mengikuti jari, lepas 35% lebar atau 60 px cepat, mati saat `prefers-reduced-motion` |
+
+Yang **sengaja tidak diubah**:
+
+- Tombol simpan di dalam lipatan (`Simpan nama`, `Simpan warna`) tetap gaya
+  hantu. Enam tombol wine solid berderet di satu kartu akan mengaburkan mana
+  aksi utama halaman.
+- Dua sistem tombol (`.btn` warisan katalog dan `.adm-btn`) tetap ada, tetapi
+  keduanya digayakan oleh satu aturan yang sama (`.adm-btn, .adm-app .btn`),
+  jadi tampil identik. Mengganti markup 40+ tombol hanya menambah risiko tanpa
+  perubahan yang terlihat.
+- `border-radius` 4 px dan 6 px yang tersisa dipakai cincin fokus dan kotak
+  centang kecil; radius besar di elemen sekecil itu justru terlihat aneh.
+
+Penjaga baru: `AdminPolishTest` (10 tes), `TypographyScaleTest` (skala admin
+diperluas).
+
 ## Riwayat commit putaran 57 (pencarian & rapian)
 
 `d55b114` pencarian pelanggan · `7148df5` pencarian admin · `42ff0cf` checkout ·
 `a30481f` halaman pesanan · `6dfaa28` perbaikan tes · `e265e27` `SearchText` ·
 `f5c6655` lembar filter + dasbor · `518bcca` spasi ponsel · `dc92440` temuan
-modern-web · `65e9011` skill + `@supports` · `96c1146` pemenggalan teks + catatan audit · (berikutnya) judul langkah + saturasi gelap.
+modern-web · `65e9011` skill + `@supports` · `96c1146` pemenggalan teks · `7eb9f09` judul langkah + saturasi gelap · lalu admin: `d07c32f` kartu/radius/sentuh, `33d3e27` warna keadaan, `c06879a` skala tipe + geser sidebar.
