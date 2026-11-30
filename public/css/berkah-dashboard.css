@@ -653,11 +653,11 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
 }
 
 @keyframes dash-out-up {
-    to { transform: translateY(-26px); opacity: .5; }
+    to { transform: translateY(-22px); opacity: .62; }
 }
 
 @keyframes dash-out-band {
-    to { transform: translateY(-12px) scale(.988); opacity: .8; }
+    to { transform: translateY(-8px) scale(.99); opacity: .92; }
 }
 
 /* ── HUD pantau: ringkasan yang menempel selama halaman digulir ─────────────
@@ -750,6 +750,35 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
 
 .dash-hud__cta:hover { background: var(--adm-rose-soft); }
 
+/* HUD ponsel: lima item dalam satu baris 375 px membuat teks terpotong di
+   tengah kata dan tombol "Buka tugas" mendesak tepi kanan. Uang masuk/keluar
+   sudah terbaca di petak tepat di atasnya, jadi HUD menyisakan tiga angka yang
+   memang butuh tindakan — semuanya muat tanpa gulir mendatar. */
+@media (max-width: 700px) {
+    .dash-hud {
+        gap: 3px 8px;
+        min-height: 44px;
+        padding: 5px 10px 5px 12px;
+        /* Latar pekat: HUD menutupi kartu yang sedang digulir, dan latar
+           setengah tembus membuat angka di belakangnya ikut terbaca samar. */
+        background: var(--adm-surface);
+        box-shadow: 0 10px 22px -20px rgba(60, 10, 25, .85);
+    }
+
+    .dash-hud__item:nth-child(-n+2) { display: none; }
+
+    .dash-hud__list { gap: 3px 12px; overflow: visible; }
+    .dash-hud__item { gap: 4px; }
+    .dash-hud__label { font-size: var(--adm-fs-2xs); letter-spacing: .03em; }
+    .dash-hud__item strong { font-size: var(--adm-fs-xs); }
+    .dash-hud__cta { min-height: 30px; padding: 4px 10px; gap: 4px; }
+}
+
+@media (max-width: 380px) {
+    .dash-hud__list { gap: 3px 9px; }
+    .dash-hud__cta { padding-inline: 8px; }
+}
+
 /* ── Sorot grafik: batang lain meredup saat satu hari disorot ─────────────── */
 
 .dash-chart-card .adm-bars--live .adm-bars__fill {
@@ -787,13 +816,17 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
 
     .dash-kpi { min-height: 0; padding: 10px 11px 11px; border-radius: var(--adm-r-md); }
     .dash-kpi__top { min-height: 0; gap: 6px; }
-    .dash-kpi__label { letter-spacing: .05em; }
+    /* Label 18 huruf ("PAPAN SEDANG KELUAR") tidak muat di petak selebar
+       144 px pada 12 px + .08em; dikecilkan sedikit supaya tetap satu baris —
+       label dua baris mendorong angka turun dan membuat keempat petak tidak
+       rata. */
+    .dash-kpi__label { letter-spacing: .02em; }
     .dash-kpi__value { font-size: clamp(1.02rem, 5.4cqi, 1.32rem); }
     .dash-kpi__note { line-height: 1.4; }
 
     /* Garis tren tetap ada, tetapi hanya selebar ruang yang tersisa di kanan
        label; di ponsel bentuknya lebih penting daripada detailnya. */
-    .dash-spark { width: 46px; height: 18px; }
+    .dash-spark { width: 42px; height: 16px; align-self: flex-start; margin-top: 2px; }
 
     /* Petak stok: busur disembunyikan, angka persen dan "x dari y" yang bicara. */
     .dash-kpi--stock .adm-gauge { display: none; }
@@ -807,7 +840,10 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
 
     .dash-mix { margin-top: 8px; }
     .dash-mix__chip { padding: 2px 8px; }
-    .dash-mix__hint { margin-top: 4px; }
+    /* Chip sudah berbentuk tombol dan bertanda `aria-pressed`; kalimat
+       "tekan nama antrean" hanya mengulang hal yang sudah jelas dan memakan
+       satu baris penuh di ponsel. */
+    .dash-mix__hint { display: none; }
 
     .adm-bars { height: 104px; }
 

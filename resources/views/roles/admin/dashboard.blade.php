@@ -150,7 +150,7 @@
                 @include('layouts.component._icon', ['name' => 'receipt', 'size' => 16])
                 Buku kas
             </a>
-            <a class="adm-btn" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}">
+            <a class="adm-btn adm-btn--primary" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}">
                 <span class="adm-dot" aria-hidden="true"></span>
                 {{ $rentalPending }} unit menunggu
             </a>
@@ -222,7 +222,7 @@
              disertai "X dari Y papan" dan tautan ke daftar papan yang keluar. --}}
         <a class="dash-kpi dash-kpi--stock" data-adm-reveal="kpi" href="{{ route('admin.rental.orders', ['status' => 'confirmed']) }}">
             <span class="dash-kpi__top">
-                <span class="dash-kpi__label">Papan sedang keluar</span>
+                <span class="dash-kpi__label">Papan keluar</span>
                 <span class="adm-chip">{{ $papanKeluar }} dari {{ $stokTotal }}</span>
             </span>
             <div class="dash-kpi__stock">
@@ -539,7 +539,7 @@
             <span class="dash-hud__item"><span class="dash-hud__label">Masuk</span><strong>Rp {{ number_format((int) $pemasukanHari, 0, ',', '.') }}</strong></span>
             <span class="dash-hud__item"><span class="dash-hud__label">Keluar</span><strong>Rp {{ number_format((int) $pengeluaranHari, 0, ',', '.') }}</strong></span>
             <span class="dash-hud__item"><span class="dash-hud__label">Tugas</span><strong>{{ $attentionTotal }}</strong></span>
-            <span class="dash-hud__item"><span class="dash-hud__label">Serah terima</span><strong>{{ $hariIniTerima }}</strong></span>
+            <span class="dash-hud__item"><span class="dash-hud__label">Serah</span><strong>{{ $hariIniTerima }}</strong></span>
             <span class="dash-hud__item"><span class="dash-hud__label">Kembali</span><strong>{{ $hariIniKembali }}</strong></span>
         </div>
         <a class="dash-hud__cta" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}" tabindex="-1">

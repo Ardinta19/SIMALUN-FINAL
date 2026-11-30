@@ -16,6 +16,25 @@ use Tests\TestCase;
  */
 class AdminSurfaceTest extends TestCase
 {
+    /**
+     * `.adm-app a` (0,1,1) menang atas `.adm-btn` (0,1,0). Tanpa pengulangan
+     * eksplisit, label putih CTA berubah jadi warna tautan — di atas latar
+     * wine hasilnya nyaris tak terbaca, dan itu terjadi di semua halaman admin.
+     */
+    public function test_tombol_berbasis_tautan_tetap_memakai_warna_tombol(): void
+    {
+        $css = (string) File::get(public_path('css/berkah-admin.css'));
+
+        $this->assertMatchesRegularExpression('/\.adm-app a\.adm-btn \{[^}]*color: #fff;/s', $css);
+        $this->assertMatchesRegularExpression('/\.adm-app a\.adm-btn--ghost \{[^}]*color: var\(--adm-wine\)/s', $css);
+        $this->assertMatchesRegularExpression('/\.adm-app a\.adm-btn--quiet \{[^}]*color: var\(--adm-ink-2\)/s', $css);
+        $this->assertMatchesRegularExpression('/\.adm-app a\.adm-skip \{[^}]*color: #fff;/s', $css);
+
+        // Label tombol dan chip tidak boleh patah baris.
+        $this->assertMatchesRegularExpression('/\.adm-btn,[\s\S]{0,900}?white-space: nowrap;/', $css);
+        $this->assertMatchesRegularExpression('/\.adm-chip \{[^}]*white-space: nowrap;/s', $css);
+    }
+
     /** @return array<string, string> nama berkas relatif => isi */
     private function adminViews(): array
     {

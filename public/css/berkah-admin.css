@@ -212,6 +212,18 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 }
 .adm-skip:focus { left: 16px; }
 
+/* Tautan-tombol: `.adm-app a` (0,1,1) mengalahkan `.adm-btn` (0,1,0), sehingga
+   label putih berubah menjadi warna tautan — di atas latar wine hasilnya
+   nyaris tak terbaca, dan itu yang terjadi pada CTA utama di setiap halaman
+   admin. Setiap varian dinyatakan ulang dengan kekhususan (0,2,0) supaya
+   teksnya kembali sesuai rancangan tombol, bukan sesuai warna tautan. */
+.adm-app a.adm-btn { color: #fff; }
+.adm-app a.adm-btn--ghost { color: var(--adm-wine); }
+.adm-app a.adm-btn--ghost:hover { color: var(--adm-wine-deep); }
+.adm-app a.adm-btn--quiet { color: var(--adm-ink-2); }
+.adm-app a.adm-btn--quiet:hover { color: var(--adm-wine); }
+.adm-app a.adm-skip { color: #fff; }
+
 /* Sidebar ---------------------------------------------------------------- */
 .adm-sidebar {
     position: fixed; inset: 0 auto 0 0; width: var(--adm-sidebar); z-index: 92;
@@ -422,6 +434,9 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     background: var(--adm-btn-bg); color: #fff;
     font: inherit; font-size: var(--adm-fs-sm); font-weight: 700; line-height: 1.2;
     text-decoration: none; cursor: pointer;
+    /* Satu baris: label yang patah dua baris membuat tinggi tombol melonjak
+       dan menyembunyikan kata terakhir di ponsel. */
+    white-space: nowrap; text-align: center;
     box-shadow: 0 10px 24px -16px rgba(133, 9, 45, .9);
     transition: transform var(--adm-dur-2) var(--adm-ease), box-shadow var(--adm-dur-3) var(--adm-ease), filter var(--adm-dur-2) var(--adm-ease), background var(--adm-dur-2) var(--adm-ease);
     overflow: hidden;
@@ -558,6 +573,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     padding: 2px 9px; border-radius: var(--adm-r-sm); font-size: var(--adm-fs-2xs); font-weight: 700;
     background: var(--adm-surface-3); color: var(--adm-ink-2);
     border: 1px solid var(--adm-line);
+    white-space: nowrap;
 }
 /* Chip yang berfungsi sebagai tautan filter: cukup besar untuk disentuh,
    menandai pilihan aktif, dan tidak bersaing dengan tombol aksi halaman. */
@@ -1291,6 +1307,10 @@ body.adm-layer-open { overflow: hidden; }
     .adm-crumbs__sep { display: none; }
     .adm-crumbs strong { font-size: var(--adm-fs-xs); }
     .adm-topbar { min-height: 58px; padding: 8px 12px; gap: 10px; }
+    /* Kartu yang menggulir di bawah topbar sempat tembus pandang dan membuat
+       judulnya terbaca samar di belakang remah roti; di ponsel topbar dibuat
+       hampir pekat. */
+    .adm-topbar { background: color-mix(in srgb, var(--adm-surface) 97%, transparent); }
     .adm-iconbtn { width: 36px; height: 36px; border-radius: var(--adm-r-sm); }
     .adm-iconbtn svg { width: 17px; height: 17px; }
     .adm-topbar__menu { width: 38px; height: 38px; }
@@ -1301,6 +1321,11 @@ body.adm-layer-open { overflow: hidden; }
     .adm-actions { gap: 8px; }
     .adm-actions > .btn,
     .adm-actions > .adm-btn { flex: 1 1 44%; justify-content: center; min-height: 42px; padding-inline: 10px; }
+    /* Aksi utama mengambil sisa baris: label terpanjang di panel ("1 unit
+       menunggu") butuh ruang lebih daripada tombol pendamping. */
+    .adm-actions > .adm-btn--primary,
+    .adm-actions > .btn.btn-primary { flex: 1 1 auto; }
+    .adm-actions > .adm-btn--ghost { flex: 0 1 auto; }
     .adm-chipbar { gap: 8px; }
     .adm-chipbar__label { flex: 0 0 100%; margin-bottom: 2px; }
     /* Kepala kartu di layar sempit: judul dan chip tidak lagi berebut satu
