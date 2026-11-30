@@ -15,13 +15,20 @@
       literal menjadi pemanggilan `React.createElement`. Tidak ada CDN, tidak
       ada `unsafe-eval`.
 
-   2. ANTREAN TUGAS — saring dan sorot.
+   2. HUD PANTAU — ringkasan yang menempel.
+      Begitu petak metrik lewat di bawah topbar, satu strip ramping muncul
+      menempel di bawah topbar berisi masuk, keluar, jumlah tugas, serah
+      terima, dan pengembalian hari ini. Strip itu dilepas lagi ketika dasar
+      dasbor tercapai. Tanpa IntersectionObserver atau tanpa JavaScript, strip
+      tidak pernah tampil dan halaman tetap utuh.
+
+   3. ANTREAN TUGAS — saring dan sorot.
       Daftar "Perlu tindakanmu" bisa disaring dari bilah komposisi di bawahnya:
       menyorot segmen menandai barisnya, menekan segmen menyembunyikan baris
       lain, menekan sekali lagi (atau Escape) mengembalikan semuanya. Semua
       tombol asli, jadi pengguna papan ketik mendapat perilaku yang sama.
 
-   3. KOREOGRAFI GSAP — busur jam, batang, dan angka berjalan.
+   4. KOREOGRAFI GSAP — busur jam, batang, dan angka berjalan.
       Memakai GSAP + ScrollTrigger + SplitText yang sudah ada di
       `public/vendor/gsap` dan dimuat global lewat partial `_form_controls`.
       Begitu GSAP tersedia, `body.adm-gsap` menyala dan keyframe CSS untuk
@@ -186,7 +193,7 @@
                     <p className="adm-chart__sum">${rentang} hari · masuk ${rupiah(ringkas.masuk)} · keluar ${rupiah(ringkas.keluar)}</p>
                 </div>
 
-                <div className="adm-bars adm-bars--live" ref=${wadah}>
+                <div className="adm-bars adm-bars--live" data-sorot=${aktif >= 0 ? 'true' : 'false'} ref=${wadah}>
                     ${simpul}
                 </div>
 
@@ -195,6 +202,55 @@
         }
 
         ReactDOM.createRoot(host).render(html`<${Grafik} />`);
+    }
+
+    /* ── 2. HUD pantau: menempel selama halaman digulir ──────────────────── */
+
+    function pasangHud() {
+        var hud = document.querySelector('[data-dash-hud]');
+        var petak = document.querySelector('.dash-kpis');
+        var dasar = document.querySelector('.dash-side') || document.querySelector('.dash-board');
+        if (!hud || !petak || !dasar || !('IntersectionObserver' in window)) return;
+
+        var topbar = document.querySelector('.adm-topbar');
+
+        // Tinggi topbar bisa berubah (judul, zoom, rotasi layar), jadi jarak
+        // tempel diukur ulang, bukan dipatok di CSS.
+        function ukur() {
+            var bawah = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+            hud.style.setProperty('--dash-hud-top', bawah + 'px');
+        }
+
+        ukur();
+        hud.setAttribute('data-siap', 'true');
+
+        var lewatPetak = false;
+        var adaDasar = true;
+
+        function atur() {
+            hud.setAttribute('data-on', lewatPetak && adaDasar ? 'true' : 'false');
+        }
+
+        // Dua pengamat, dua keadaan: petak metrik sudah lewat ke atas, dan dasar
+        // dasbor belum lewat. HUD hidup hanya ketika keduanya benar.
+        new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                lewatPetak = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            });
+            atur();
+        }, { threshold: 0 }).observe(petak);
+
+        new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                adaDasar = entry.isIntersecting;
+            });
+            atur();
+        }, { threshold: 0 }).observe(dasar);
+
+        ['resize', 'orientationchange'].forEach(function (nama) {
+            window.addEventListener(nama, ukur, { passive: true });
+        });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(ukur);
     }
 
     /* ── 2. Antrean tugas: saring + sorot ────────────────────────────────── */
@@ -267,7 +323,7 @@
         teruskan();
     }
 
-    /* ── 3. Koreografi GSAP ──────────────────────────────────────────────── */
+    /* ── 4. Koreografi GSAP ──────────────────────────────────────────────── */
 
     function pemicu(el) {
         if (!window.ScrollTrigger || !el) return undefined;
@@ -369,10 +425,11 @@
         judulDipecah(gsap);
     }
 
-    /* ── 4. Mulai ────────────────────────────────────────────────────────── */
+    /* ── 5. Mulai ────────────────────────────────────────────────────────── */
 
     function mulai() {
         pasangGrafik();
+        pasangHud();
         pasangAntrean();
         gerak();
     }

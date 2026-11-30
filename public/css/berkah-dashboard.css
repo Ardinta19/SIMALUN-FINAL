@@ -551,6 +551,221 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
 .dash-jump strong { display: block; font-size: var(--adm-fs-sm); }
 .dash-jump small { display: block; font-size: var(--adm-fs-2xs); color: var(--adm-ink-2); }
 
+/* --------------------------------------------------------------------------
+   5c. Lapisan hidup: parallax dekoratif, HUD pantau, dan sorot grafik
+   --------------------------------------------------------------------------
+   Dipandu Modern Web Guidance: gerak dipindahkan ke CSS Scroll-Driven
+   Animations (`animation-timeline: scroll()/view()`) yang berjalan di
+   kompositor — tanpa pendengar scroll, tanpa pustaka, dan otomatis berhenti
+   saat pengguna meminta gerak dikurangi. Semua animasi di sini hanya menyentuh
+   `transform`, `translate`, dan `opacity`.
+
+   Aurora sengaja dekoratif (aria-hidden), jadi menurut panduan ini ia memakai
+   progressive enhancement: di peramban tanpa scroll-driven animation, lapisan
+   itu diam — tidak ada fallback JavaScript yang berat.
+   -------------------------------------------------------------------------- */
+
+.dash-board { position: relative; isolation: isolate; }
+
+.dash-atmos {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+    contain: paint;
+}
+
+.dash-atmos__blob {
+    position: absolute;
+    width: clamp(220px, 40vw, 460px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    /* Tanpa filter blur: gradien radial sudah lembut, dan lapisan ber-filter
+       tidak bisa digerakkan murni oleh kompositor. */
+    background: radial-gradient(circle at 50% 50%,
+        color-mix(in srgb, var(--blob-tone, var(--adm-wine)) 26%, transparent),
+        transparent 68%);
+    opacity: .44;
+    translate: 0 0;
+    animation: dash-blob-float 24s ease-in-out infinite alternate;
+}
+
+.dash-atmos__blob--1 { --blob-tone: var(--adm-wine); --geser: -70px; top: -22%; left: -14%; }
+.dash-atmos__blob--2 { --blob-tone: var(--adm-info); --geser: 48px; top: -10%; right: -18%; width: clamp(180px, 30vw, 340px); opacity: .3; animation-delay: -8s; }
+.dash-atmos__blob--3 { --blob-tone: var(--adm-ok); --geser: 120px; bottom: -18%; left: 34%; width: clamp(200px, 34vw, 380px); opacity: .24; animation-delay: -14s; }
+
+@keyframes dash-blob-float {
+    to { translate: 2.4% -3%; }
+}
+
+/* Gulir → lapisan bergeser dengan kecepatan berbeda (dalam 640 px pertama). */
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    .dash-atmos__blob {
+        animation-name: dash-blob-float, dash-blob-drift;
+        animation-duration: 24s, auto;
+        animation-timing-function: ease-in-out, linear;
+        animation-iteration-count: infinite, 1;
+        animation-direction: alternate, normal;
+        animation-fill-mode: none, both;
+        animation-timeline: auto, scroll(root block);
+        animation-range: normal, 0 640px;
+    }
+
+    /* Garis tren ikut bergeser sedikit saat petaknya lewat — kedalaman kecil
+       yang membuat petak terasa punya lapisan, bukan gambar datar. */
+    .dash-spark {
+        animation: dash-spark-drift linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 560px;
+    }
+}
+
+@keyframes dash-blob-drift {
+    to { transform: translate3d(0, var(--geser, 60px), 0); }
+}
+
+@keyframes dash-spark-drift {
+    from { transform: translateY(9px); }
+    to { transform: translateY(-5px); }
+}
+
+/* Reveal dasbor lebih gesit dari halaman admin lain: 260 ms dengan jeda 40 ms
+   per blok, bukan 420/65. Halaman ini dibuka puluhan kali sehari; menunggu
+   setengah detik setiap kali terasa lambat, bukan halus. */
+html.adm-js .dash-board [data-adm-reveal].is-in {
+    transition-duration: var(--adm-dur-3);
+    transition-delay: calc(var(--adm-i, 0) * 40ms);
+}
+
+/* Kepala halaman dan petak metrik mundur saat keluar layar — parallax ringan
+   yang membuat gulir terasa punya kedalaman, tanpa menggeser teks yang sedang
+   dibaca (keduanya sudah di tepi atas layar saat animasi berjalan). */
+@supports ((animation-timeline: view()) and (animation-range: exit)) {
+    .dash-board .adm-page-head,
+    .dash-board .dash-kpis {
+        animation: dash-out-up linear both;
+        animation-timeline: view(block);
+        animation-range: exit 0% exit 100%;
+    }
+
+    .dash-board .dash-kpis { animation-name: dash-out-band; }
+}
+
+@keyframes dash-out-up {
+    to { transform: translateY(-26px); opacity: .5; }
+}
+
+@keyframes dash-out-band {
+    to { transform: translateY(-12px) scale(.988); opacity: .8; }
+}
+
+/* ── HUD pantau: ringkasan yang menempel selama halaman digulir ─────────────
+   Muncul hanya setelah petak metrik lewat (JS memasang data-on), lalu menempel
+   di bawah topbar sampai dasar dasbor. Isinya salinan angka, jadi seluruh HUD
+   disembunyikan dari pembaca layar dan tautannya tidak masuk urutan Tab. */
+
+.dash-hud {
+    position: fixed;
+    top: var(--dash-hud-top, 0px);
+    left: var(--adm-sidebar, 0px);
+    right: 0;
+    z-index: 38;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 7px clamp(12px, 2vw, 22px);
+    border-bottom: 1px solid var(--adm-line);
+    background: var(--adm-surface);
+    background: color-mix(in srgb, var(--adm-surface) 92%, transparent);
+    box-shadow: 0 12px 26px -24px rgba(60, 10, 25, .7);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    transform: translateY(-104%);
+    visibility: hidden;
+    transition: transform var(--adm-dur-3) var(--adm-ease-out),
+                visibility 0s linear var(--adm-dur-3);
+}
+
+.dash-hud[data-siap="true"] { display: flex; }
+
+.dash-hud[data-on="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--adm-dur-3) var(--adm-ease-out), visibility 0s;
+}
+
+.dash-hud__list {
+    display: flex;
+    align-items: center;
+    gap: 4px 14px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dash-hud__list::-webkit-scrollbar { display: none; }
+
+.dash-hud__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: var(--adm-fs-xs);
+    color: var(--adm-ink-2);
+}
+
+.dash-hud__item strong {
+    font-size: var(--adm-fs-sm);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--adm-ink);
+}
+
+.dash-hud__label {
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--adm-ink-3);
+}
+
+.dash-hud__cta {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--adm-wine-soft);
+    color: var(--adm-ink);
+    font-size: var(--adm-fs-2xs);
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.dash-hud__cta:hover { background: var(--adm-rose-soft); }
+
+/* ── Sorot grafik: batang lain meredup saat satu hari disorot ─────────────── */
+
+.dash-chart-card .adm-bars--live .adm-bars__fill {
+    transition: opacity var(--adm-dur-2) var(--adm-ease);
+}
+
+.dash-chart-card .adm-bars--live[data-sorot="true"] .adm-bars__day .adm-bars__fill { opacity: .34; }
+
+/* Hari yang sedang disorot tetap penuh, jadi mata selalu tahu batang mana
+   yang angkanya sedang terbaca di keterangan bawah grafik. */
+.dash-chart-card .adm-bars--live[data-sorot="true"]
+    .adm-bars__day:has(.adm-bars__hit[data-aktif="true"]) .adm-bars__fill { opacity: 1; }
+
+.dash-chart-card .adm-bars--live[data-sorot="true"]
+    .adm-bars__hit[data-aktif="true"] .adm-bars__fill { opacity: 1; }
+
 /* Kalimat penjelas di bawah judul hanya tampil bila ada ruang. */
 @container dash (max-width: 520px) {
     .dash-board .adm-page-sub .dash-sub__extra { display: none; }
@@ -616,6 +831,14 @@ a.dash-kpi:active { transform: translateY(0) scale(.995); }
 
 @media (prefers-reduced-motion: reduce) {
     .dash-board .is-in .dash-spark__line { animation: none; }
+    /* Aurora, geseran garis tren, dan mundurnya kepala halaman berhenti;
+       HUD muncul tanpa meluncur. */
+    .dash-atmos__blob,
+    .dash-spark,
+    .dash-board .adm-page-head,
+    .dash-board .dash-kpis { animation: none !important; }
+    .dash-hud { transition: none; }
+    .dash-hud[data-on="true"] { transition: none; }
     a.dash-kpi:hover,
     a.dash-kpi:active,
     .dash-queue__link:hover,

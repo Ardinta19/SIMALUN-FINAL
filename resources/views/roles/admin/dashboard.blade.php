@@ -129,7 +129,17 @@
 @endphp
 
 <div class="dash-board">
-    <header class="adm-page-head" data-adm-reveal="head">
+    {{-- Aurora dekoratif: tiga lapisan lembut yang bergeser berbeda kecepatan
+         saat halaman digulir (CSS scroll-driven, lihat berkah-dashboard.css).
+         Murni hiasan: aria-hidden, tanpa pointer-events, dan diam bila pengguna
+         meminta gerak dikurangi. --}}
+    <div class="dash-atmos" aria-hidden="true">
+        <span class="dash-atmos__blob dash-atmos__blob--1"></span>
+        <span class="dash-atmos__blob dash-atmos__blob--2"></span>
+        <span class="dash-atmos__blob dash-atmos__blob--3"></span>
+    </div>
+
+    <header class="adm-page-head">
         <div class="adm-page-head__text">
             <span class="adm-kicker">{{ $sapaan }}, {{ $adminName }}</span>
             <h1>Ringkasan operasional</h1>
@@ -515,6 +525,29 @@
             </div>
         </div>
     </div>
+
+    {{-- HUD pantau: ringkasan yang menempel di bawah topbar begitu petak metrik
+         lewat, lalu dilepas lagi di dasar dasbor. Angkanya salinan dari kartu
+         di atas, jadi seluruh HUD disembunyikan dari pembaca layar (aria-hidden)
+         dan tautannya keluar dari urutan Tab. Tanpa JavaScript, HUD tidak
+         pernah tampil: `data-siap` baru dipasang oleh adm-dashboard.js.
+         Posisinya di akhir DOM karena `position: fixed` — urutan baca tidak
+         berubah, dan angka pengembalian tetap muncul setelah tautan lembar
+         serah terima seperti yang dikunci AdminDashboardLinksTest. --}}
+    <div class="dash-hud" data-dash-hud aria-hidden="true">
+        <div class="dash-hud__list" data-lenis-prevent>
+            <span class="dash-hud__item"><span class="dash-hud__label">Masuk</span><strong>Rp {{ number_format((int) $pemasukanHari, 0, ',', '.') }}</strong></span>
+            <span class="dash-hud__item"><span class="dash-hud__label">Keluar</span><strong>Rp {{ number_format((int) $pengeluaranHari, 0, ',', '.') }}</strong></span>
+            <span class="dash-hud__item"><span class="dash-hud__label">Tugas</span><strong>{{ $attentionTotal }}</strong></span>
+            <span class="dash-hud__item"><span class="dash-hud__label">Serah terima</span><strong>{{ $hariIniTerima }}</strong></span>
+            <span class="dash-hud__item"><span class="dash-hud__label">Kembali</span><strong>{{ $hariIniKembali }}</strong></span>
+        </div>
+        <a class="dash-hud__cta" href="{{ route('admin.rental.orders', ['status' => 'pending']) }}" tabindex="-1">
+            @include('layouts.component._icon', ['name' => 'tasks', 'size' => 16])
+            Buka tugas
+        </a>
+    </div>
+
 </div>
 @endsection
 

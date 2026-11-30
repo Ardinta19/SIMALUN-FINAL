@@ -303,3 +303,50 @@ petunjuk dan padding. Angka, tautan, dan aksi tetap sama di semua lebar.
 3. Laptop 1024 px dan desktop 1440 px: kembali dua kolom (grafik + antrean).
 4. Perangkat sentuh: chip saring, baris pintasan, dan petak "Hari ini" minimal
    44 px; tidak ada yang perlu ditekan dua kali.
+
+## Dasbor: gulir bergerak & HUD pantau (putaran 61)
+
+Permintaannya jelas: halaman terasa datar dan "mati" saat digulir. Yang
+ditambahkan bukan hiasan acak, tetapi tiga lapisan gerak yang semuanya
+dijalankan mesin yang sama — **CSS Scroll-Driven Animations** — sehingga
+tidak ada pendengar `scroll`, tidak ada `requestAnimationFrame` baru, dan
+tidak ada pustaka tambahan. Polanya mengikuti **Modern Web Guidance**
+(`parallax-scroll-effects`, `scrollytelling`, `scroll-entry-exit-effects`).
+
+### Tiga lapisan
+
+| Lapisan | Perilaku | Biaya |
+|---|---|---|
+| **Aurora** `.dash-atmos` | tiga bulatan gradien di belakang dasbor; mengapung pelan (24 s) dan bergeser dengan kecepatan berbeda selama 640 px pertama gulir | `position:absolute` + `z-index:-1`, `pointer-events:none`, `contain:paint`; hanya `translate`/`opacity` |
+| **Kedalaman petak** | petak metrik dan kepala halaman mundur 12–26 px sambil memudar saat keluar layar (`view(block)`, `animation-range: exit`) | satu animasi kompositor per elemen; tidak menyentuh tata letak |
+| **HUD pantau** `.dash-hud` | begitu petak metrik lewat, bilah ringkasan (masuk, keluar, tugas, serah terima, kembali + tombol "Buka tugas") menempel di bawah topbar; lepas lagi saat akhir dasbor terlihat | `position:fixed` di luar alur, `IntersectionObserver` (dua pengamat), tanpa animasi per frame |
+
+### Kenapa HUD, bukan `position: sticky` panjang
+
+Bagian yang "dipin" sejati (satu bagian tertahan di layar sementara isinya
+berganti) tidak dipakai di dasbor: tiap petak di sini adalah data hidup yang
+harus tetap bisa digulir, dan pin akan menahan antrean kerja di balik layar
+tinggi pada ponsel. Yang dipertahankan justru inti manfaatnya — angka penting
+tetap terbaca sementara pengguna menelusuri grafik dan pesanan — lewat HUD
+yang menempel dan otomatis lepas. Antrean di kanan tetap memakai `sticky`
+seperti sebelumnya.
+
+### Rincian yang menentukan
+
+- **Gerbang dukungan**: `@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%))` dan `… view() … exit` — kunci `animation-range` wajib ikut diperiksa karena peramban yang mendukung `animation-timeline` belum tentu mendukung `animation-range`; tanpa itu animasi akan berjalan dengan rentang salah.
+- **Aurora tanpa fallback JS**: ia murni dekoratif (`aria-hidden`), jadi di peramban lama ia diam di tempat — halaman tetap utuh, tidak ada skrip pemadam yang perlu dijalankan.
+- **`animation-timeline` ditulis setelah** shorthand `animation` pada setiap blok, sesuai urutan yang diminta panduan (kalau dibalik, shorthand akan mengembalikannya ke `auto`).
+- **Sorot grafik**: wadah `.adm-bars` kini membawa `data-sorot`; saat satu hari disorot, batang lain meredup ke `opacity:.34` sementara hari terpilih tetap penuh lewat `:has(.adm-bars__hit[data-aktif="true"])`. Tanpa ini, semua batang ikut meredup dan sorotan justru hilang.
+- **Reveal dipercepat** dari 420 ms → 260 ms dengan jeda 40 ms; dasbor dibuka puluhan kali sehari.
+- **Tanpa transform pada induk elemen fixed**: `.dash-board` hanya memakai `isolation: isolate` (bukan `filter`), jadi `.dash-hud` benar-benar menempel pada viewport.
+- **`prefers-reduced-motion: reduce`** mematikan aurora, geser garis tren, dan animasi kepala/petak; HUD tetap muncul tetapi tanpa transisi geser.
+- **HUD tak terlihat pembaca layar & tak masuk urutan Tab** (`aria-hidden`, CTA `tabindex="-1"`) karena angkanya hanya salinan kartu di atas; `data-lenis-prevent` menjaga daftar HUD tetap bisa digeser mendatar di perangkat sentuh.
+
+### Perlu dilihat di mesin pengguna
+
+1. Gulir dasbor dari atas: aurora bergeser pelan, petak metrik mundur halus, lalu HUD muncul menempel di bawah topbar.
+2. Sorot satu batang grafik: batang lain meredup, hari terpilih tetap penuh, keterangan di bawah berganti.
+3. HUD hilang sendiri saat dasar dasbor terlihat; tidak ada lompatan tata letak.
+4. Ponsel: HUD tetap satu baris dan bisa digeser mendatar; tanpa geser berlebih.
+5. Aktifkan "kurangi gerak" di sistem: tidak ada aurora bergerak, tidak ada geser; isi tetap lengkap.
+6. Peramban tanpa scroll-driven animation (mis. Firefox lama): halaman tampil normal, hanya tanpa gerak.

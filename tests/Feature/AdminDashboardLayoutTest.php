@@ -144,6 +144,45 @@ class AdminDashboardLayoutTest extends TestCase
         }
     }
 
+    public function test_lapisan_hidup_memakai_scroll_driven_bawaan(): void
+    {
+        $css = $this->cssDasbor();
+        $js = (string) File::get(public_path('js/adm-dashboard.js'));
+        $dasbor = $this->dasbor();
+
+        // Parallax memakai CSS Scroll-Driven Animations, bukan pendengar scroll
+        // atau pustaka tambahan. Kedua gerbang @supports wajib ada, termasuk
+        // pemeriksaan `animation-range` yang menyaring dukungan separuh jadi.
+        $this->assertStringContainsString('@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%))', $css);
+        $this->assertStringContainsString('@supports ((animation-timeline: view()) and (animation-range: exit))', $css);
+        $this->assertStringContainsString('animation-timeline: scroll(root block)', $css);
+
+        // Keyframe hanya boleh menggerakkan properti kompositor.
+        preg_match_all('/@keyframes (dash-[a-z-]+)\s*\{(.*?)\n\}/s', $css, $kf, PREG_SET_ORDER);
+        $this->assertNotEmpty($kf, 'Keyframe dasbor hilang.');
+        foreach ($kf as $blok) {
+            preg_match_all('/(?:^|[;{])\s*([a-z-]+)\s*:/', $blok[2], $properti);
+            foreach ($properti[1] as $nama) {
+                $this->assertContains($nama, ['transform', 'translate', 'opacity', 'filter', 'stroke-dashoffset'], $blok[1].' menggerakkan '.$nama);
+            }
+        }
+
+        // Aurora hanyalah hiasan: tersembunyi dari pembaca layar dan tidak menangkap klik.
+        $this->assertStringContainsString('class="dash-atmos" aria-hidden="true"', $dasbor);
+        $this->assertMatchesRegularExpression('/\.dash-atmos \{[^}]*pointer-events: none;/s', $css);
+
+        // HUD pantau: menempel setelah petak lewat, dan tidak pernah tampil tanpa JS.
+        $this->assertStringContainsString('data-dash-hud', $dasbor);
+        $this->assertStringContainsString('dash-hud" data-dash-hud aria-hidden="true"', $dasbor);
+        $this->assertStringContainsString("hud.setAttribute('data-siap', 'true')", $js);
+        $this->assertStringContainsString("hud.setAttribute('data-on'", $js);
+        $this->assertStringContainsString('IntersectionObserver', $js);
+        $this->assertStringContainsString("hud.style.setProperty('--dash-hud-top'", $js);
+
+        // Sorot grafik: wadah batang menandai keadaannya untuk CSS.
+        $this->assertStringContainsString("data-sorot=\${aktif >= 0 ? 'true' : 'false'}", $js);
+    }
+
     public function test_css_dasbor_memakai_token_dan_hormati_preferensi_pengguna(): void
     {
         $css = $this->cssDasbor();
