@@ -20,6 +20,7 @@
             && ($variant ? $variant->stock > 0 : $product->stock > 0);
         // Varian yang dipilih menentukan foto contoh yang tampil.
         $imagePath = $variant?->image_path ?: $product?->image_path;
+        $imageUrl = \App\Support\PublicMedia::url($imagePath);
         // Kelompok baru bisa ditambah bila stok varian (atau papan) masih ada
         // untuk satu unit lagi, meski tanggalnya belum dipilih.
         $variantFull = $variant && $qty >= $variant->stock;
@@ -27,8 +28,8 @@
     {{-- Satu id per kelompok, bukan per papan: papan yang sama bisa muncul
          beberapa kali dengan warna atau tanggal berbeda. --}}
     <article class="card body cart-item" id="cart-group-{{ substr(md5($group['key']), 0, 8) }}" data-cart-group="{{ $group['key'] }}">
-        @if($available && $imagePath)
-            <img class="cart-image" src="{{ asset('storage/'.$imagePath) }}" alt="Contoh {{ $product->name }}{{ $variant ? ' warna '.$variant->name : '' }}" loading="lazy" decoding="async">
+        @if($available && $imageUrl)
+            <img class="cart-image" src="{{ $imageUrl }}" alt="Contoh {{ $product->name }}{{ $variant ? ' warna '.$variant->name : '' }}" loading="lazy" decoding="async">
         @else
             <div class="cart-image cart-placeholder" aria-hidden="true"><span class="bk-i">@include('layouts.component._icon', ['name' => 'flower-2', 'size' => 24])</span></div>
         @endif

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Storage;
+
 /**
  * Satu-satunya tempat yang memutuskan "apakah folder unggahan sudah benar".
  *
@@ -41,6 +43,32 @@ final class PublicMedia
 
         return $nyata === $seharusnya && is_dir($nyata);
     }
+
+    /**
+     * URL siap pakai untuk sebuah jalur di disk `public`, atau null bila
+     * berkasnya tidak ada.
+     *
+     * Dipakai view katalog: record lama yang fotonya sudah hilang harus
+     * menampilkan bidang kosong berikon, bukan ikon gambar rusak. Hasilnya
+     * diingat per permintaan supaya satu halaman berisi dua belas kartu tidak
+     * melakukan dua belas pemeriksaan berkas yang sama.
+     */
+    public static function url(?string $path): ?string
+    {
+        $path = trim((string) $path);
+        if ($path === '') {
+            return null;
+        }
+
+        if (! array_key_exists($path, self::$ada)) {
+            self::$ada[$path] = Storage::disk(self::DISK)->exists($path);
+        }
+
+        return self::$ada[$path] ? asset('storage/'.$path) : null;
+    }
+
+    /** @var array<string, bool> */
+    private static array $ada = [];
 
     /** Jalur nyata `public/storage`, null bila tidak ada. */
     public static function tautanNyata(): ?string

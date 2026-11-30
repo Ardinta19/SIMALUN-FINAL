@@ -54,12 +54,15 @@
         $cardVariants = $product->activeVariantList();
         $cardVariant = $cardVariants->first(fn ($variant) => $variant->stock > 0) ?? $cardVariants->first();
         $cardImage = $cardVariant?->image_path ?: $product->image_path;
+        // Berkas yang sudah tidak ada ditampilkan sebagai bidang kosong, bukan
+        // ikon gambar rusak — record lama bisa menunjuk foto yang sudah dihapus.
+        $cardUrl = \App\Support\PublicMedia::url($cardImage);
         $cardAvailable = $cardVariants->isNotEmpty()
             ? $cardVariants->contains(fn ($variant) => $variant->stock > 0)
             : $product->stock > 0;
     @endphp
     <a class="bk-product-image-link" href="{{ route('catalog.show', array_merge(['product' => $product->id], $dates ?? [], array_filter(['q' => request('q'), 'category' => request('category')], fn ($v) => is_scalar($v) && $v !== ''))) }}" aria-label="Lihat detail {{ $product->name }}">
-    @if($cardImage)<img loading="lazy" decoding="async" class="photo" src="{{ asset('storage/'.$cardImage) }}" alt="" data-bk-preview-img>@else<div class="photo placeholder" aria-hidden="true" data-bk-preview-placeholder><span class="bk-i">@include('layouts.component._icon', ['name' => 'flower-2', 'size' => 24])</span></div>@endif</a>
+    @if($cardUrl)<img loading="lazy" decoding="async" class="photo" src="{{ $cardUrl }}" alt="" data-bk-preview-img>@else<div class="photo placeholder" aria-hidden="true" data-bk-preview-placeholder><span class="bk-i">@include('layouts.component._icon', ['name' => 'flower-2', 'size' => 24])</span></div>@endif</a>
     <div class="body"><p class="muted">{{ $product->category->name }}</p><h3><a class="bk-product-name" href="{{ route('catalog.show', array_merge(['product' => $product->id], $dates ?? [], array_filter(['q' => request('q'), 'category' => request('category')], fn ($v) => is_scalar($v) && $v !== ''))) }}">{{ $product->name }}</a></h3>
     <p class="price">Rp {{ number_format($product->base_price, 0, ',', '.') }} <span class="muted">/ {{ $product->price_unit === 'day' ? 'hari' : 'acara' }}</span></p>
     @if($cardVariants->isNotEmpty())

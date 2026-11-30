@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\PublicMedia;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -42,4 +43,18 @@ class PublicMediaTest extends TestCase
 
         $this->assertNull(PublicMedia::tautanNyata());
     }
+
+    public function test_url_null_untuk_berkas_yang_tidak_ada(): void
+    {
+        Storage::fake('public');
+
+        $this->assertNull(PublicMedia::url(null));
+        $this->assertNull(PublicMedia::url(''));
+        $this->assertNull(PublicMedia::url('catalog/url-tidak-ada.jpg'));
+
+        Storage::disk('public')->put('catalog/url-ada.jpg', 'x');
+
+        $this->assertStringEndsWith('/storage/catalog/url-ada.jpg', (string) PublicMedia::url('catalog/url-ada.jpg'));
+    }
 }
+
