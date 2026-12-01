@@ -26,7 +26,8 @@ class CatalogSeeder extends Seeder
         $akar = database_path('seeders'.DIRECTORY_SEPARATOR.'foto');
 
         if (! is_dir($akar) || CatalogImport::gambar($akar) === []) {
-            $this->command?->warn('CatalogSeeder dilewati: belum ada foto di database/seeders/foto.');
+            $this->command?->warn('CatalogSeeder dilewati: belum ada foto di database/seeders/foto.'
+                .' Pastikan branch sudah ter-update (git pull) — folder foto dan katalog.csv ikut di repo.');
 
             return;
         }
@@ -55,8 +56,8 @@ class CatalogSeeder extends Seeder
         }
 
         $r = $hasil['ringkasan'];
-        $this->command?->info('Katalog contoh: '.$r['baru'].' produk baru, '.$r['diperbarui'].' diperbarui, '
-            .$r['foto'].' foto, '.$r['varian'].' varian.');
+        $this->command?->info('Katalog: '.$r['baru'].' produk baru, '.$r['diperbarui'].' diperbarui, '
+            .$r['foto'].' foto, '.$r['varian'].' varian, '.$r['kategori'].' kategori baru.');
 
         foreach ($hasil['peringatan'] as $peringatan) {
             $this->command?->warn('  ! '.$peringatan);
