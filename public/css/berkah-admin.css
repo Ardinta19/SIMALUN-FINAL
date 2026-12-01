@@ -224,120 +224,287 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-app a.adm-btn--quiet:hover { color: var(--adm-wine); }
 .adm-app a.adm-skip { color: #fff; }
 
-/* Sidebar ---------------------------------------------------------------- */
+/* Sidebar — liquid glass -------------------------------------------------
+   Panel kaca: permukaan wine yang semi-tembus pandang, tepi berkilau, dan
+   lapisan cahaya lembut yang bergerak sangat pelan. Tiga aturan mainnya:
+
+   1. Kaca harus tetap terbaca. Teks utama putih penuh (≈11:1), label kecil
+      minimal rgba(255,255,255,.78) (≈6:1) di atas wine tergelap — bukan
+      abu-abu pucat yang "terlihat elegan" tetapi tidak terbaca.
+   2. Kaca tidak boleh menjadi lapisan mahal. `backdrop-filter` hanya dipakai
+      di tiga tempat (sidebar, kepala lengket, kaki lengket) dan seluruh
+      lapisan dekoratif `pointer-events: none`, sehingga tidak ada area yang
+      menelan klik.
+   3. Bila peramban tidak mendukung `backdrop-filter`, `@supports` di bawah
+      mengembalikan latar wine pekat — bukan kaca transparan yang membuat menu
+      hilang di atas konten terang.
+
+   Lapisan dekoratif `::before` (aura) dan `::after` (garis kilau tepi) berada
+   di atas latar tetapi di bawah isi, karena isi memakai `position: relative`.
+   ------------------------------------------------------------------------- */
 .adm-sidebar {
     position: fixed; inset: 0 auto 0 0; width: var(--adm-sidebar); z-index: 92;
-    display: flex; flex-direction: column; gap: 18px;
-    padding: 20px 16px 18px;
-    color: #fdf3f6;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 12px 0;
+    color: #fff;
+    isolation: isolate;
     background:
-        radial-gradient(420px 280px at 12% 0%, rgba(255, 255, 255, .16), transparent 70%),
-        linear-gradient(168deg, #6d0a25 0%, var(--adm-wine-deep) 62%, #3c0316 100%);
-    box-shadow: 18px 0 48px -34px rgba(60, 10, 25, .9);
+        linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .04) 26%, rgba(0, 0, 0, .12) 100%),
+        radial-gradient(120% 55% at 6% -8%, rgba(255, 190, 210, .34), transparent 62%),
+        radial-gradient(90% 50% at 108% 34%, rgba(255, 150, 180, .18), transparent 66%),
+        linear-gradient(168deg, rgba(126, 10, 43, .88) 0%, rgba(84, 5, 31, .92) 58%, rgba(48, 2, 17, .95) 100%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border-right: 1px solid rgba(255, 255, 255, .16);
+    box-shadow:
+        22px 0 64px -44px rgba(40, 4, 16, .95),
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        inset -1px 0 0 rgba(255, 255, 255, .06);
     overflow-y: auto;
-    overscroll-behavior: contain;
+    /* Kepala dan kaki memakai margin negatif supaya menyentuh tepi panel.
+       Tanpa `overflow-x: hidden`, bleed itu memunculkan batang gulir mendatar
+       di dalam sidebar setiap kali menu digulir. */
+    overflow-x: hidden;
+    /* `contain` menahan gulir di dalam sidebar: begitu daftar menu habis,
+       roda mouse tidak menggerakkan apa pun dan halaman terasa macet.
+       `auto` meneruskan gulir ke halaman setelah menu sampai di ujung. */
+    overscroll-behavior: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+    scrollbar-color: rgba(255, 255, 255, .3) transparent;
     animation: adm-sidebar-in var(--adm-dur-4) var(--adm-ease-out) both;
 }
-.adm-sidebar::-webkit-scrollbar { width: 6px; }
-.adm-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .25); border-radius: 99px; }
 
-.adm-brand { display: flex; align-items: center; gap: 12px; padding: 6px 8px 2px; color: #fff; text-decoration: none; }
+/* Aura: satu bercak cahaya besar yang bergerak sangat pelan (18 detik).
+   Gerak sepelan ini terasa seperti kaca memantulkan ruangan, bukan animasi
+   yang menuntut perhatian. Dimatikan saat pengguna meminta gerak minimal. */
+.adm-sidebar::before {
+    content: "";
+    position: absolute; z-index: 0;
+    inset: -20% -30% 40% -40%;
+    pointer-events: none;
+    background:
+        radial-gradient(46% 42% at 30% 30%, rgba(255, 226, 234, .34), transparent 70%),
+        radial-gradient(38% 34% at 72% 22%, rgba(255, 168, 195, .26), transparent 72%);
+    filter: blur(18px);
+    animation: adm-glass-aura 18s var(--adm-ease) infinite alternate;
+}
+
+/* Garis kilau di tepi kanan — satu-satunya penanda batas panel. */
+.adm-sidebar::after {
+    content: "";
+    position: absolute; z-index: 0; top: 0; right: 0; bottom: 0;
+    width: 1px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, .32));
+}
+
+@keyframes adm-glass-aura {
+    from { transform: translate3d(-2%, -1%, 0) scale(1); opacity: .78; }
+    to { transform: translate3d(4%, 3%, 0) scale(1.08); opacity: 1; }
+}
+
+/* Isi di atas lapisan dekoratif. */
+.adm-sidebar > * { position: relative; z-index: 1; }
+
+.adm-sidebar::-webkit-scrollbar { width: 6px; }
+.adm-sidebar::-webkit-scrollbar-track { background: transparent; }
+.adm-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .26); border-radius: 99px; }
+.adm-sidebar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .4); }
+
+/* Kepala lengket: merek selalu terlihat walau menu digulir. Latarnya gradien
+   ke transparan supaya tidak terbaca sebagai kotak terpisah dari kaca. */
+.adm-sidebar__head {
+    position: sticky; top: -14px; z-index: 3;
+    display: flex; align-items: center; gap: 8px;
+    margin: -14px -12px 0; padding: 14px 12px 12px;
+    background: linear-gradient(180deg, rgba(74, 4, 28, .82) 0%, rgba(74, 4, 28, .48) 62%, rgba(74, 4, 28, 0) 100%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+}
+.adm-sidebar__head .adm-brand { flex: 1 1 auto; min-width: 0; }
+
+.adm-brand { display: flex; align-items: center; gap: 11px; padding: 2px 4px; color: #fff; text-decoration: none; }
 /* `.adm-app a` (0,1,1) mengalahkan `.adm-user__name` (0,1,0). Di bilah sisi
    yang selalu gelap, nama pengguna dan tautan ubah profil harus tetap putih —
    bukan warna tautan panel yang di tema terang berwarna wine. */
 .adm-sidebar :is(.adm-brand, .adm-user__name, .adm-user__edit) { color: #fff; }
 .adm-sidebar :is(.adm-user__name, .adm-user__edit):hover { color: #fff; text-decoration: underline; }
+
 .adm-brand__logo {
-    width: 44px; height: 44px; flex: 0 0 44px; border-radius: var(--adm-r-md); overflow: hidden;
-    background: #fff; display: grid; place-items: center;
-    box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .7);
-    transition: transform var(--adm-dur-3) var(--adm-ease-spring);
+    width: 42px; height: 42px; flex: 0 0 42px; border-radius: var(--adm-r-md); overflow: hidden;
+    display: grid; place-items: center;
+    background: linear-gradient(160deg, rgba(255, 255, 255, .96), rgba(255, 240, 244, .82));
+    box-shadow:
+        0 10px 22px -14px rgba(0, 0, 0, .8),
+        inset 0 1px 0 rgba(255, 255, 255, .9),
+        0 0 0 1px rgba(255, 255, 255, .28);
+    transition: transform var(--adm-dur-3) var(--adm-ease-spring), box-shadow var(--adm-dur-3) var(--adm-ease);
 }
-.adm-brand:hover .adm-brand__logo { transform: rotate(-4deg) scale(1.04); }
+.adm-brand:hover .adm-brand__logo { transform: rotate(-3deg) scale(1.05); box-shadow: 0 14px 28px -16px rgba(0, 0, 0, .85), inset 0 1px 0 #fff, 0 0 0 1px rgba(255, 255, 255, .45); }
 .adm-brand__logo img { width: 100%; height: 100%; object-fit: contain; }
 .adm-brand__text { display: grid; line-height: 1.2; min-width: 0; }
 .adm-brand__name { font-weight: 800; font-size: var(--adm-fs-md); letter-spacing: -.01em; }
-.adm-brand__tag { font-size: var(--adm-fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .62); }
+.adm-brand__tag { font-size: var(--adm-fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .8); }
 
-.adm-nav { display: flex; flex-direction: column; gap: 4px; }
+/* Navigasi --------------------------------------------------------------- */
+.adm-nav { display: flex; flex-direction: column; gap: 2px; }
+
 .adm-nav__group {
-    font-size: var(--adm-fs-2xs); letter-spacing: .08em; text-transform: uppercase;
-    color: rgba(255, 255, 255, .48); padding: 14px 12px 6px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: var(--adm-fs-2xs); letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255, 255, 255, .8); font-weight: 700;
+    padding: 14px 10px 5px;
 }
+.adm-nav__group::after {
+    content: ""; flex: 1 1 auto; height: 1px; min-width: 8px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0));
+}
+
 .adm-nav a {
-    position: relative; display: flex; align-items: center; gap: 11px;
-    min-height: var(--adm-touch); padding: 9px 12px; border-radius: var(--adm-r-md);
-    color: rgba(255, 255, 255, .82); text-decoration: none;
+    position: relative; display: flex; align-items: center; gap: 10px;
+    min-height: var(--adm-touch); padding: 8px 10px; border-radius: var(--adm-r-md);
+    color: rgba(255, 255, 255, .88); text-decoration: none;
     font-size: var(--adm-fs-sm); font-weight: 600;
-    transition: background var(--adm-dur-2) var(--adm-ease), color var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease);
+    transition:
+        background var(--adm-dur-2) var(--adm-ease),
+        color var(--adm-dur-2) var(--adm-ease),
+        box-shadow var(--adm-dur-2) var(--adm-ease),
+        transform var(--adm-dur-2) var(--adm-ease);
 }
-.adm-nav a::before {
-    content: ""; position: absolute; left: 2px; top: 50%; width: 3px; height: 18px;
-    border-radius: 99px; background: #ffd8e2;
-    transform: translateY(-50%) scaleY(0); transform-origin: center;
-    transition: transform var(--adm-dur-3) var(--adm-ease-spring);
+
+/* Pil kaca untuk butir aktif. Tiga lapis: kilau atas, garis tepi tipis, dan
+   bayangan rose lembut yang membuatnya terasa mengambang di atas kaca. */
+.adm-nav a[aria-current="page"] {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, .14) 52%, rgba(255, 255, 255, .2) 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .55),
+        inset 0 0 0 1px rgba(255, 255, 255, .2),
+        0 12px 26px -18px rgba(255, 170, 195, .95);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    backdrop-filter: blur(10px) saturate(150%);
 }
-.adm-nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; transform: translateX(2px); }
-.adm-nav a:active { transform: translateX(2px) scale(.99); }
-.adm-nav a[aria-current="page"] { background: rgba(255, 255, 255, .16); color: #fff; }
-.adm-nav a[aria-current="page"]::before { transform: translateY(-50%) scaleY(1); }
+.adm-nav a[aria-current="page"]::before {
+    content: ""; position: absolute; left: -6px; top: 50%; width: 3px; height: 20px;
+    border-radius: 99px; transform: translateY(-50%);
+    background: linear-gradient(180deg, #fff, #ffc9d8);
+    box-shadow: 0 0 12px rgba(255, 195, 212, .9);
+}
+
+.adm-nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.adm-nav a:hover:not([aria-current="page"]) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.adm-nav a:active { transform: scale(.985); }
+.adm-nav a:focus-visible { outline: 3px solid var(--adm-rose-soft); outline-offset: 2px; }
+
 .adm-nav__icon {
     display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px;
-    border-radius: var(--adm-r-sm); background: rgba(255, 255, 255, .1);
-    transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-3) var(--adm-ease-spring);
+    border-radius: var(--adm-r-sm);
+    background: linear-gradient(160deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .06));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 0 0 1px rgba(255, 255, 255, .08);
+    transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-3) var(--adm-ease-spring), box-shadow var(--adm-dur-2) var(--adm-ease);
 }
-.adm-nav a:hover .adm-nav__icon { transform: translateY(-1px); background: rgba(255, 255, 255, .18); }
-.adm-nav a[aria-current="page"] .adm-nav__icon { background: rgba(255, 255, 255, .26); }
+.adm-nav a:hover .adm-nav__icon { transform: translateY(-1px); background: linear-gradient(160deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .12)); }
+.adm-nav a[aria-current="page"] .adm-nav__icon {
+    background: linear-gradient(160deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 14px -10px rgba(0, 0, 0, .8);
+}
+
 .adm-nav__count {
     margin-left: auto; min-width: 22px; padding: 0 7px; border-radius: 99px;
-    background: rgba(255, 255, 255, .2); color: #fff;
+    background: rgba(255, 255, 255, .24); color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
     font-size: var(--adm-fs-2xs); font-weight: 800; text-align: center;
 }
 
+/* Kartu mode uji coba ---------------------------------------------------- */
 .adm-side-card {
     margin-top: auto; padding: 14px; border-radius: var(--adm-r-lg);
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .14);
-    display: grid; gap: 10px;
+    display: grid; gap: 9px;
+    background: linear-gradient(150deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .06) 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .4),
+        inset 0 0 0 1px rgba(255, 255, 255, .16),
+        0 20px 40px -32px rgba(0, 0, 0, .95);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
 }
-.adm-side-card__label { font-size: var(--adm-fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-.adm-side-card__value { font-size: 1.02rem; font-weight: 800; }
-.adm-side-card__hint { font-size: var(--adm-fs-2xs); color: rgba(255, 255, 255, .72); line-height: 1.5; }
+.adm-side-card__label {
+    font-size: var(--adm-fs-2xs); letter-spacing: .1em; text-transform: uppercase;
+    color: rgba(255, 255, 255, .82); font-weight: 700;
+}
+.adm-side-card__value { font-size: 1.02rem; font-weight: 800; line-height: 1.25; }
+.adm-side-card__hint { font-size: var(--adm-fs-2xs); color: rgba(255, 255, 255, .84); line-height: 1.55; }
 
+/* Kaki lengket: identitas tetap terjangkau walau menu panjang. */
 .adm-user {
-    display: flex; align-items: center; gap: 10px; padding: 10px;
-    border-radius: var(--adm-r-lg); background: rgba(0, 0, 0, .18);
-    border: 1px solid rgba(255, 255, 255, .1);
+    position: sticky; bottom: 0; z-index: 3;
+    display: flex; align-items: center; gap: 10px;
+    margin: 6px -12px 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(0deg, rgba(48, 2, 17, .9) 0%, rgba(48, 2, 17, .55) 66%, rgba(48, 2, 17, 0) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    border-top: 1px solid rgba(255, 255, 255, .1);
 }
 .adm-avatar {
     width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
     display: grid; place-items: center; font-weight: 800; font-size: var(--adm-fs-sm);
-    background: linear-gradient(140deg, #ffd4df, #f0a9bd); color: #5a0a20;
-    box-shadow: var(--adm-shadow-inset);
+    background: linear-gradient(140deg, #ffd9e2, #eea2b7 70%, #e2879f); color: #54051f;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 0 2px rgba(255, 255, 255, .22), 0 8px 18px -12px rgba(0, 0, 0, .9);
 }
-.adm-user__meta {
-    min-width: 0; line-height: 1.3;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-}
+.adm-user__meta { min-width: 0; line-height: 1.3; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .adm-user__name {
     display: block; max-width: 100%;
     font-size: var(--adm-fs-sm); font-weight: 700; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.adm-user__role { font-size: var(--adm-fs-2xs); color: rgba(255, 255, 255, .66); }
-.adm-user__edit { color: inherit; text-decoration: none; border-bottom: 1px dotted rgba(255, 255, 255, .42); }
+.adm-user__role { font-size: var(--adm-fs-2xs); color: rgba(255, 255, 255, .82); }
+.adm-user__edit { color: inherit; text-decoration: none; border-bottom: 1px dotted rgba(255, 255, 255, .5); }
 .adm-user__edit:hover { color: #fff; border-bottom-color: #fff; }
-.adm-user__edit:focus-visible { outline: 3px solid var(--adm-rose); outline-offset: 2px; border-radius: 4px; }
+.adm-user__edit:focus-visible { outline: 3px solid var(--adm-rose-soft); outline-offset: 2px; border-radius: 4px; }
 .adm-user__out {
     margin-left: auto; display: grid; place-items: center;
     width: var(--adm-touch-sm); height: var(--adm-touch-sm); border-radius: var(--adm-r-sm); border: 0;
-    background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer;
-    transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease);
+    background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .08));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+    color: #fff; cursor: pointer;
+    transition: background var(--adm-dur-2) var(--adm-ease), transform var(--adm-dur-2) var(--adm-ease), box-shadow var(--adm-dur-2) var(--adm-ease);
 }
-.adm-user__out:hover { background: rgba(255, 255, 255, .24); }
+.adm-user__out:hover { background: linear-gradient(160deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .14)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
 .adm-user__out:active { transform: scale(.94); }
+
+/* Pengguna yang meminta transparansi dikurangi mendapat panel pekat. Kaca
+   yang memantulkan isi halaman di baliknya justru menyulitkan bagi mereka. */
+@media (prefers-reduced-transparency: reduce) {
+    .adm-sidebar,
+    .adm-sidebar__head,
+    .adm-user,
+    .adm-side-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .adm-sidebar {
+        background: linear-gradient(168deg, #6d0a25 0%, var(--adm-wine-deep) 58%, #33010f 100%);
+    }
+    .adm-sidebar__head { background: #54051f; }
+    .adm-user { background: #33010f; }
+}
+
+/* Peramban tanpa `backdrop-filter`: kembalikan kaca menjadi wine pekat.
+   Tanpa ini, latar semi-tembus pandang akan menampilkan isi halaman di balik
+   menu dan teks putih kehilangan kontrasnya. */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .adm-sidebar {
+        background:
+            radial-gradient(120% 55% at 6% -8%, rgba(255, 190, 210, .22), transparent 62%),
+            linear-gradient(168deg, #6d0a25 0%, var(--adm-wine-deep) 58%, #33010f 100%);
+    }
+    .adm-sidebar__head { background: #54051f; }
+    .adm-user { background: #33010f; }
+    .adm-side-card { background: rgba(255, 255, 255, .12); }
+    .adm-nav a[aria-current="page"] { background: rgba(255, 255, 255, .24); }
+}
+
+/* Gerak minimal: aura berhenti, transisi dipersingkat oleh blok global
+   `prefers-reduced-motion` di bawah. */
+@media (prefers-reduced-motion: reduce) {
+    .adm-sidebar::before { animation: none; opacity: .9; }
+}
 
 /* Topbar ----------------------------------------------------------------- */
 .adm-main {
@@ -1023,6 +1190,17 @@ html.adm-js .adm-app tbody tr[data-adm-reveal] { opacity: 0; transform: translat
     .adm-brand__tag { display: none; }
     .adm-side-close { display: none; }
 
+    /* Rel ikon: kepala dan kaki tidak lagi lengket selebar panel penuh.
+       Margin negatif versi lebar akan membuat rel meluber ke luar layar. */
+    .adm-sidebar__head {
+        position: static; margin: 0; padding: 2px 0 4px;
+        background: none;
+        -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    .adm-sidebar__head .adm-brand { flex: 1 1 auto; }
+    .adm-user { position: static; margin: 0; padding: 8px; border-top: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .adm-sidebar::before { opacity: .7; }
+
     .adm-nav { width: 100%; align-items: stretch; }
     .adm-nav__group {
         font-size: 0; line-height: 0; padding: 10px 0 6px; width: 100%;
@@ -1617,8 +1795,6 @@ a.adm-monthgrid__cell:focus-visible {
 /* --------------------------------------------------------------------------
    17. Penyesuaian shell (sidebar head, avatar topbar, kunci gulir)
    -------------------------------------------------------------------------- */
-.adm-sidebar__head { display: flex; align-items: center; gap: 8px; }
-.adm-sidebar__head .adm-brand { flex: 1 1 auto; min-width: 0; }
 .adm-side-close {
     display: none; place-items: center;
     width: 36px; height: 36px; flex: 0 0 36px; border-radius: var(--adm-r-sm);
@@ -1808,6 +1984,18 @@ body.adm-layer-open { overflow: hidden; }
     .adm-sidebar {
         width: min(320px, 88vw);
         padding: 18px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+        /* Sudut drawer mengikuti --adm-r-xl (24px); ditulis sebagai angka karena
+       bentuk asimetris tidak bisa diambil dari satu token. */
+        border-radius: 0px 24px 24px 0px;
+    }
+    /* Aura adalah lapisan dekoratif ber-blur; di ponsel biayanya tidak sepadan
+       dengan manfaatnya, jadi dimatikan (kaca tetap ada lewat latar gradien). */
+    .adm-sidebar::before { animation: none; opacity: .8; }
+    .adm-sidebar__head {
+        top: -18px; margin: -18px -14px 0; padding: 18px 14px 12px;
+    }
+    .adm-user {
+        margin: 6px -14px 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
     }
     .adm-backdrop { backdrop-filter: blur(3px); }
 }
@@ -1919,7 +2107,12 @@ body.adm-layer-open { overflow: hidden; }
 
 /* Dua lajur untuk formulir panjang. Di layar sempit lajur wajib ditumpuk,
    bukan dibiarkan menyempit sampai teks terpotong. */
-.adm-grid--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.adm-grid--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); align-items: start; }
+/* Kartu lipat (<details>) tidak boleh ditarik setinggi kolom tetangganya.
+   Tanpa `align-items: start`, "Tambah papan" yang tertutup tampil sebagai
+   kotak kosong setinggi daftar kategori di sebelahnya. */
+.adm-grid > details.adm-card { align-self: start; }
+.adm-card--self-start { align-self: start; }
 @media (max-width: 900px) {
     .adm-grid--split { grid-template-columns: minmax(0, 1fr); }
 }

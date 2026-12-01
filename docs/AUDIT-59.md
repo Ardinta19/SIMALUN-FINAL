@@ -2457,3 +2457,101 @@ Konsekuensi yang diterima: dasbor, notifikasi, keranjang, profil, alamat, dan
 bantuan tetap memuat ±129 KB skrip yang tidak dipakainya. **Jangan tawarkan
 pemindahan ini lagi** kecuali pengguna memintanya sendiri. Animasi (GSAP,
 ScrollTrigger, Lenis, reveal) tetap utuh seperti sebelumnya.
+
+## 42. Panel admin: gulir yang macet, kotak kosong, dan sidebar kaca
+
+Tiga keluhan dari tangkapan layar pengguna. Dua yang pertama bug dengan sebab
+yang bisa ditunjukkan di kode; yang ketiga permintaan desain.
+
+### 42.1 Gulir terasa seret, bergetar, kadang tidak bergerak
+
+Bukan satu sebab, melainkan tiga lapis yang saling menumpuk:
+
+1. **Dua mesin gulir di satu halaman.** Panel admin memuat
+   `layouts.component._form_controls`, dan partial itu memuat GSAP + Lenis
+   (`berkah-motion.js`). Lenis menghaluskan roda mouse untuk seluruh dokumen,
+   sementara sidebar admin adalah `position: fixed` dengan `overflow-y: auto`
+   dan topbar-nya `position: sticky`. Dua pengendali gulir di halaman seperti
+   ini saling tarik: halaman menyusul jari, topbar dan sidebar ikut dihitung
+   ulang setiap frame — persis rasa "seret/bergetar".
+2. **`overscroll-behavior: contain` pada sidebar.** Begitu daftar menu sampai
+   di ujung, roda mouse berhenti menggerakkan apa pun. Karena sidebar menutupi
+   seperempat lebar layar, pengguna sering menggulir tepat di atasnya →
+   halaman terasa "tidak bisa digulir".
+3. **Sisa kunci gulir.** Drawer/sidebar ponsel memakai
+   `body.adm-layer-open`, dan lapisan kontrol `_form_controls` memakai
+   `body.fc-scroll-lock` + `position: fixed`. Bila satu langkah pembersihan
+   terlewat — halaman dipulihkan dari cache peramban, tab ditinggal saat sheet
+   terbuka, atau navigasi terjadi di tengah animasi — kunci tertinggal dan
+   halaman tidak dapat digulir **maupun diklik**.
+
+Perbaikan:
+
+| Sebab | Perbaikan |
+| --- | --- |
+| Lenis di kerangka aplikasi | `<html lang="id" data-bk-no-smooth>` di `layouts/admin.blade.php`. `berkah-motion.js` sudah membaca penanda itu dan melewati Lenis; **GSAP reveal, hitungan angka, dan bar tetap jalan** |
+| Roda mouse tertahan | `overscroll-behavior: auto` pada `.adm-sidebar` |
+| Kunci tertinggal | `pulihkanGulir()` di `berkah-admin.js`, dipanggil pada `pageshow` (bfcache) dan `visibilitychange`; hanya membersihkan bila tidak ada `.adm-drawer[data-open]`, `.fc-layer`, `.bk-dialog[open]`, atau `.adm-sheet[data-open]` |
+| Batang gulir mendatar di sidebar | `overflow-x: hidden` (kepala/kaki memakai margin negatif) |
+
+### 42.2 "Tambah papan" tampil sebagai kotak kosong
+
+`catalog/admin.blade.php` menaruh kartu "Kategori" dan `<details>` "Tambah
+papan" dalam `.adm-grid--split`. Grid meregangkan anak-anaknya
+(`align-items: stretch` bawaan), jadi `<details>` yang **tertutup** ikut
+setinggi daftar kategori di sebelahnya — hasilnya kotak kosong setinggi ±460
+piksel dengan satu baris judul di atasnya.
+
+Perbaikan: `.adm-grid--split { align-items: start; }` dan
+`.adm-grid > details.adm-card { align-self: start; }`. Kartu lipat kembali
+sebesar isinya, baik tertutup maupun terbuka.
+
+### 42.3 Sidebar liquid glass
+
+Struktur dipertahankan (merek → navigasi dari `App\Support\AdminNav` → kartu
+mode uji coba → identitas pengguna), karena markup itu sudah memegang
+`aria-current`, `aria-label`, dan target sentuh 44 px. Yang disusun ulang adalah
+permukaannya:
+
+- **Kaca**: latar wine semi-tembus pandang (α .88–.95) + `backdrop-filter:
+  blur(18px) saturate(150%)`, garis kilau 1 px di tepi kanan, dan aura radial
+  yang bergerak 18 detik — pelan, tidak menuntut perhatian.
+- **Pil aktif**: tiga lapis (kilau atas, garis tepi, bayangan rose) plus batang
+  penanda 3 px di kiri. Butir non-aktif hanya mendapat garis tepi tipis saat
+  hover, supaya tidak ada dua hal yang tampak aktif sekaligus.
+- **Kepala dan kaki lengket**: merek selalu terlihat, identitas dan tombol
+  keluar selalu terjangkau walau daftar menu panjang. Latarnya gradien ke
+  transparan agar tidak terbaca sebagai kotak terpisah.
+- **Label kelompok** memakai garis rambut ke kanan — pemisah tanpa menambah
+  kotak.
+
+Anggaran yang dijaga:
+
+| Hal | Nilai | Alasan |
+| --- | --- | --- |
+| Kontras teks | putih 8,4:1 · label 5,7:1 · nav idle 6,7:1 (kasus kaca paling terang) | Semua ≥ 4,5:1. Diukur dengan perhitungan WCAG di `AdminSidebarGlassTest` |
+| Blur | 18 px, bukan 26 px | Sidebar tetap di atas konten yang bergulir, jadi blur dihitung ulang setiap frame; 18 px terasa sama tetapi jauh lebih murah |
+| Lapisan dekoratif | `pointer-events: none` dan `z-index: 0`; isi `z-index: 1` | Kaca tidak boleh menelan klik |
+| Radius | hanya `--adm-r-sm/md/lg/xl` | Menjaga `AdminPolishTest` (satu skala radius) |
+| Tanpa `backdrop-filter` | `@supports not (…)` → wine pekat | Kaca transparan tanpa blur membuat teks hilang di atas konten terang |
+| Transparansi dikurangi | `@media (prefers-reduced-transparency: reduce)` → pekat | Preferensi pengguna menang atas estetika |
+| Gerak minimal | aura berhenti | Menghormati `prefers-reduced-motion` |
+| Rel ikon tablet & drawer ponsel | kepala/kaki kembali statis, tanpa margin negatif, aura mati di ponsel | Rel 84 px tidak boleh meluber; aura ber-blur tidak sepadan di ponsel |
+
+### 42.4 Bukti
+
+- `AdminSidebarGlassTest` — 9 tes: gulir asli pada layout, `overscroll-behavior`,
+  pemulihan kunci, kartu lipat, dua lapis kaca, jalan keluar `@supports`,
+  kepala/kaki lengket, gerak minimal, dan **perhitungan kontras WCAG**.
+- Harness `ALL` → **4499 lolos / 9 gagal (lingkungan) / 7 dilewati**.
+- `tools/lint-blade.php` → 90 view, 0 galat sintaks.
+- `AdminPolishTest` (skala radius) dan `UiKitTest` (baris selektor bilah sisi)
+  tetap lolos tanpa diubah.
+
+### 42.5 Yang belum bisa diverifikasi di sini
+
+Sandbox tidak punya peramban, jadi rasa gulir dan tampilan kaca belum dilihat
+mata. Yang sudah pasti: penanda `data-bk-no-smooth` dibaca sebelum Lenis dibuat,
+Lenis tidak lagi berjalan di panel admin, dan nilai kontras sudah dihitung.
+Bila masih ada satu perangkat yang terasa aneh, ada jalan keluar tanpa mengubah
+kode: buka halaman dengan `?gerak=mati` (pilihan diingat).

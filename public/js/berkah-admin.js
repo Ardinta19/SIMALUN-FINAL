@@ -1425,6 +1425,47 @@
     /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
+    /* ── Pemulihan gulir ────────────────────────────────────────────────────
+       Panel admin mengunci gulir saat drawer/sidebar ponsel terbuka
+       (`body.adm-layer-open`) dan lapisan kontrol `_form_controls` mengunci
+       lewat `body.fc-scroll-lock` + `position: fixed`. Bila satu langkah
+       pembersihan terlewat — halaman dipulihkan dari cache peramban, tab
+       ditinggal saat sheet terbuka, atau navigasi terjadi di tengah animasi —
+       kunci itu tertinggal dan halaman tidak bisa digulir maupun diklik.
+
+       Fungsi ini membersihkan sisa kunci tersebut hanya ketika memang tidak
+       ada lapisan yang terbuka. Aman dipanggil berkali-kali. */
+    function pulihkanGulir() {
+        var body = document.body;
+        var root = document.documentElement;
+        var lapisanTerbuka = document.querySelector(
+            '.adm-drawer[data-open="true"], .adm-sidebar[data-open="true"], .fc-layer, .bk-dialog[open], .adm-sheet[data-open="true"]'
+        );
+
+        if (lapisanTerbuka) return;
+
+        body.classList.remove('adm-layer-open');
+
+        var terkunci = body.classList.contains('fc-scroll-lock') || root.classList.contains('fc-scroll-lock');
+        if (!terkunci) return;
+
+        var tersimpan = 0;
+        if (body.style.position === 'fixed') {
+            tersimpan = Math.abs(parseInt(body.style.top || '0', 10)) || 0;
+        }
+
+        body.classList.remove('fc-scroll-lock');
+        root.classList.remove('fc-scroll-lock');
+        body.style.position = '';
+        body.style.top = '';
+        body.style.left = '';
+        body.style.right = '';
+        body.style.width = '';
+        body.style.overflow = '';
+
+        if (tersimpan > 0) window.scrollTo(0, tersimpan);
+    }
+
     function init(scope) {
         var area = scope || document;
         try {
@@ -1468,6 +1509,14 @@
         hashTarget();
 
         on(window, 'hashchange', hashTarget);
+
+        /* Sisa kunci dari kunjungan sebelumnya. `pageshow` menangkap pemulihan
+           dari cache peramban (bfcache); `visibilitychange` menangkap tab yang
+           ditinggal saat sheet masih terbuka. */
+        on(window, 'pageshow', pulihkanGulir);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) pulihkanGulir();
+        });
         // Mengetuk tautan yang sama saat hash-nya sudah sama tidak memicu
         // hashchange; tanpa ini bagian yang ditutup manual tidak terbuka lagi.
         document.addEventListener('click', function (event) {

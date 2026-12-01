@@ -6,7 +6,19 @@
     $admPageTitle = trim($__env->yieldContent('title', 'Admin'));
 @endphp
 <!doctype html>
-<html lang="id">
+{{-- `data-bk-no-smooth`: panel admin memakai gulir asli peramban.
+
+     Lapisan gerak (berkah-motion.js) menjalankan Lenis untuk menghaluskan roda
+     mouse di halaman pelanggan. Di panel admin itu justru merusak: sidebar di
+     sini `position: fixed` dan punya gulir sendiri, topbar lengket, ditambah
+     drawer serta sheet kontrol yang mengunci gulir. Dua mesin gulir di satu
+     halaman membuat gerakan terasa seret/bergetar, dan saat penunjuk berada di
+     atas sidebar (yang gulirnya sendiri sudah habis) roda mouse tidak
+     menggerakkan apa pun — halaman terasa macet.
+
+     Animasi GSAP (reveal, hitungan angka, bar) tetap berjalan: yang dimatikan
+     hanya penghalusan gulir. --}}
+<html lang="id" data-bk-no-smooth>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
