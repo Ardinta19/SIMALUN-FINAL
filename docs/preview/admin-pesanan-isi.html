@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isi pratinjau pesanan admin</title>
+<script>
+    /* Sama dengan layouts/admin.blade.php: tandai JS aktif sejak awal dan
+       hormati preferensi gerak. */
+    (function () {
+        var root = document.documentElement;
+        root.classList.add('adm-js');
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('adm-reduced');
+            }
+        } catch (e) {}
+    })();
+</script>
+<!-- Urutan sama dengan aplikasi: CSS admin, transisi halaman, lalu tema + ui-kit. -->
+<link rel="stylesheet" href="../../public/css/berkah-admin.css">
+<link rel="stylesheet" href="../../public/css/page-transitions.css">
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    /* Pratinjau tema: ?dark=1 memaksa gelap sebelum CSS digambar. */
+    (function () {
+        var paksa = /(^|[?&])dark=1/.test(location.search) ? 'dark' : null;
+        var tersimpan = null;
+        try { tersimpan = localStorage.getItem('bk-theme'); } catch (e) {}
+        document.documentElement.setAttribute('data-theme', paksa || tersimpan || 'light');
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+</head>
+<body class="adm-app">
+<a class="adm-skip" href="#main-content">Langsung ke isi</a>
+
+<aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu admin" data-open="false">
+    <div class="adm-sidebar__head">
+        <a class="adm-brand" href="#">
+            <span class="adm-brand__logo"><img src="../../public/images/logo-104.png" width="104" height="57" alt="Logo Berkah Kreatif"></span>
+            <span class="adm-brand__text">
+                <span class="adm-brand__name">Berkah Kreatif</span>
+                <span class="adm-brand__tag">Panel admin</span>
+            </span>
+        </a>
+        <button type="button" class="adm-side-close" aria-label="Tutup menu"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    </div>
+
+    <nav class="adm-nav" aria-label="Navigasi panel admin">
+        <span class="adm-nav__group">Operasional</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Dasbor</span></a>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span><span>Pesanan sewa</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span><span>Jadwal sewa</span></a>
+        <span class="adm-nav__group">Katalog &amp; penawaran</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package" aria-hidden="true" focusable="false"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/> <path d="M12 22V12"/> <polyline points="3.29 7 12 12 20.71 7"/> <path d="m7.5 4.27 9 5.15"/></svg></span><span>Katalog papan</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles" aria-hidden="true" focusable="false"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/> <path d="M20 2v4"/> <path d="M22 4h-4"/> <circle cx="4" cy="20" r="2"/></svg></span><span>Item tambahan</span></a>
+        <span class="adm-nav__group">Keuangan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Buku kas</span></a>
+        <span class="adm-nav__group">Pemantauan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span><span>Notifikasi</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></span><span>Panduan admin</span></a>
+    </nav>
+
+    <div class="adm-side-card">
+        <span class="adm-side-card__label">Mode uji coba</span>
+        <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
+        <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit. Gunakan data uji sampai pemilik menyatakan siap.</span>
+        <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg> Buka panduan</a>
+    </div>
+
+    <div class="adm-user">
+        <span class="adm-avatar" aria-hidden="true">S</span>
+        <span class="adm-user__meta">
+            <a class="adm-user__name" href="#">Sari</a>
+            <span class="adm-user__role"><a class="adm-user__edit" href="#">Ubah profil</a></span>
+        </span>
+        <button type="submit" class="adm-user__out" aria-label="Keluar dari akun" title="Keluar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+    </div>
+</aside>
+<div class="adm-backdrop" data-open="false" aria-hidden="true"></div>
+
+<div class="adm-main">
+    <header class="adm-topbar">
+        <button type="button" class="adm-topbar__menu" aria-controls="adm-sidebar" aria-expanded="false" aria-label="Buka menu admin"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
+        <a class="adm-iconbtn adm-topbar__back" href="#" aria-label="Kembali" title="Kembali"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/> <path d="M19 12H5"/></svg></a>
+        <nav class="adm-crumbs" aria-label="Remah roti">
+            <a class="adm-crumbs__home" href="#">Dasbor</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <strong>Pesanan sewa</strong>
+        </nav>
+        <div class="adm-topbar__tools">
+            <a class="adm-iconbtn adm-iconbtn--optional" href="#" aria-label="Panduan admin" title="Panduan admin"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Notifikasi admin" title="Notifikasi"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Profil admin" title="Profil"><span class="adm-avatar" aria-hidden="true">S</span></a>
+        </div>
+    </header>
+
+    <main class="adm-content" id="main-content" tabindex="-1">
+        <div class="adm-page-head" data-adm-reveal="head">
+            <div class="adm-page-head__text">
+                <span class="adm-kicker">Operasional</span>
+                <h1>Pesanan sewa</h1>
+                <p class="adm-page-sub"><strong>7 hal</strong> menunggu tindakanmu. Alurnya: konfirmasi → desain → ongkos → pembayaran → serah terima.</p>
+            </div>
+            <div class="adm-actions">
+                <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Jadwal sewa</a>
+                <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Petunjuk pembayaran</a>
+            </div>
+        </div>
+
+        <div class="adm-note adm-note--warn" role="status" data-adm-reveal="note">
+            <span class="adm-note__title">Mode pengujian</span>
+            Pemesanan dan pembayaran belum lengkap; gunakan halaman ini hanya untuk pengujian.
+        </div>
+
+        <nav class="adm-chipbar adm-chipbar--queue" aria-label="Antrean kerja" data-adm-reveal="filters">
+            <span class="adm-chipbar__label">Antrean kerja<span class="adm-chipbar__hint">sesuai alur</span></span>
+            <a class="adm-chip adm-chip--link" href="#" title="Unit yang menunggu dikonfirmasi">Menunggu konfirmasi <span class="adm-chip__count">3</span></a>
+            <a class="adm-chip adm-chip--link" href="#" title="Unit yang menunggu pratinjau desain">Desain <span class="adm-chip__count">2</span></a>
+            <a class="adm-chip adm-chip--link" href="#" title="Ongkos kirim yang belum ditawar">Ongkos <span class="adm-chip__count">1</span></a>
+            <a class="adm-chip adm-chip--link" href="#" title="Bukti bayar yang menunggu diperiksa">Pembayaran <span class="adm-chip__count">2</span></a>
+            <a class="adm-chip adm-chip--link is-quiet" href="#" title="Unit yang seharusnya sudah kembali">Lewat kembali <span class="adm-chip__count">0</span></a>
+            <a class="adm-chip adm-chip--link is-quiet" href="#" title="Masa tenggang DP yang masih terbuka">Masa tenggang DP <span class="adm-chip__count">0</span></a>
+        </nav>
+
+        <form class="adm-toolbar" method="get" data-adm-reveal="filter">
+            <div class="adm-field-grid">
+                <div class="adm-field adm-field--wide">
+                    <label for="adm-order-q">Cari referensi, pelanggan, penerima, atau papan</label>
+                    <input id="adm-order-q" type="search" value="BK-261127-001" autocomplete="off">
+                    <p class="adm-help" id="adm-order-q-hint">Mencari di: nomor referensi, nama atau telepon pelanggan, nama penerima, dan nama papan.</p>
+                </div>
+                <div class="adm-field">
+                    <label for="adm-order-status">Status atau tugas</label>
+                    <select id="adm-order-status">
+                        <option>Semua</option>
+                        <option selected>Tugas: Menunggu konfirmasi</option>
+                    </select>
+                </div>
+                <div class="adm-field">
+                    <label for="adm-order-from">Tanggal acara mulai</label>
+                    <input id="adm-order-from" type="date" value="2026-12-01">
+                </div>
+                <div class="adm-field">
+                    <label for="adm-order-to">Tanggal acara sampai</label>
+                    <input id="adm-order-to" type="date">
+                </div>
+                <div class="adm-field">
+                    <label for="adm-order-sort">Urutkan</label>
+                    <select id="adm-order-sort">
+                        <option>Bawaan</option>
+                        <option selected>Tenggat konfirmasi terdekat</option>
+                    </select>
+                </div>
+            </div>
+            <div class="adm-row">
+                <button class="btn" type="submit">Tampilkan</button>
+                <a class="btn secondary" href="#">Atur ulang filter</a>
+                <span class="adm-help adm-push">3 pesanan ditemukan</span>
+            </div>
+            <p class="adm-toolbar__hint">Pilihan langsung berlaku saat diubah. Daftar memuat pesanan yang punya minimal satu unit sesuai filter; antrean menunggu diurutkan menurut batas konfirmasi terdekat.</p>
+        </form>
+
+        <div class="adm-filterstate">
+            <span class="adm-filterstate__label">Filter aktif</span>
+            <span class="adm-filterstate__chip">Tugas: Menunggu konfirmasi <a class="adm-filterstate__x" href="#" aria-label="Hapus filter tugas">×</a></span>
+            <span class="adm-filterstate__chip">Cari: BK-261127-001 <a class="adm-filterstate__x" href="#" aria-label="Hapus kata kunci">×</a></span>
+            <a class="adm-filterstate__reset" href="#">Atur ulang semua</a>
+        </div>
+
+        <article class="adm-card adm-card--hover" data-adm-reveal="stores" aria-labelledby="adm-order-1">
+            <div class="adm-row adm-row--between adm-row--top">
+                <div class="adm-min0">
+                    <span class="adm-kicker">Pesanan</span>
+                    <h2 id="adm-order-1"><a class="adm-card__link" href="#">Sari Wulandari</a></h2>
+                    <p class="muted adm-note-line">Nomor pesanan <span class="adm-ref">BK-261127-001</span></p>
+                </div>
+                <div class="adm-row adm-row--end adm-row--tight">
+                    <span class="adm-chip">3 unit</span>
+                    <span class="adm-badge adm-badge--pending">2 menunggu</span>
+                    <span class="adm-badge adm-badge--confirmed">1 dikonfirmasi</span>
+                </div>
+            </div>
+
+            <div class="adm-row adm-row--between adm-mt-3">
+                <div class="adm-min0">
+                    <p class="muted adm-flat">papanjumbo1 · moyu</p>
+                    <ul class="adm-stages" aria-label="Tahap pengerjaan tiap unit">
+                        <li class="adm-stages__item" data-state="jalan"><b>1</b> Dikerjakan</li>
+                        <li class="adm-stages__item" data-state="done"><b>1</b> Selesai</li>
+                    </ul>
+                    <p class="adm-help adm-meta">Batas konfirmasi: 24/11/2026 14:05 WIB</p>
+                </div>
+                <a class="btn secondary adm-btn--sm" href="#">Lihat detail pesanan</a>
+            </div>
+
+            <ul class="adm-tasklist" aria-label="Tugas yang menunggu pada pesanan ini">
+                <li class="adm-tasklist__item" data-tone="warn"><a href="#">2 bukti bayar diperiksa</a></li>
+                <li class="adm-tasklist__item" data-tone="warn"><a href="#">Konfirmasi papanjumbo1</a></li>
+                <li class="adm-tasklist__item" data-tone="info"><a href="#">Pratinjau awal moyu</a></li>
+                <li class="adm-tasklist__more">+1 tugas lain</li>
+            </ul>
+        </article>
+
+        <article class="adm-card adm-card--hover" data-adm-reveal="stores" aria-labelledby="adm-order-2">
+            <div class="adm-row adm-row--between adm-row--top">
+                <div class="adm-min0">
+                    <span class="adm-kicker">Pesanan</span>
+                    <h2 id="adm-order-2"><a class="adm-card__link" href="#">Andi Pratama</a></h2>
+                    <p class="muted adm-note-line">Nomor pesanan <span class="adm-ref">BK-261126-014</span></p>
+                </div>
+                <div class="adm-row adm-row--end adm-row--tight">
+                    <span class="adm-chip">1 unit</span>
+                    <span class="adm-badge adm-badge--confirmed">1 dikonfirmasi</span>
+                </div>
+            </div>
+
+            <div class="adm-row adm-row--between adm-mt-3">
+                <div class="adm-min0">
+                    <p class="muted adm-flat">moyu</p>
+                    <ul class="adm-stages" aria-label="Tahap pengerjaan tiap unit">
+                        <li class="adm-stages__item" data-state="jalan"><b>1</b> Didesain</li>
+                    </ul>
+                    <p class="adm-help adm-meta">Dibuat 26/11/2026 09:12 WIB</p>
+                </div>
+                <a class="btn secondary adm-btn--sm" href="#">Lihat detail pesanan</a>
+            </div>
+
+            <ul class="adm-tasklist" aria-label="Tugas yang menunggu pada pesanan ini">
+                <li class="adm-tasklist__item" data-tone="calm"><a href="#">Pelanggan meninjau desain</a></li>
+            </ul>
+        </article>
+
+        <article class="adm-card adm-card--hover" data-adm-reveal="stores" aria-labelledby="adm-order-3">
+            <div class="adm-row adm-row--between adm-row--top">
+                <div class="adm-min0">
+                    <span class="adm-kicker">Pesanan</span>
+                    <h2 id="adm-order-3"><a class="adm-card__link" href="#">Rina Kartika</a></h2>
+                    <p class="muted adm-note-line">Nomor pesanan <span class="adm-ref">BK-261120-003</span></p>
+                </div>
+                <div class="adm-row adm-row--end adm-row--tight">
+                    <span class="adm-chip">2 unit</span>
+                    <span class="adm-badge adm-badge--confirmed">1 dikonfirmasi</span>
+                    <span class="adm-badge adm-badge--cancelled">1 dibatalkan</span>
+                </div>
+            </div>
+
+            <div class="adm-row adm-row--between adm-mt-3">
+                <div class="adm-min0">
+                    <p class="muted adm-flat">papanjumbo1</p>
+                    <p class="adm-help adm-meta">Dibuat 20/11/2026 18:40 WIB</p>
+                </div>
+                <a class="btn secondary adm-btn--sm" href="#">Lihat detail pesanan</a>
+            </div>
+
+            <p class="adm-help adm-flat adm-mt-2">Tidak ada yang menunggu admin di pesanan ini.</p>
+        </article>
+
+        <nav class="bk-page-nav" role="navigation" aria-label="Halaman">
+            <span class="bk-page-nav__link bk-page-nav__edge is-disabled" aria-disabled="true">Sebelumnya</span>
+            <span class="bk-page-nav__current" aria-current="page">1</span>
+            <a class="bk-page-nav__link" href="#">2</a>
+            <a class="bk-page-nav__link" href="#">3</a>
+            <a class="bk-page-nav__link bk-page-nav__edge" href="#">Berikutnya</a>
+        </nav>
+    </main>
+</div>
+
+<nav class="adm-bottomnav" aria-label="Navigasi cepat admin">
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span></a>
+    <a href="#" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg><span>Pesanan</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg><span>Jadwal</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Buku kas</span></a>
+    <button type="button" aria-controls="adm-sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg><span>Lainnya</span></button>
+</nav>
+
+<script>
+    /* Tiruan observer `data-adm-reveal`: tanpa ini semua bagian tetap
+       transparan karena `html.adm-js` mematikan tampilan awal. */
+    (function () {
+        var nodes = document.querySelectorAll('[data-adm-reveal]');
+        Array.prototype.forEach.call(nodes, function (node, index) {
+            window.setTimeout(function () { node.classList.add('is-in'); }, 40 + index * 60);
+        });
+    })();
+</script>
+</body>
+</html>

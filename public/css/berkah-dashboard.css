@@ -986,7 +986,7 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
     margin: 6px 0 0;
     padding: 9px 11px;
     color: var(--adm-ink-3);
-    font-size: var(--adm-fs-13, 13px);
+    font-size: var(--adm-fs-xs, 13px);
     font-weight: 600;
     line-height: var(--adm-lh-snug, 1.45);
 }

@@ -359,3 +359,43 @@ persetujuan, mengosongkan satu isian, lalu memindahkan tab — **24 pemeriksaan
 lolos** (persentase 80% → 100% → 80%, `is-ready`, tiga tahap, tiga label
 tombol). Pratinjau juga tinggal satu papan supaya cocok dengan daftar
 kesiapan dan ringkasan item.
+
+## 13. Cetakan variabel CSS + pratinjau pesanan admin
+
+**Variabel tanpa definisi.** `var(--token)` yang tidak pernah didefinisikan
+tidak memunculkan galat: peramban diam-diam memakai cadangan atau mewarisi nilai
+induk. Tiga temuan nyata:
+
+| Temuan | Akibat | Perbaikan |
+|---|---|---|
+| `var(--adm-fs-13, 13px)` di `berkah-dashboard.css` | Ukuran huruf hanya benar karena cadangan; tokennya tidak ada | `var(--adm-fs-xs, 13px)` |
+| `--theme-accent-light` dipakai chip keranjang tanpa definisi | Aksen pink di tema gelap jatuh ke abu `--theme-ink-lt` | didefinisikan `#f3c6d3` di token gelap |
+| `--theme-line-strong` dipakai batas ringkasan keranjang | Garis kembali ke `--theme-line` yang lebih pudar | didefinisikan `#5d4550` |
+
+Ditambah `--theme-danger-ink` pada rantai warna galat pemilih tanggal
+(`berkah-controls.css`) agar teks galat di tema gelap memakai token bahaya,
+bukan aksen merek.
+
+`tests/Feature/CssTokensTest.php` menjaga ini: semua `--token:` di `public/css`
+dikumpulkan, setiap `var(--token` dicocokkan, dan token yang memang dipasang
+dari markup/skrip (`--mx`, `--bp`, `--adm-i`, `--adm-toast-life`,
+`--bk-ribbon-*`, `--dash-hud-top`) didaftarkan satu per satu sebagai pengecualian
+yang terlihat di code review.
+
+**Cincin fokus chip antrean.** Di bawah 560 px `.adm-chipbar` menjadi satu baris
+bergulir; cincin fokus 3 px terpotong tepi wadah. Ditambahkan
+`.adm-chipbar :is(a, button):focus-visible { outline-offset: -3px }` sehingga
+pilihan yang sedang difokuskan tetap terlihat saat digeser dengan papan ketik.
+
+**Pratinjau baru: `docs/preview/admin-pesanan.html`.** Empat bingkai — 375,
+1024, 1280, dan gelap 1280 — di atas `admin-pesanan-isi.html` yang memakai
+markup dan kelas asli `rental/admin.blade.php`: kerangka sidebar 252 px, topbar,
+bilah bawah ponsel, antrean kerja berhitung, penyaring, chip keadaan filter, tiga
+kartu pesanan (tugas mendesak, tugas tenang, dan pesanan tanpa tugas), serta
+paginasi. Dua puluh ikon diambil langsung dari tabel Lucide
+(`_icon_glyphs.php`) lewat skrip perakit, bukan digambar ulang — jadi geometri
+dan ketebalan garisnya sama dengan aplikasi.
+
+Tes: `PreviewAdminTest` (4 tes) menjaga pratinjau tetap memakai berkas asli,
+bebas sintaks Blade/CDN, memuat bagian penting halaman, dan menampilkan empat
+bingkai. Sandbox: **392 lulus, 0 gagal, 355 dilewati**.

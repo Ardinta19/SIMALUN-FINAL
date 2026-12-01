@@ -2267,6 +2267,10 @@ html[data-theme="dark"] .adm-app {
     }
     .adm-chipbar > * { flex: none; }
     .adm-chipbar__label { position: sticky; left: 0; background: var(--adm-cream); padding-right: 6px; }
+    /* Wadah bergulir memotong cincin fokus 3 px di tepi atas/bawah; cincin
+       dipindah ke dalam chip supaya pilihan yang sedang difokuskan tetap
+       terlihat saat digeser dengan papan ketik. */
+    .adm-chipbar :is(a, button):focus-visible { outline-offset: -3px; }
 }
 
 /* ==========================================================================

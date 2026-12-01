@@ -945,7 +945,7 @@ html[data-theme="dark"] .fc-cal__day.is-blocked {
     font-size: var(--bk-fs-xs, .8125rem);
     font-weight: 700;
     line-height: 1.45;
-    color: var(--bk-danger-ink, var(--bk-wine, #a4133c));
+    color: var(--bk-danger-ink, var(--theme-danger-ink, var(--bk-wine, #a4133c)));
     opacity: 0;
     transform: translateY(-2px);
     transition: opacity .18s var(--bk-ease, ease), transform .18s var(--bk-ease, ease);

@@ -43,6 +43,13 @@ html[data-theme="dark"] {
     --theme-brand: #a12648;
     --theme-brand-strong: #ba365a;
     --theme-accent-text: #eea5b6;
+    /* Aksen untuk teks di atas bidang gelap (chip keranjang, tautan ringkasan):
+       versi lebih terang dari `--theme-accent-text` agar tetap lolos kontras
+       di kartu `--theme-card`. */
+    --theme-accent-light: #f3c6d3;
+    /* Garis yang lebih tegas dari `--theme-line`, untuk batas bidang yang
+       berimpit dengan latar (ringkasan keranjang). */
+    --theme-line-strong: #5d4550;
     --theme-danger-ink: #fbb7be;
     --theme-danger-soft: #3a1f24;
     --theme-danger-line: #5c2c34;
