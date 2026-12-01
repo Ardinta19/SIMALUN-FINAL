@@ -756,6 +756,23 @@ html[data-theme="dark"] :is(.bk-address-card.is-primary) {
     background: var(--theme-surface-2);
 }
 
+/* Chip "menunggu tindakanmu": bidang merah muda terang harus meredup ikut
+   tema, dan tautan di dalamnya butuh latar sendiri supaya tetap terbaca. */
+html[data-theme="dark"] :is(.bk-order-actions) {
+    background: var(--theme-surface-2);
+    border-color: var(--theme-line);
+}
+
+html[data-theme="dark"] :is(.bk-order-actions__title) {
+    color: var(--theme-accent-text);
+}
+
+html[data-theme="dark"] :is(.bk-order-actions__list a) {
+    background: var(--theme-surface);
+    border-color: var(--theme-line);
+    color: var(--theme-accent-text);
+}
+
 html[data-theme="dark"] :is(.bk-order-status span) {
     background: var(--theme-surface-3);
     color: var(--theme-ink-mid);

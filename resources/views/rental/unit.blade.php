@@ -16,7 +16,10 @@
             <li>Jangan kirim pembayaran nyata selama pengujian</li>
         </ul>
     </div>
-</div><div class="items">
+</div>{{-- Kerangka yang sama dengan halaman detail pesanan: `bk-order-detail`
+     menormalkan radius, garis, dan padding kartu `.card` di dalamnya, sehingga
+     halaman unit tidak lagi memakai rupa kartu lama. --}}
+<div class="bk-order-detail"><div class="items">
 @php
     $netPaid = $unit->payments->where('status', 'verified')->sum('amount') - $unit->payments->sum(fn ($payment) => $payment->refunds->sum('amount'));
     $pendingAmount = $unit->payments->where('status', 'pending')->sum('amount');
@@ -141,7 +144,7 @@
 @if($productRating)<p>Rating kamu untuk unit ini: {{ $productRating }} dari 5 bintang.</p>
 @elseif($unit->status === 'confirmed' && $unit->progress === 'returned')<p class="muted">Berikan penilaian setelah unit dikembalikan. Rating produk akan ditampilkan sebagai rata-rata tanpa identitas.</p><form method="post" action="{{ route('rental.product.rating', [$order, $unit]) }}">@csrf<fieldset class="bk-star-rating" @error('rating') aria-invalid="true" aria-describedby="rating-error" @enderror><legend>Nilai produk ini</legend><div class="bk-star-rating__options">@for($i = 5; $i >= 1; $i--)<input type="radio" id="rating-{{ $unit->id }}-{{ $i }}" name="rating" value="{{ $i }}" @checked(is_scalar(old('rating')) && (string) old('rating') === (string) $i) @if($i === 5) required @endif @error('rating') aria-invalid="true" @enderror><label for="rating-{{ $unit->id }}-{{ $i }}"><span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'star', 'size' => 24])</span><span class="bk-sr-only">{{ $i }} bintang</span></label>@endfor</div></fieldset>@error('rating')<p class="bk-field-error" id="rating-error" role="alert">{{ $message }}</p>@enderror<p class="muted">Pilih 1 sampai 5 bintang. Ulasanmu membantu pelanggan lain.</p><p><button type="submit" class="btn secondary">Simpan rating produk</button></p></form>
 @else<p class="muted">Rating tersedia setelah unit selesai dan dikembalikan.</p>@endif</details>
-</article></div><script>
+</article></div></div><script>
 (() => {
     document.querySelectorAll('[data-design-form]').forEach(form => {
     const note = form.querySelector('textarea[name="note"]');

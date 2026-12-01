@@ -46,6 +46,20 @@
                     @endif
                 @endforeach
             </div>
+            @php $tindakan = \App\Support\CustomerActions::fromCounts($order); @endphp
+            @if($tindakan)
+                {{-- Keadaan yang menunggu jawaban pelanggan, disebut langsung di
+                     kartu. Sebelumnya penanda ini hanya ada di beranda, jadi
+                     daftar pesanan menyembunyikan pekerjaan yang tertunda. --}}
+                <div class="bk-order-actions">
+                    <p class="bk-order-actions__title">Menunggu tindakanmu</p>
+                    <p class="bk-order-actions__list">
+                        @foreach($tindakan as $aksi)
+                            <a href="{{ route('rental.orders.show', $order) }}">{{ $aksi['label'] }}@if($aksi['jumlah'] > 1) · {{ $aksi['jumlah'] }} unit @endif</a>
+                        @endforeach
+                    </p>
+                </div>
+            @endif
             @if($order->working_units_count || $order->ready_units_count || $order->done_units_count)
                 {{-- Putaran 35: satu baris progres yang bisa dibaca tanpa membuka
                      detail. Tanpa ini, pelanggan harus membuka tiap unit untuk

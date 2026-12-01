@@ -549,7 +549,8 @@ html:not(.bk-enhanced) .bk-header-space{height:auto!important;min-height:0;paddi
     .bk-like,
     .bk-variant,
     .bk-search__chip,
-    .bk-tracking-item__actions a {
+    .bk-tracking-item__actions a,
+    .bk-order-actions__list a {
         min-height: var(--bk-touch);
     }
 }
@@ -3077,6 +3078,53 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
 .cart-dates__note {
     font-weight: 600;
     color: #8a6a72;
+}
+
+/* Keadaan yang menunggu tindakan pelanggan, langsung di kartu daftar pesanan.
+   Bentuknya mengikuti chip tindakan di beranda supaya satu keadaan tidak
+   muncul dengan dua rupa. */
+.bk-order-actions {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fdf2f5;
+    border: 1px solid #f0dbe1;
+}
+
+.bk-order-actions__title {
+    margin: 0;
+    color: #85092d;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.bk-order-actions__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.bk-order-actions__list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #eed6dc;
+    color: #85092d;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.bk-order-actions__list a:focus-visible {
+    outline: 3px solid #bc5b75;
+    outline-offset: 3px;
 }
 
 /* Baris kendali: stepper · subtotal · aksi. */

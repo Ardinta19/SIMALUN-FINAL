@@ -1926,7 +1926,7 @@ bawah ini.
 | **T1** | Dasbor menghitung empat hal yang tidak pernah dicetak: lima pesanan terakhir, jumlah pesanan, jumlah unit aktif, jumlah notifikasi | `DashboardController::customer()` vs `roles/customer/dashboard.blade.php` — keempat variabel muncul 0 kali di view | 3 kueri `count()` + 1 `get()` per muat dasbor |
 | **T2** | Daftar `/sewa` tidak menandai pesanan yang **menunggu tindakan pelanggan**, padahal dasbor punya penandanya | `bk-tracking-item__actions` hanya ada di dasbor; `rental/index.blade.php` tidak menghitung ongkos/desain/pembayaran | Pelanggan harus membuka tiap pesanan untuk tahu "saya harus apa?" — keluhan yang sama dengan yang dulu diselesaikan di dasbor |
 | **T3** | Detail pesanan mencetak daftar unit **dua kali**: ringkasan `_ordered_items` lalu "Rincian dan tindakan tiap papan" | `rental/show.blade.php` baris include `_ordered_items` dan blok `div.items` tepat di bawahnya | Halaman panjang; pembaca mengira dua daftar itu isinya berbeda |
-| **T4** | Dua bahasa visual bercampur: 7 blok masih `class="card body"` (4 di `show`, 3 di `unit`) sementara sisanya `bk-*` | `grep -c 'class="card'` | Radius, padding, dan bayangan kartu tidak sama dengan kartu pesanan di `/sewa` |
+| **T4** | Dua bahasa visual bercampur: halaman **unit** memakai 3 kartu `.card body` lama, sedangkan halaman detail pesanan sudah menormalkannya | `grep -c 'class="card'` → 4 di `show`, 3 di `unit`. **Koreksi setelah diperiksa**: `show` dibungkus `.bk-order-detail`, dan `.bk-order-detail .card` + `.card.body` sudah menormalkan radius 22 px, padding, dan garisnya — jadi 4 kartu di `show` **tidak** bermasalah. Yang terpapar hanya `unit` | Kartu di halaman unit beradius 20 px dan berpadding lain daripada kartu pesanan di halaman sebelumnya |
 | **T5** | Berat kiriman: **±343 KB JS + ±277 KB CSS** per halaman pelanggan, tanpa kompresi | `berkah-controls.js` 100 KB, gsap 72 KB, ScrollTrigger 44 KB, `berkah-ui-kit.js` 28 KB, `berkah-motion.js` 28 KB, lenis 20 KB, `berkah-experience.js` 17 KB, varian 12 KB, pencarian 11 KB, ribbon 8 KB, cart-live 6 KB, price 6 KB, scramble 5 KB, page-transitions 1 KB, smart-back 1 KB; CSS: experience 130 + theme 62 + ui-kit 52 + controls 23 + motion 9 + fonts 2 + page-transitions 1 + blok `<style>` sebaris 7 KB | Inilah "terasa lambat" di ponsel: halaman pesanan memuat mesin form, animasi, dan varian warna yang tidak dipakai |
 | **T6** | Aturan bisnis ikut ditulis di Blade: batas tenggang rating dihitung ulang di `show`, dua kebijakan tenggat di-`app()` di `unit` | `$ratingGrace`, `app(RentalPaymentDeadline::class)` | Satu perubahan aturan harus diubah di dua tempat; tidak ada tes yang menjaga keduanya tetap sama |
 | **T7** | Sisa pembungkus `@foreach(collect([$unit]) as $unit)` dan `.items` lama di halaman unit | `rental/unit.blade.php` | Membingungkan saat dibaca, tanpa manfaat |
@@ -1981,3 +1981,69 @@ halaman yang membutuhkannya", "tidak muncul di halaman pesanan").
   `AdminClarityTest` hanya memeriksa metode `admin()` pada pengendali yang sama
   (`min('confirmation_deadline')`, `hariIniTerima`, `hariIniKembali`), bukan
   `customer()`.
+
+## 34. Putaran T2 + T4: "menunggu tindakanmu" di daftar pesanan, kartu unit diseragamkan
+
+Dikerjakan sesuai pilihan pengguna: kerjakan T2 dan T4 lebih dulu, T5
+(performa) menyusul. Animasi tetap dipertahankan di semua halaman pelanggan,
+jadi rencana T5 nanti hanya memindahkan skrip katalog/keranjang — bukan
+memangkas GSAP/Lenis.
+
+### 34.1 T2 — daftar pesanan menyebut pekerjaan yang tertunda
+
+Sebelumnya penanda "setujui ongkos / tinjau desain / bukti bayar ditolak"
+hanya dihitung di beranda pelanggan, dengan **memuat** relasi `previews` dan
+`payments` untuk empat unit. Daftar `/sewa` tidak punya penanda apa pun.
+
+Yang ditambahkan:
+
+| Bagian | Isi |
+| --- | --- |
+| `RentalOrderUnit` | Tiga scope: `awaitingTransportApproval`, `awaitingDesignReview`, `withRejectedPayment` — semuanya mengecualikan unit yang sudah dikembalikan, dan scope ongkos hanya menyentuh unit yang memang diantar/dijemput |
+| `App\Support\CustomerActions` | `CHIPS` (alias `withCount` → label), `counts()` (alias yang dipasang ke query), `fromCounts()` (label yang benar-benar tampil, nol dilewati) |
+| `RentalOrderController::index()` | Tiga hitungan digabung ke `withCount` yang sudah ada — **tidak** ada query kedua dan tidak ada unit yang dimuat |
+| `rental/index.blade.php` | Chip "Menunggu tindakanmu" di kartu, menautkan ke detail pesanan; jumlah unit ikut disebut bila lebih dari satu |
+| CSS | `.bk-order-actions*` mengikuti rupa chip di beranda; sasaran sentuh 44 px di `pointer: coarse`; varian tema gelap di `berkah-theme.css` |
+
+Kenapa dihitung di query: daftar menampilkan 20 pesanan per halaman. Memuat
+relasi untuk menghitungnya berarti ratusan baris unit dan pembayaran per
+halaman — persis pola yang membuat halaman terasa lambat di ponsel.
+
+### 34.2 T4 — halaman unit memakai kerangka kartu yang sama
+
+Pemeriksaan ulang mengoreksi temuan awal: 4 kartu di `rental/show` **sudah**
+dinormalkan oleh `.bk-order-detail .card` (radius 22 px, padding
+`clamp(16px, 2.6vw, 22px)`). Yang benar-benar berbeda hanya `rental/unit`,
+karena halamannya tidak memakai kerangka itu.
+
+Perbaikan: isi halaman unit dibungkus `<div class="bk-order-detail">`, jadi
+kartu `.card` di dalamnya otomatis ikut radius, garis, padding, dan jarak yang
+sama dengan halaman sebelumnya — tanpa satu baris CSS baru dan tanpa menyalin
+aturan.
+
+### 34.3 Penjaga baru
+
+`tests/Feature/CustomerOrderActionsTest.php` (7 tes, semuanya lolos tanpa
+basis data):
+
+- ketiga scope ada dan memakai syarat yang benar (dibaca dari sumber, bukan
+  `method_exists()`, supaya bisa jalan tanpa `vendor/`);
+- hitungan ikut `withCount` — tes menghitung `substr_count($controller,
+  'withCount(') === 1` supaya tidak ada query kedua yang menyelinap;
+- chip benar-benar dicetak dan menautkan ke detail pesanan;
+- alias `withCount` dan label `CHIPS` tidak bisa berbeda (setiap alias wajib
+  punya label);
+- angka nol tidak menghasilkan chip;
+- CSS chip, cincin fokus, aturan 44 px `pointer: coarse`, dan tema gelap ada;
+- halaman unit memakai `bk-order-detail` dan aturan penormalkan kartunya ada.
+
+### 34.4 Bukti
+
+- `tools/lint-blade.php` → 89 view, 0 galat sintaks.
+- Harness `ALL` → **4383 lolos / 12 gagal** (keduabelasnya kegagalan
+  lingkungan: `Illuminate\…`, `config()`, permintaan HTTP).
+- `/tmp/uji-tampilan.php` **775/0**; kurung CSS 1042/1042 (experience) dan
+  288/288 (theme).
+- Yang belum bisa saya buktikan di sini: tampilan chip pada data nyata dan
+  query `withCount` terhadap MySQL — keduanya butuh basis data, jadi minta
+  konfirmasi lewat `php artisan test` di mesin pengguna.

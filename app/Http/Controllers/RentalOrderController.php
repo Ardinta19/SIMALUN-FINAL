@@ -415,7 +415,14 @@ class RentalOrderController extends Controller
                     // query (bukan di view) supaya tidak ada N+1.
                     'units as working_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'production'),
                     'units as ready_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'ready'),
-                    'units as done_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'returned')])
+                    'units as done_units_count' => fn ($q) => $q->where('status', 'confirmed')->where('progress', 'returned')]
+                    /*
+                     * Tiga keadaan yang menunggu tindakan pelanggan. Dihitung
+                     * di query yang sama supaya kartu daftar bisa mengatakan
+                     * "ada yang harus kamu kerjakan" tanpa memuat unit dan
+                     * tanpa membuka pesanan satu per satu.
+                     */
+                    + \App\Support\CustomerActions::counts())
                 // Nama papan per pesanan untuk kartu daftar; hanya tiga kolom supaya
                 // ringan, dan sekaligus mencegah N+1 saat kartu menyebut isinya.
                 ->with(['units' => fn ($q) => $q->select('id', 'rental_order_id', 'product_name', 'variant_name')->orderBy('id')])

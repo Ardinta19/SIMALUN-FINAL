@@ -95,6 +95,42 @@ class RentalOrderUnit extends Model
             ->where('payment_review_hold', true)
             ->where('progress', '!=', 'returned');
     }
+    /*
+     * Tiga keadaan "menunggu tindakan pelanggan", ditulis sebagai scope supaya
+     * daftar pesanan bisa menghitungnya di dalam query (withCount) tanpa
+     * memuat seluruh unit. Sebelumnya keadaan ini hanya dihitung di beranda
+     * pelanggan dengan memuat relasi, jadi daftar pesanan tidak bisa
+     * menunjukkannya sama sekali.
+     *
+     * Aturannya sama dengan penanda di beranda: unit yang sudah dikembalikan
+     * tidak lagi menunggu apa pun, dan penawaran ongkos hanya berlaku pada
+     * unit yang memang diantar/dijemput.
+     */
+    public function scopeAwaitingTransportApproval($query)
+    {
+        return $query->where('status', self::STATUS_CONFIRMED)
+            ->where('progress', '!=', 'returned')
+            ->whereNotNull('transport_quote')
+            ->whereNull('transport_approved_at')
+            ->where(function ($q) {
+                $q->where('delivery_method', 'delivery')->orWhere('return_method', 'collection');
+            });
+    }
+
+    public function scopeAwaitingDesignReview($query)
+    {
+        return $query->where('status', self::STATUS_CONFIRMED)
+            ->where('progress', '!=', 'returned')
+            ->whereHas('previews', fn ($q) => $q->where('status', 'pending'));
+    }
+
+    public function scopeWithRejectedPayment($query)
+    {
+        return $query->where('status', self::STATUS_CONFIRMED)
+            ->where('progress', '!=', 'returned')
+            ->whereHas('payments', fn ($q) => $q->where('status', 'rejected'));
+    }
+
     public function previews(): HasMany { return $this->hasMany(RentalDesignPreview::class)->orderByDesc('version'); }
     /** Item tambahan yang dipilih pelanggan untuk unit ini. */
     public function addons(): HasMany { return $this->hasMany(RentalOrderUnitAddon::class)->orderBy('id'); }
