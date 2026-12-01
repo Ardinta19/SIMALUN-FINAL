@@ -17,6 +17,21 @@
 <body>
 @include('layouts.component._skip_link')
 <main class="auth-shell" id="main-content" tabindex="-1"><section class="auth-intro"><a class="auth-brand" href="{{ route('welcome') }}"><img src="{{ asset('images/logo-104.png') }}" width="104" height="57" alt=""><span>Berkah Kreatif<small>{{ \App\Support\Laundry::tagline() }}</small></span></a><div class="auth-intro-copy"><span class="auth-eyebrow">Apresiasi</span><h1>Sampaikan apresiasi.</h1><p>Sebuah apresiasi sederhana untuk momen istimewa.</p></div></section><section class="auth-main"><div class="auth-card"><span class="auth-eyebrow">Suka publik</span><h2>{{ $likes }} suka</h2><p>Untuk menjaga privasi, halaman ini tidak menampilkan rincian maupun identitas pemilik pesanan.</p>
-@if(auth()->check() && auth()->user()->role === 'customer')<form method="post" action="{{ route('rental.order.like', $token) }}">@csrf<input type="hidden" name="liked" value="{{ $liked ? '0' : '1' }}"><button type="submit" class="auth-button" aria-pressed="{{ $liked ? 'true' : 'false' }}"><span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'heart', 'size' => 20])</span> {{ $liked ? 'Batalkan suka' : 'Beri suka' }}</button></form>@elseif(!auth()->check())<p>Masuk sebagai pelanggan untuk memberi suka. Simpan tautan ini agar bisa kembali setelah masuk.</p><a class="auth-button" href="{{ route('login') }}">Masuk</a>@else<p>Masuk sebagai pelanggan untuk memberi suka.</p>@endif
+{{-- Tombol suka langsung di halaman ini, termasuk untuk tamu. Dulu tamu hanya
+     melihat tombol "Masuk", sehingga penerima tautan dari WhatsApp (yang
+     umumnya tidak punya akun) berhenti sebelum menyukai. Sekarang suka tamu
+     dicatat per peramban lewat cookie `bk_visitor`, dan pelanggan yang masuk
+     tetap memakai akunnya. --}}
+<form method="post" action="{{ route('rental.order.like', $token) }}">
+    @csrf
+    <input type="hidden" name="liked" value="{{ $liked ? '0' : '1' }}">
+    <button type="submit" class="auth-button" aria-pressed="{{ $liked ? 'true' : 'false' }}">
+        <span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'heart', 'size' => 20])</span>
+        {{ $liked ? 'Batalkan suka' : 'Beri suka' }}
+    </button>
+</form>
+@guest
+<p class="auth-hint">Tidak perlu akun — suka tersimpan di peramban ini.</p>
+@endguest
 </div></section></main>@include('layouts.component._ui_kit')
 </body></html>

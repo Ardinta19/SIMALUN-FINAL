@@ -359,7 +359,9 @@ class RentalOrderController extends Controller
         $order->load(['references', 'units' => fn ($query) => $query->orderBy('id'), 'units.previews', 'units.addons', 'units.payments']);
         $rating = DB::table('rental_order_reviews')->where('rental_order_id', $order->id)->value('rating');
         $likeShare = DB::table('rental_order_like_shares')->where('rental_order_id', $order->id)->first();
-        $likeCount = DB::table('rental_order_likes')->where('rental_order_id', $order->id)->count();
+        // Suka dari pengunjung tanpa akun ikut dihitung (OrderAppreciation),
+        // supaya angka di halaman pesanan sama dengan angka di tautan apresiasi.
+        $likeCount = \App\Support\OrderAppreciation::count((int) $order->id);
         return view('rental.show', compact('order', 'rating', 'likeShare', 'likeCount'));
     }
 

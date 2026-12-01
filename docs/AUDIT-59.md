@@ -3148,3 +3148,59 @@ Sisi **pelanggan** masih menyisakan tiga titik:
    sebelum sampai ke bagian "Rincian dan tindakan tiap papan".
 
 Ketiganya tercatat sebagai pekerjaan berikutnya, bukan perubahan di putaran ini.
+
+## 52. "Admin tidak tahu sudah sampai langkah apa" dan "kenapa suka harus pindah halaman?"
+
+Dua keluhan pemilik usaha setelah memakai panel admin dan tautan apresiasi.
+
+### 52.1 Panel admin: jejak tahap + aksi di tempat
+
+Sebelumnya kartu unit hanya memuat chip **"Tahap 1/5"** tanpa nama tahap, dan
+urutan lengkapnya tersembunyi di lipatan *"Riwayat dan perkembangan"* di dasar
+kartu. Tombol "Mulai pengerjaan" juga terhalang oleh pratinjau desain yang belum
+ada, sehingga admin harus menggulir ke lipatan *"Pratinjau desain"*, mengunggah,
+lalu menggulir balik ke atas.
+
+Perubahan:
+
+1. **`rental/_unit_trail.blade.php`** — lima tahap tampil sekaligus di bawah
+   judul unit: tahap lewat diberi centang, tahap sekarang diwarnai wine, sisanya
+   abu-abu (`aria-current="step"` untuk pembaca layar). Semua dari data, tanpa
+   JavaScript.
+2. **`rental/_design_upload.blade.php`** — form unggah pratinjau dijadikan
+   partial dan dipakai dua tempat: di dalam panel "Langkah berikutnya" (saat
+   itulah penghalangnya) dan di lipatan Pratinjau desain (untuk versi
+   berikutnya). `$designPrefix` menjaga id kolom tetap unik karena kedua salinan
+   bisa tampil di halaman yang sama.
+
+Yang **tidak** diambil: menggabungkan semua unit dalam satu formulir raksasa.
+Alasannya teknis sekaligus praktis — satu formulir berarti satu validasi untuk
+semua unit, sehingga satu kolom salah menghapus isian unit lain, dan aksi yang
+berbeda (konfirmasi, unggah desain, verifikasi bukti) punya izin serta berkas
+berbeda. Tujuan "tidak perlu menggulir" dicapai dengan menaruh aksinya di
+tempat penghalangnya, bukan dengan menyatukan formulir.
+
+### 52.2 Tautan apresiasi: tamu boleh menekan suka
+
+Halaman `/apresiasi/{token}` dulu hanya menampilkan tombol "Beri suka" untuk
+pelanggan yang **sudah masuk**; tamu melihat tombol "Masuk" dan diminta menyimpan
+tautannya sendiri. Padahal tautan ini dibagikan lewat WhatsApp kepada orang yang
+justru belum tentu punya akun.
+
+Perubahan:
+
+- Tabel baru **`rental_order_guest_likes`** (satu baris per peramban, kunci unik
+  `rental_order_id + visitor_key`) — tabel terpisah, bukan membuat `user_id`
+  menjadi nullable, karena mengubah kolom berkunci asing berisiko di MySQL
+  produksi.
+- **`App\Support\OrderAppreciation`** menjadi satu-satunya penghitung suka:
+  akun (`rental_order_likes`) + tamu (`rental_order_guest_likes`). Halaman
+  pesanan pelanggan memakainya juga, jadi angkanya tidak bisa berbeda.
+- Cookie `bk_visitor` (32 heksa, `httpOnly`, `SameSite=Lax`, satu tahun) dibuat
+  server saat pertama dibutuhkan; nilai yang tidak cocok pola diabaikan.
+- Rute `POST /apresiasi/{token}/suka` **keluar** dari `role:customer` dan
+  memakai `throttle:20,1`.
+
+Bukti: `tests/Feature/AppreciationAndAdminFlowTest.php` (8 kasus, tanpa basis
+data) dan `tests/Feature/PublicAppreciationTest.php` (5 kasus, dengan basis
+data).

@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\RentalOrder;
+use App\Models\User;
+use App\Support\OrderAppreciation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * Tautan apresiasi harus bisa disukai oleh orang tanpa akun.
+ *
+ * Pengunjung yang membuka tautan dari WhatsApp tidak punya akun, jadi tombol
+ * suka tidak boleh menyuruh mereka masuk lebih dulu. Identitas penekan disimpan
+ * sebagai cookie `bk_visitor` di server, satu baris per peramban.
+ */
+class PublicAppreciationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private RentalOrder $order;
+
+    private string $token;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $customer = User::factory()->create();
+        $customer->forceFill(['role' => 'customer'])->save();
+
+        $this->order = RentalOrder::create([
+            'reference' => (string) Str::uuid(),
+            'customer_id' => $customer->id,
+            'confirmation_deadline' => now()->addDay(),
+        ]);
+
+        $this->token = Str::random(64);
+
+        DB::table('rental_order_like_shares')->insert([
+            'rental_order_id' => $this->order->id,
+            'token' => $this->token,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_tamu_melihat_tombol_suka_tanpa_diarahkan_masuk(): void
+    {
+        $jawaban = $this->get(route('rental.likes.public', $this->token));
+
+        $jawaban->assertOk();
+        $jawaban->assertSee('Beri suka');
+        $jawaban->assertSee('Tidak perlu akun');
+        $jawaban->assertDontSee('Masuk sebagai pelanggan untuk memberi suka');
+    }
+
+    public function test_tamu_bisa_menekan_suka_langsung(): void
+    {
+        $this->post(route('rental.order.like', $this->token), ['liked' => '1'])
+            ->assertRedirect();
+
+        $this->assertSame(1, OrderAppreciation::count((int) $this->order->id));
+    }
+
+    public function test_suka_tamu_tidak_berlipat_ganda_untuk_peramban_yang_sama(): void
+    {
+        $kunci = str_repeat('a', 32);
+
+        OrderAppreciation::toggle((int) $this->order->id, true, null, $kunci);
+        OrderAppreciation::toggle((int) $this->order->id, true, null, $kunci);
+
+        $this->assertSame(1, OrderAppreciation::count((int) $this->order->id));
+
+        OrderAppreciation::toggle((int) $this->order->id, false, null, $kunci);
+
+        $this->assertSame(0, OrderAppreciation::count((int) $this->order->id));
+    }
+
+    public function test_pelanggan_masuk_tetap_memakai_akunnya(): void
+    {
+        $pelanggan = User::factory()->create();
+        $pelanggan->forceFill(['role' => 'customer'])->save();
+
+        $this->actingAs($pelanggan)
+            ->post(route('rental.order.like', $this->token), ['liked' => '1'])
+            ->assertRedirect();
+
+        $this->actingAs($pelanggan)
+            ->post(route('rental.order.like', $this->token), ['liked' => '1'])
+            ->assertRedirect();
+
+        $this->assertSame(1, OrderAppreciation::count((int) $this->order->id));
+        $this->assertSame(
+            1,
+            DB::table('rental_order_likes')->where('rental_order_id', $this->order->id)->count()
+        );
+        $this->assertSame(
+            0,
+            DB::table('rental_order_guest_likes')->where('rental_order_id', $this->order->id)->count(),
+            'Pelanggan yang masuk tidak boleh dicatat sebagai tamu.'
+        );
+    }
+
+    public function test_tautan_tidak_aktif_tetap_404(): void
+    {
+        $this->get(route('rental.likes.public', Str::random(64)))->assertNotFound();
+    }
+}

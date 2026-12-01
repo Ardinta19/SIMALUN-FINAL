@@ -44,6 +44,11 @@ Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
 Route::get('/cari/saran', SearchSuggestionController::class)->middleware('throttle:60,1')->name('search.suggest');
 Route::get('/katalog/{product}/ketersediaan', [RentalCatalogController::class, 'availability'])->middleware('throttle:60,1')->name('catalog.availability');
 Route::get('/apresiasi/{token}', [RentalFeedbackController::class, 'publicShare'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1')->name('rental.likes.public');
+// Suka dari tautan apresiasi bisa ditekan tanpa masuk — penerima tautan dari
+// WhatsApp umumnya tidak punya akun. Identitas penekan disimpan sebagai cookie
+// `bk_visitor` (lihat RentalFeedbackController::visitorKey), dan throttle
+// menjaga agar satu peramban tidak membanjiri hitungan.
+Route::post('/apresiasi/{token}/suka', [RentalFeedbackController::class, 'orderLike'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:20,1')->name('rental.order.like');
 Route::get('/keranjang', [RentalCartController::class, 'index'])->name('cart.index');
 Route::post('/keranjang/{product}', [RentalCartController::class, 'store'])->middleware('throttle:30,1')->name('cart.store');
 Route::post('/keranjang/unit/{item}/tambah', [RentalCartController::class, 'duplicate'])->middleware('throttle:30,1')->name('cart.duplicate');
@@ -129,7 +134,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/sewa/{order}/unit/{unit}/rating', [RentalFeedbackController::class, 'productRating'])->middleware('throttle:10,1')->name('rental.product.rating');
         Route::post('/sewa/{order}/rating', [RentalFeedbackController::class, 'orderRating'])->middleware('throttle:10,1')->name('rental.order.rating');
         Route::post('/sewa/{order}/bagikan-suka', [RentalFeedbackController::class, 'share'])->middleware('throttle:10,1')->name('rental.order.share');
-        Route::post('/apresiasi/{token}/suka', [RentalFeedbackController::class, 'orderLike'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('rental.order.like');
         Route::post('/sewa/unit/{unit}/setujui-ongkos', [RentalOrderController::class, 'approveTransport'])->name('rental.transport.approve');
         Route::post('/sewa/unit/{unit}/tolak-ongkos', [RentalOrderController::class, 'rejectTransport'])->name('rental.transport.reject');
         Route::post('/sewa/unit/{unit}/batal', [RentalOrderController::class, 'cancelByCustomer'])->name('rental.cancel.customer');

@@ -84,15 +84,16 @@
                     // Satu label keadaan, bukan status + progres yang bisa
                     // bertentangan. Data impor lama bisa punya `progress` kosong.
                     $tahapKunci = $unit->progress ?: 'waiting';
-                    $tahapUnit = \App\Support\RentalLabels::progressStep($tahapKunci);
                     $keadaanUnit = \App\Support\RentalLabels::unitState($unit->status, $tahapKunci);
                 @endphp
                 <span class="adm-state" data-tone="{{ $keadaanUnit['tone'] }}">{{ $keadaanUnit['label'] }}</span>
-                @if($unit->status === 'confirmed')
-                    <span class="adm-chip adm-chip--stage">Tahap {{ ($tahapUnit ?? 0) + 1 }}/{{ count(\App\Support\RentalLabels::PROGRESS_STEPS) }}</span>
-                @endif
             </div>
         </div>
+
+        {{-- Lima tahap sekaligus, langsung di bawah judul unit. Dulu urutan ini
+             hanya ada di lipatan "Riwayat dan perkembangan" di dasar kartu,
+             sehingga admin harus menggulir untuk tahu unit sudah sampai mana. --}}
+        @include('rental._unit_trail', ['unit' => $unit])
 
         @if(! ($unit->status === 'confirmed' && ($unit->progress ?: 'waiting') === 'returned'))
             @include('rental.admin-next-step', ['unit' => $unit])
@@ -392,22 +393,9 @@
                     </div>
                 @endforeach
 
-                @if($unit->status === 'confirmed' && $unit->progress === 'waiting')
-                    <form class="adm-stack" method="post" action="{{ route('admin.rental.design.store', $unit) }}" enctype="multipart/form-data">
-                        @csrf
-                        <div class="adm-field-grid">
-                            <div class="adm-field">
-                                <label for="design-image-{{ $unit->id }}">Gambar pratinjau (JPG, PNG, WebP; maksimal 5 MB)</label>
-                                <input id="design-image-{{ $unit->id }}" type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
-                            </div>
-                            <div class="adm-field">
-                                <label for="design-note-{{ $unit->id }}">Catatan admin</label>
-                                <textarea id="design-note-{{ $unit->id }}" placeholder="Contoh: Versi 1 - bunga putih, pita hitam, tulisan &quot;Turut berduka cita&quot;." name="admin_note" maxlength="2000"></textarea>
-                            </div>
-                        </div>
-                        <div><button class="btn secondary" type="submit">Unggah pratinjau</button></div>
-                    </form>
-                @endif
+                {{-- Form yang sama dipakai panel "Langkah berikutnya" di atas;
+                     partial menjaga kolom dan id-nya tetap satu sumber. --}}
+                @include('rental._design_upload', ['unit' => $unit])
             </div>
         </details>
 

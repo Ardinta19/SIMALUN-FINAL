@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\RentalOrder;
 use App\Models\RentalOrderUnit;
 use App\Models\RentalProduct;
+use App\Support\OrderAppreciation;
 use App\Support\OrderRating;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -79,26 +81,64 @@ class RentalFeedbackController extends Controller
         return back()->with('success', $request->boolean('enabled') ? 'Tautan suka publik siap dibagikan.' : 'Tautan suka publik dinonaktifkan.');
     }
 
-    public function publicShare(string $token)
+    public function publicShare(Request $request, string $token)
     {
         $share = DB::table('rental_order_like_shares')->where('token', $token)->first();
         abort_unless($share, 404);
-        $likes = DB::table('rental_order_likes')->where('rental_order_id', $share->rental_order_id)->count();
-        $liked = auth()->check() && DB::table('rental_order_likes')->where('rental_order_id', $share->rental_order_id)->where('user_id', auth()->id())->exists();
-        return response()->view('rental.public-like', compact('token', 'likes', 'liked'))->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer')->header('X-Robots-Tag', 'noindex, nofollow');
+
+        $visitorKey = $this->visitorKey($request);
+        $likes = OrderAppreciation::count((int) $share->rental_order_id);
+        $liked = OrderAppreciation::liked((int) $share->rental_order_id, auth()->id(), $visitorKey);
+
+        return response()
+            ->view('rental.public-like', compact('token', 'likes', 'liked'))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    /**
+     * Tamu boleh menyukai langsung dari halaman apresiasi.
+     *
+     * Identitasnya bukan akun, melainkan cookie `bk_visitor` yang dibuat di sini
+     * bila belum ada. Pelanggan yang sudah masuk tetap memakai akunnya supaya
+     * suka yang pernah diberikan tetap bisa dicabut dari perangkat mana pun.
+     */
     public function orderLike(Request $request, string $token)
     {
-        $data = $request->validate(['liked' => ['required', 'in:0,1']]);
-        DB::transaction(function () use ($request, $token, $data) {
-            $share = DB::table('rental_order_like_shares')->where('token', $token)->lockForUpdate()->first();
-            abort_unless($share, 404);
-            $likes = DB::table('rental_order_likes')->where('rental_order_id', $share->rental_order_id)->where('user_id', $request->user()->id);
-            if ($request->boolean('liked')) {
-                if (! $likes->exists()) DB::table('rental_order_likes')->insert(['rental_order_id' => $share->rental_order_id, 'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
-            } else $likes->delete();
-        }, 3);
+        $request->validate(['liked' => ['required', 'in:0,1']]);
+
+        $share = DB::table('rental_order_like_shares')->where('token', $token)->first();
+        abort_unless($share, 404);
+
+        $userId = $request->user()?->id;
+        $visitorKey = $userId === null ? $this->visitorKey($request) : null;
+
+        OrderAppreciation::toggle((int) $share->rental_order_id, $request->boolean('liked'), $userId, $visitorKey);
+
         return back();
+    }
+
+    /**
+     * Kunci pengunjung dari cookie, dibuat sekali lalu dipakai ulang.
+     *
+     * Hanya 32 karakter heksa (16 byte acak) yang diterima; nilai lain dianggap
+     * tidak ada supaya cookie yang diubah tangan tidak bisa menimpa suka orang
+     * lain. Cookie disimpan satu tahun, `httpOnly`, dan `SameSite=Lax` agar
+     * tidak ikut terkirim dari situs lain.
+     */
+    private function visitorKey(Request $request): string
+    {
+        $key = (string) $request->cookie('bk_visitor');
+
+        if (preg_match('/^[a-f0-9]{32}$/', $key) === 1) {
+            return $key;
+        }
+
+        $key = bin2hex(random_bytes(16));
+
+        Cookie::queue('bk_visitor', $key, 60 * 24 * 365, '/', null, null, true, false, 'lax');
+
+        return $key;
     }
 }

@@ -114,6 +114,15 @@
                 <div><button class="btn secondary" type="submit">Lanjutkan unit</button></div>
             </form>
         @elseif($nextStep)
+            @if($nextStepBlocker && $nextStepAnchor === 'desain' && $unit->progress === 'waiting')
+                {{-- Penghalangnya pratinjau desain: form unggahnya ditaruh di sini
+                     supaya admin tidak perlu menggulir ke lipatan bawah lalu
+                     kembali ke atas untuk menekan "Mulai pengerjaan". --}}
+                <div class="adm-next__inline">
+                    <p class="adm-help adm-flat"><strong>Unggah pratinjau di sini.</strong> Setelah pelanggan menyetujui, tombol di bawah aktif sendiri.</p>
+                    @include('rental._design_upload', ['unit' => $unit, 'designPrefix' => 'next-'])
+                </div>
+            @endif
             <form class="adm-stack" method="post" action="{{ route('admin.rental.progress.advance', $unit) }}">
                 @csrf
                 <input type="hidden" name="expected_progress" value="{{ $unit->progress }}">
