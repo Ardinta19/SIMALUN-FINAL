@@ -4157,3 +4157,218 @@ html[data-theme="dark"] .adm-app .adm-pw-check > li.is-ok .adm-pw-check__mark {
         transition: none;
     }
 }
+
+/* --------------------------------------------------------------------------
+   29. Panduan admin: daftar isi lengket, pencarian, jawaban sekaligus
+   --------------------------------------------------------------------------
+   Isinya panjang (lima langkah, empat tanya jawab, empat pengingat) dan dulu
+   hanya satu kolom memanjang tanpa jalan pintas. Sekarang ada kolom daftar isi
+   yang menempel saat halaman digulir, kotak cari yang menyaring butir di
+   peramban, dan tombol buka/tutup semua jawaban. */
+
+.adm-guide {
+    display: grid;
+    grid-template-columns: minmax(0, 258px) minmax(0, 1fr);
+    gap: var(--adm-gap);
+    align-items: start;
+}
+
+.adm-guide__side {
+    position: sticky;
+    top: calc(var(--adm-topbar) + 12px);
+    align-self: start;
+}
+
+.adm-guide__nav {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    background: var(--adm-surface-2);
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-lg);
+    box-shadow: var(--adm-shadow-1);
+}
+
+.adm-guide__nav-title {
+    margin: 0;
+    font-size: var(--adm-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--adm-ink-3);
+}
+
+.adm-guide__search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.adm-guide__search > svg {
+    position: absolute;
+    left: 10px;
+    color: var(--adm-ink-3);
+    pointer-events: none;
+}
+
+.adm-guide__search input {
+    padding-left: 34px;
+    min-height: var(--adm-touch);
+    font-size: var(--adm-fs-sm);
+}
+
+.adm-guide__links {
+    display: grid;
+    gap: 2px;
+}
+
+.adm-guide__links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: var(--adm-touch);
+    padding: 8px 10px;
+    border-radius: var(--adm-r-sm);
+    color: var(--adm-ink-2);
+    font-size: var(--adm-fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background var(--adm-dur-2) var(--adm-ease),
+                color var(--adm-dur-2) var(--adm-ease);
+}
+
+.adm-guide__links a:hover {
+    background: var(--adm-surface-3);
+    color: var(--adm-ink);
+}
+
+.adm-guide__links a.is-active {
+    background: var(--adm-wine-soft);
+    color: var(--adm-wine);
+    font-weight: 700;
+}
+
+.adm-guide__links a:focus-visible {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: 2px;
+}
+
+.adm-guide__num {
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    color: var(--adm-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-guide__links a.is-active .adm-guide__num {
+    color: var(--adm-wine);
+}
+
+.adm-guide__count {
+    margin: 0;
+    font-size: var(--adm-fs-2xs);
+    font-weight: 600;
+    color: var(--adm-ink-3);
+}
+
+.adm-guide__count.is-filter {
+    color: var(--adm-wine);
+    font-weight: 700;
+}
+
+.adm-guide__body {
+    display: grid;
+    gap: var(--adm-gap);
+    min-width: 0;
+}
+
+.adm-guide__section {
+    scroll-margin-top: calc(var(--adm-topbar) + 16px);
+}
+
+/* Butir yang disaring skrip harus benar-benar hilang, bukan hanya pudar. */
+.adm-app :is(.adm-guide__item, .adm-guide__section)[hidden] {
+    display: none !important;
+}
+
+/* Perintah penjadwal: satu baris kode + tombol salin. */
+.adm-guide__cmd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: var(--adm-space-3) 0;
+    padding: 10px 12px;
+    background: var(--adm-surface-3);
+    border: 1px dashed var(--adm-line-strong);
+    border-radius: var(--adm-r-sm);
+}
+
+.adm-guide__cmd code {
+    font-size: var(--adm-fs-sm);
+    font-weight: 700;
+    color: var(--adm-ink);
+    overflow-wrap: anywhere;
+}
+
+.adm-guide__empty {
+    justify-items: start;
+}
+
+@media (max-width: 1000px) {
+    .adm-guide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Di ponsel daftar isi tidak menempel: ia menjadi kepala halaman yang
+       bisa digulir bersama konten, dan tautannya berjajar mendatar. */
+    .adm-guide__side {
+        position: static;
+    }
+
+    .adm-guide__links {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: thin;
+    }
+
+    .adm-guide__links a {
+        flex: none;
+        border: 1px solid var(--adm-line);
+        border-radius: 999px;
+        padding: 8px 12px;
+        white-space: nowrap;
+    }
+
+    .adm-guide__num {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adm-guide__links a {
+        transition: none;
+    }
+}
+
+/* Tema gelap: sorotan bagian aktif memakai merah anggur redup, bukan latar
+   merah muda terang. */
+html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
+    background: var(--adm-wine-soft);
+    color: var(--adm-ink);
+}
+
+/* Saat dicetak, daftar isi dan kotak cari tidak berguna: sembunyikan supaya
+   kertas hanya berisi langkah dan jawaban. */
+@media print {
+    .adm-guide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .adm-guide__side {
+        display: none;
+    }
+}

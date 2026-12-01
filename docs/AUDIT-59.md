@@ -1430,3 +1430,65 @@ dua kolom: **formulir di kiri, pratinjau + ringkasan akun di kanan**.
 
 Pratinjau: `docs/preview/admin-profile-edit.html` — 375 px, 1280 px, tema gelap
 1280 px, dan keadaan "sedang diubah" 1280 px.
+
+---
+
+## 26. Panduan admin: isi tetap, jalan pintasnya ditambahkan
+
+Isi panduan admin sudah benar dan spesifik — lima langkah kerja, empat tanya
+jawab soal uang, empat pengingat tenggat. Yang tidak ada: jalan pintas. Satu
+kolom memanjang, tanpa daftar isi, dan untuk menemukan satu kalimat tentang
+pelunasan orang harus menggulir sambil membaca. Tidak ada satu pun kalimat
+panduan yang diubah di sini; yang ditambahkan hanya cara memakainya.
+
+### 26.1 Yang ditambahkan
+
+- **Daftar isi yang menempel** di kolom kiri (layar ≥1000 px), berisi tiga
+  bagian dengan jumlah butirnya. Bagian yang sedang dibaca ditandai
+  `IntersectionObserver` (`rootMargin: -40% 0px -55% 0px`), jadi penandanya
+  berpindah saat bagian itu melewati tengah layar — bukan saat ia menyentuh
+  tepi atas. Di ponsel daftar ini berubah menjadi baris chip mendatar yang ikut
+  tergulir bersama konten, bukan panel lengket yang memakan tinggi layar.
+- **Pencarian di peramban** yang menyaring 13 butir sekaligus (langkah, tanya
+  jawab, pengingat). Bagian yang tidak punya hasil ikut disembunyikan supaya
+  tidak ada kartu kosong; jawaban yang cocok **langsung terbuka** tanpa satu
+  klik lagi, dan tertutup kembali saat pencarian dikosongkan. Hitungannya
+  diumumkan lewat `aria-live`: "3 dari 13 butir cocok".
+- **Keadaan kosong sendiri** ("Tidak ada panduan yang cocok") dengan saran kata
+  yang memang ada di halaman — hanya muncul saat pencarian tidak menemukan apa
+  pun, bukan saat kotak masih kosong.
+- **Buka/tutup semua jawaban** dengan `aria-pressed` dan label yang berganti.
+- **Perintah penjadwal** `php artisan rental:remind` kini satu baris kode dengan
+  tombol **Salin perintah**. Tombolnya memakai penyalin bersama yang sudah ada
+  di `berkah-admin.js` (`data-adm-copy`, butuh konteks aman); tanpa HTTPS atau
+  tanpa JS tombolnya tetap tersembunyi, jadi tidak pernah ada tombol mati.
+- `Escape` mengosongkan pencarian, dan tautan bagian memakai `scroll-margin-top`
+  setinggi topbar supaya judul tidak tertutup bilah atas.
+
+### 26.2 Bukti
+
+- **jsdom atas pratinjau** (skrip halaman yang sama): **41 pemeriksaan lolos,
+  0 gagal** — 13 butir terhitung, saring "pelunasan" → 2 butir, "QRIS"
+  (huruf besar/kecil bebas) → satu jawaban dan otomatis terbuka, bagian tanpa
+  hasil tersembunyi, pengosongan memulihkan semuanya, `Escape` bekerja,
+  buka/tutup semua menjaga `aria-pressed`, dan keadaan tanpa hasil menampilkan
+  "0 dari 13 butir cocok" beserta saran kata.
+- **`AdminGuideViewTest`** (9 tes, 93 pernyataan): isi panduan utuh (termasuk
+  semua tautan kerja dan saringan `pending`), penanda butir, pengumuman hasil
+  saring, daftar isi, penyalin perintah, aturan CSS (lengket, satu kolom <1000
+  px, sembunyi saat dicetak, `[hidden]` benar-benar menyembunyikan, reduced
+  motion), dan larangan teks larik/placeholder. Gabungan
+  `/tmp/uji-tampilan.php`: **634 pernyataan lolos, 0 gagal**.
+- Regresi jsdom: notifikasi 28/0, audit 24/0, profil 33/0, ubah profil 42/0,
+  katalog 19/0, voucher 24/0, universitas 24/0, buku kas 7/0.
+- 37 kelas di view ini punya aturan CSS; 1024 kurung kurawal CSS seimbang;
+  pratinjau 0 kesalahan HTML, 0 placeholder, tiga berkas balas **200**;
+  `node --check berkah-admin.js` bersih (skrip halaman ini tidak menyentuh berkas
+  bersama).
+
+Pratinjau: `docs/preview/admin-panduan.html` — 375 px, 1280 px, tema gelap
+1280 px, dan keadaan "pencarian tanpa hasil" 1280 px.
+
+Dengan ini seluruh halaman role admin pada tahap 3 selesai: pesanan, buku kas,
+jadwal, lembar serah terima, voucher, universitas, katalog, jejak audit,
+notifikasi, profil, ubah profil, dan panduan.

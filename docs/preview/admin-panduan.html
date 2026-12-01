@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Panduan admin — pratinjau</title>
+<style>
+    body {
+        margin: 0; padding: 28px;
+        background: #14100f; color: #f7edf0;
+        font: 600 13px/1.5 system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .02em; }
+    p.lead { margin: 0 0 16px; color: #c9b4bb; font-weight: 500; max-width: 84ch; }
+    .frames { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+    figure { margin: 0; }
+    figcaption { margin: 0 0 8px; color: #c9b4bb; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    iframe {
+        display: block; border: 0; border-radius: 18px; background: #fbf6ef;
+        box-shadow: 0 18px 60px -30px rgba(0, 0, 0, .7);
+    }
+</style>
+</head>
+<body>
+<h1>Panduan admin</h1>
+<p class="lead">Isinya tidak berubah — lima langkah, empat tanya jawab, empat pengingat — tetapi sekarang bisa dipakai: <strong>daftar isi menempel</strong> saat digulir dan menandai bagian yang sedang dibaca, <strong>kotak cari</strong> menyaring ketiga bagian sekaligus (jawaban yang cocok langsung terbuka), <strong>buka/tutup semua jawaban</strong>, dan perintah penjadwal bisa disalin. Bingkai terakhir memperlihatkan keadaan "tidak ada yang cocok".</p>
+
+<div class="frames">
+    <figure>
+        <figcaption>Ponsel 375 px</figcaption>
+        <iframe src="admin-panduan-isi.html" width="375" height="900" title="Panduan admin pada 375 px" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Desktop 1280 px</figcaption>
+        <iframe src="admin-panduan-isi.html" width="1280" height="900" title="Panduan admin pada 1280 px" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Tema gelap 1280 px</figcaption>
+        <iframe src="admin-panduan-isi.html?dark=1" width="1280" height="900" title="Panduan admin pada tema gelap" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Pencarian tanpa hasil 1280 px</figcaption>
+        <iframe src="admin-panduan-kosong-isi.html" width="1280" height="900" title="Panduan admin saat pencarian tidak menemukan apa pun" loading="lazy"></iframe>
+    </figure>
+</div>
+</body>
+</html>
