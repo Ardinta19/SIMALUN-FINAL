@@ -648,3 +648,86 @@ Pratinjau: `docs/preview/admin-jadwal.html` — 375, 1280, gelap 1280, dan
 bulan kosong 1280.
 
 Sandbox: **413 lulus, 0 gagal, 355 dilewati**.
+
+## 18. Lembar cetak: serah terima & pengembalian
+
+Dua halaman ini adalah ujung alur jadwal — dokumen yang dibawa ke lapangan dan
+diisi tangan. Keduanya sengaja **tidak memuat theme/UI kit** (dokumen kertas
+harus tetap terang dan mandiri), jadi seluruh perbaikannya ada di berkasnya
+sendiri.
+
+### 18.1 Identitas dokumen
+
+Dulu lembar tidak menyebut siapa yang mencetak dan kapan. Untuk dokumen yang
+menemani serah terima fisik, itu jejak yang hilang. Keduanya kini mencetak
+`Dicetak 22/11/2026 14:05 WIB · oleh Sari` — dengan format tanggal-jam yang
+sama dengan seluruh aplikasi (`d/m/Y H:i`). Judul dokumen lembar harian juga
+disamakan: `<title>` sebelumnya "Lembar harian" sementara h1 dan tautan di
+jadwal menyebut "Lembar serah terima".
+
+`<meta name="color-scheme" content="light">` ditambahkan supaya perangkat
+bertema gelap tidak membalik warna formulir bawaan saat halaman dibuka.
+
+### 18.2 Kesetiaan cetak
+
+- `@page { margin: 14mm }` — margin kertas ditentukan di sana, bukan oleh
+  padding `body`, jadi tidak ada margin ganda.
+- `print-color-adjust: exact` — latar kotak peringatan (`#fff3e8`) tetap
+  tercetak; tanpa ini peramban membuangnya dan kalimat pentingnya menyatu
+  dengan isi lain.
+- `thead { display: table-header-group }` di lembar pengembalian: kepala tabel
+  berulang di setiap halaman, `tr { break-inside: avoid }` menjaga satu papan
+  tidak terbelah dua lembar.
+- `h1, h2 { break-after: avoid }` supaya judul tidak tertinggal sendirian di
+  dasar halaman.
+
+### 18.3 Lembar serah terima
+
+- **Daftar bernomor.** Nomor dipakai saat menelepon unit ("nomor 3 belum
+  datang"). Ditulis sebagai `<ol role="list">` — `role="list"` dipasang karena
+  Safari/VoiceOver menghapus semantik daftar saat penandanya dimatikan — dengan
+  lencana nomor `aria-hidden` supaya tidak dibacakan dua kali.
+- **Bagian kosong tidak dicetak.** Dulu "Pengembalian · 0 unit" ikut tercetak
+  hanya untuk menulis satu kalimat kosong. Sekarang bagian tanpa unit
+  dilewati (`@continue`), dan bila kedua bagian kosong ada satu kalimat
+  penjelasan.
+- **Blok tanda tangan** "Yang menyerahkan / Yang menerima", sama seperti lembar
+  pengembalian — dulu hanya lembar pengembalian yang punya.
+- Alamat tetap hanya muncul pada bagian yang tepat: alamat antar di Penerimaan,
+  alamat jemput di Pengembalian.
+
+### 18.4 Lembar pengembalian
+
+- **Delapan kolom di ponsel.** Tanpa pembungkus gulir, delapan kolom itu
+  menghimpit sampai tak terbaca. Di bawah 640 px baris berubah menjadi kartu
+  berlabel (`data-label` → `::before`): nomor, papan, pesanan, pelanggan, cara
+  kembali, tanggal, kondisi, paraf — kotak isian tangan tetap ada.
+- `class="num"` yang dipakai untuk keterangan "unit #42" diganti `.muted`:
+  `.num` adalah kolom sempit nomor urut, bukan kelas teks sekunder.
+- Label "lewat" memakai `.late` (tebal, warna bahaya) alih-alih `<strong>`
+  polos, dan hitungan "1 lewat tanggal kembali" di ringkasan diberi warna yang
+  sama.
+
+### 18.5 Sasaran sentuh
+
+Tombol "Cetak / simpan PDF" dan tautan "Kembali ke jadwal" kini `min-height:
+44px` dengan `inline-flex` — ditekan di ponsel sebelum kertas keluar printer,
+jadi harus lolos 44 px seperti kendali lain.
+
+### 18.6 Bukti
+
+- jsdom atas pratinjau: **13 pemeriksaan lolos** — dua bagian bernomor dengan
+  nomor 1,2,1 (nomor ulang per bagian), tiga unit, dua baris alamat (hanya di
+  Penerimaan), empat baris pengembalian dengan **32 sel berlabel**, delapan
+  kotak kondisi/paraf, dan tanpa galat.
+- `PrintSheetTest` (5 tes) mengunci identitas dokumen, kesetiaan cetak, dan
+  sasaran sentuh.
+- `TypographyScaleTest` dan `UiDefaultsTest` sempat menolak versi pertama
+  (`.82rem` dan `d F Y, H:i`) — keduanya diperbaiki mengikuti aturan aplikasi,
+  bukan aturan tesnya dilonggarkan.
+
+Pratinjau: `docs/preview/lembar-cetak.html` — serah terima 375 & 900 px,
+pengembalian 375 & 900 px. Gaya di pratinjau **diambil langsung** dari blok
+`<style>` berkas Blade, jadi yang dilihat = yang dipakai.
+
+Sandbox: **418 lulus, 0 gagal, 355 dilewati**.
