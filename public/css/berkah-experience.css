@@ -3293,7 +3293,7 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
     border-radius: 999px;
     background: rgba(44, 9, 19, .82);
     color: #fff;
-    font-size: 10px;
+    font-size: var(--bk-fs-2xs);
     font-weight: 700;
     line-height: 1.4;
     overflow: hidden;

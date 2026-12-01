@@ -670,11 +670,30 @@ class ResponsiveLayoutTest extends TestCase
             'Bintang penilaian tidak boleh menyusut di bawah 44 px.');
         $this->assertDoesNotMatchRegularExpression('/\.bk-star-rating__options label\s*\{[^}]*min-(?:width|height):\s*(?:[0-3]?\d)px/s', $exp);
 
-        $this->assertMatchesRegularExpression(
-            '/@media \(pointer: coarse\) \{\s*\.bk-jump a,\s*\.bk-category-strip a,\s*\.bk-applied-filters a \{\s*min-height: var\(--bk-touch\);\s*\}\s*\}/',
-            $exp,
-            'Chip filter harus ikut aturan 44 px di perangkat sentuh.'
-        );
+        // Blok penunjuk kasar boleh memuat lebih dari satu aturan (chip filter,
+        // tombol suka, swatch, dan saran pencarian berbagi satu blok). Yang
+        // diperiksa: setiap chip punya `min-height: var(--bk-touch)` di dalam
+        // blok itu — bukan urutan teks persisnya, yang mudah patah saat satu
+        // kendali baru ikut ditambahkan.
+        $blokKasar = [];
+        preg_match_all('/@media \(pointer: coarse\)\s*\{(.*?)\n\}/s', $exp, $cocok);
+        foreach ($cocok[1] as $isi) {
+            preg_match_all('/([^{}]+)\{([^{}]*)\}/s', $isi, $aturan, PREG_SET_ORDER);
+            foreach ($aturan as $satu) {
+                $blokKasar[] = [$satu[1], $satu[2]];
+            }
+        }
+
+        foreach (['.bk-jump a', '.bk-category-strip a', '.bk-applied-filters a'] as $sasaran) {
+            $ketemu = false;
+            foreach ($blokKasar as [$pemilih, $deklarasi]) {
+                if (str_contains($pemilih, $sasaran) && preg_match('/min-height:\s*var\(--bk-touch\)/', $deklarasi)) {
+                    $ketemu = true;
+                    break;
+                }
+            }
+            $this->assertTrue($ketemu, $sasaran.' harus ikut aturan 44 px di perangkat sentuh.');
+        }
 
         $this->assertStringContainsString("min-height: 44px;
     margin-right: 12px;", $exp,

@@ -146,7 +146,7 @@
     <div class="adm-field-grid">
         <div class="adm-field adm-field--grow">
             <label for="notif-cari">Cari kabar</label>
-            <input type="search" name="q" id="notif-cari" maxlength="120" value="{{ $kataKunci }}" placeholder="Judul atau isi pesan…" autocomplete="off">
+            <input type="search" name="q" id="notif-cari" maxlength="120" value="{{ $kataKunci }}" placeholder="Cari judul atau isi pesan…" autocomplete="off">
         </div>
         <div class="adm-field adm-field--auto">
             <label for="notif-status">Status baca</label>

@@ -203,6 +203,22 @@ return [
         'reference_images' => 'foto referensi',
         'reference_images.*' => 'foto referensi',
 
+        // Galeri foto papan: unggah beberapa foto sekaligus, opsional untuk
+        // satu warna, dan warna baru yang dibuat langsung dari formulir itu.
+        'photos' => 'foto galeri',
+        'photos.*' => 'berkas foto',
+        'alt' => 'teks alternatif foto',
+        'new_variant_name' => 'nama warna baru',
+        'new_variant_color' => 'kode warna baru',
+        'new_variant_stock' => 'stok warna baru',
+        'primary' => 'tanda foto utama',
+
+        // Panel audit: penyaring tanggal dan jenis tindakan.
+        'actor_id' => 'pelaku',
+        'action' => 'jenis tindakan',
+        'date_from' => 'tanggal awal',
+        'date_to' => 'tanggal akhir',
+
         // Filter tanggal (buku kas, jadwal) & navigasi keranjang/voucher
         'date' => 'tanggal',
         'from' => 'tanggal awal',

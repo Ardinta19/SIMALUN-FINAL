@@ -144,7 +144,7 @@
     <div class="adm-row adm-row--between adm-row--end adm-mt-3" data-adm-reveal="filter">
         <div class="adm-field adm-field--grow">
             <label for="uni-cari">Cari universitas</label>
-            <input id="uni-cari" type="search" placeholder="Nama kampus…" autocomplete="off" data-adm-uni-filter aria-describedby="uni-cari-hasil">
+            <input id="uni-cari" type="search" placeholder="Cari nama kampus…" autocomplete="off" data-adm-uni-filter aria-describedby="uni-cari-hasil">
         </div>
         <div class="adm-field adm-field--auto">
             <label for="uni-urut">Urutkan</label>
@@ -231,16 +231,16 @@
                         <div class="adm-field-grid">
                             <div class="adm-field adm-field--wide">
                                 <label for="uni-name-{{ $university->id }}">Nama</label>
-                                <input id="uni-name-{{ $university->id }}" name="name" value="{{ $university->name }}" maxlength="160" required>
+                                <input id="uni-name-{{ $university->id }}" name="name" value="{{ $university->name }}" maxlength="160" required @error('name') aria-invalid="true" @enderror>
                             </div>
                             <div class="adm-field">
                                 <label for="uni-delivery-{{ $university->id }}">Tarif antar (Rp)</label>
-                                <input id="uni-delivery-{{ $university->id }}" type="number" inputmode="numeric" name="delivery_fee" min="0" max="100000000" value="{{ $university->delivery_fee }}" required data-adm-rupiah-input aria-describedby="uni-delivery-nilai-{{ $university->id }}">
+                                <input id="uni-delivery-{{ $university->id }}" type="number" inputmode="numeric" name="delivery_fee" min="0" max="100000000" value="{{ $university->delivery_fee }}" required data-adm-rupiah-input aria-describedby="uni-delivery-nilai-{{ $university->id }}" @error('delivery_fee') aria-invalid="true" @enderror>
                                 <span class="adm-help" id="uni-delivery-nilai-{{ $university->id }}" data-adm-rupiah>{{ $tarifTeks($university->delivery_fee) }} per unit</span>
                             </div>
                             <div class="adm-field">
                                 <label for="uni-collection-{{ $university->id }}">Tarif jemput kembali (Rp)</label>
-                                <input id="uni-collection-{{ $university->id }}" type="number" inputmode="numeric" name="collection_fee" min="0" max="100000000" value="{{ $university->collection_fee }}" required data-adm-rupiah-input aria-describedby="uni-collection-nilai-{{ $university->id }}">
+                                <input id="uni-collection-{{ $university->id }}" type="number" inputmode="numeric" name="collection_fee" min="0" max="100000000" value="{{ $university->collection_fee }}" required data-adm-rupiah-input aria-describedby="uni-collection-nilai-{{ $university->id }}" @error('collection_fee') aria-invalid="true" @enderror>
                                 <span class="adm-help" id="uni-collection-nilai-{{ $university->id }}" data-adm-rupiah>{{ $tarifTeks($university->collection_fee) }} per unit</span>
                             </div>
                         </div>

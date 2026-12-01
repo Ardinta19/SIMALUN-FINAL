@@ -1733,3 +1733,42 @@ dipegang), jadi "mulai" tidak bisa berbeda antarvarians.
 Suite Laravel penuh **belum** dijalankan dari sini (tidak ada `vendor/` di
 lingkungan ini). Mohon jalankan `git pull && php artisan test` dan kirim
 hasilnya bila ada yang merah.
+
+## 30. Putaran perbaikan setelah `php artisan test` di mesin pengguna
+
+Laporan: **18 gagal / 848 lulus**. Tujuh di antaranya bisa dibaca langsung dari
+keluaran; sisanya tidak ikut tersalin. Karena lingkungan ini tidak punya
+`vendor/`, tes pemindai berkas dijalankan ulang dengan harness kecil
+(`/tmp/uji-laravel.php`: `TestCase`, `File` facade, `collect()`, helper path,
+autoload `App\`) sehingga kesalahan yang sama bisa ditelusuri dan diperbaiki.
+Hasil akhir harness: **4335 pernyataan lolos**, sisa 12 kegagalan semuanya
+"class Laravel tidak ada / permintaan HTTP" — bukan cacat kode.
+
+### 30.1 Yang diperbaiki
+
+| Tes | Sebab | Perbaikan |
+| --- | --- | --- |
+| `ResponsiveLayoutTest::test_kendali_sentuh…` | Regex menuntut blok `(pointer: coarse)` berbentuk persis; empat kendali baru (putaran 27) menambah selektor di blok yang sama | Tes membaca **semua** blok kasar lalu memeriksa tiap chip punya `min-height: var(--bk-touch)`, bukan urutan teks |
+| `TypographyScaleTest::test_no_literal_text_size…` | Label warna pada foto galeri memakai `10px` | `var(--bk-fs-2xs)` |
+| `UiDefaultsTest::test_no_view_prints_the_word_array` | Komentar di `profile_edit.blade.php` menyebut kata "Array" | Komentar ditulis "larik literal" |
+| `UiDefaultsTest::test_format_tanggal_jam_seragam` | `audit/index.blade.php` memakai `format('H:i')` sendirian | `format('d/m/Y H:i')` (dua tempat) |
+| `UiDefaultsTest::test_setiap_kolom_validasi_punya_label…` + `ValidationAttributeTest` | Kunci validasi baru belum punya nama Indonesia: `photos`, `photos.*`, `alt`, `new_variant_name`, `new_variant_color`, `new_variant_stock`, `primary`; serta `actor_id`, `action`, `date_from`, `date_to` di panel audit | Ditambahkan di `lang/id/validation.php` bagian `attributes` |
+| `FormPlaceholderTest::test_contoh_isian_memakai_kata_contoh` | Lima kotak pencarian memakai placeholder berupa label ("Nama papan…", "Nama kampus…", …) | Bentuk yang diterima tes: "Cari …" |
+| `AdminSurfaceTest::test_view_admin_tidak_memakai_style_sebaris…` | Swatch "warna baru" memakai nilai heksa tetap di atribut `style` | Nilainya dinamis: `--bk-swatch:{{ old('new_variant_color', '#85092d') }}` |
+| `UiAccessibilityTest::test_kolom_bergalat_ditandai_aria_invalid` | Tiga kolom di formulir **ubah** universitas tidak bertanda `aria-invalid` padahal pesan galatnya ada | `@error(...) aria-invalid="true" @enderror` pada `name`, `delivery_fee`, `collection_fee` |
+| `CssTokensTest::test_setiap_var_css_punya_definisi` | Lima token yang nilainya memang dipasang dari markup/skrip tidak terdaftar di daftar putih tes: `--bk-swatch`, `--i`, `--spark-len`, `--surface-raised`, `--bk-danger-ink` | Kelimanya masuk `DYNAMIC` **dengan komentar asal nilainya**, sesuai maksud tesnya sendiri |
+
+### 30.2 Catatan
+
+- Perbaikan `aria-invalid` dan format tanggal bukan akibat fitur galeri; itu
+  cacat lama yang baru terlihat karena suite penuh akhirnya dijalankan. Pesan
+  galat yang dibaca pelanggan dan admin sekarang tidak lagi menampilkan nama
+  kolom mentah.
+- Bukti ulang setelah perbaikan: `php-wasm-cli /tmp/uji-tampilan.php` →
+  **770 pernyataan lolos, 0 gagal**; jsdom galeri **32/0**, tamu-async **17/0**,
+  pratinjau katalog **19/0**; kurung CSS 1035/1035 dan 1030/1030.
+- 12 kegagalan yang tersisa di harness adalah keterbatasan lingkungan
+  (`Illuminate\…` tidak ada, `config()`, permintaan HTTP), bukan kode. Bila
+  `php artisan test` masih merah di mesin pengguna, **kirim daftar nama tes
+  yang gagal** — tujuh yang terbaca sudah ditutup, sisanya perlu nama tesnya
+  untuk ditelusuri tanpa menebak.

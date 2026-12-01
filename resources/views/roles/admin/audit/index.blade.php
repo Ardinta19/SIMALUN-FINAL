@@ -107,7 +107,7 @@
     <div class="adm-field-grid">
         <div class="adm-field adm-field--grow">
             <label for="audit-cari">Cari</label>
-            <input type="search" name="q" id="audit-cari" maxlength="120" value="{{ $kataKunci }}" placeholder="Nama aksi, ringkasan, atau alamat IP…" autocomplete="off">
+            <input type="search" name="q" id="audit-cari" maxlength="120" value="{{ $kataKunci }}" placeholder="Cari aksi, ringkasan, atau alamat IP…" autocomplete="off">
         </div>
 
         <div class="adm-field">
@@ -251,7 +251,7 @@
                             @endif
                             <div>
                                 <dt>Dicatat</dt>
-                                <dd>{{ $tanggalPanjang($log->created_at) }}, pukul {{ $log->created_at->copy()->timezone('Asia/Jakarta')->format('H:i') }} WIB</dd>
+                                <dd>{{ $log->created_at->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</dd>
                             </div>
                         </dl>
 
@@ -278,7 +278,7 @@
                         @endif
 
                         <div class="adm-log__footer">
-                            <code class="bk-sr-only" id="audit-meta-{{ $log->id }}">{{ $labelAksi($log->action) }} — {{ $log->action }} — {{ $tanggalPanjang($log->created_at) }} {{ $log->created_at->copy()->timezone('Asia/Jakarta')->format('H:i') }} WIB — aktor {{ $log->actor?->name ?? 'Sistem' }} — IP {{ $log->ip ?? 'tidak tercatat' }}</code>
+                            <code class="bk-sr-only" id="audit-meta-{{ $log->id }}">{{ $labelAksi($log->action) }} — {{ $log->action }} — {{ $log->created_at->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB — aktor {{ $log->actor?->name ?? 'Sistem' }} — IP {{ $log->ip ?? 'tidak tercatat' }}</code>
                             <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-{{ $log->id }}" hidden>Salin rincian</button>
                             <span class="muted adm-flat">ID catatan #{{ $log->id }}</span>
                         </div>

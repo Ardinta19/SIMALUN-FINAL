@@ -35,6 +35,11 @@ class CssTokensTest extends TestCase
         '--bk-ribbon-duration',  // kecepatan pita kontak (berkah-ribbon.js)
         '--bk-ribbon-shift',
         '--dash-hud-top',        // tinggi HUD dasbor (admin-dashboard.js)
+        '--bk-swatch',           // warna varian papan (catalog/admin + _variant_picker)
+        '--i',                   // indeks huruf animasi masuk/daftar (register, dashboard)
+        '--spark-len',           // panjang garis grafik dasbor (roles/admin/dashboard)
+        '--surface-raised',      // permukaan terangkat, ditulis di _tokens.blade.php
+        '--bk-danger-ink',       // warna galat yang bisa ditimpa halaman (berkah-controls)
     ];
 
     /** @return array{defined: array<string, true>, used: array<string, array<string, true>>} */

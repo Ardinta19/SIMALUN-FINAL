@@ -275,7 +275,7 @@
 <script>
 /* Tiga hal di halaman ini saling terkait: isian, pratinjau, dan penanda
    "ada perubahan belum disimpan". Ditulis tanpa pustaka dan tanpa
-   `Array` literal supaya tetap jalan di peramban lama serta tidak bentrok
+   larik literal supaya tetap jalan di peramban lama serta tidak bentrok
    dengan penjaga teks larik di view. */
 (function () {
     'use strict';

@@ -109,7 +109,7 @@
         <div class="adm-field-grid">
             <div class="adm-field adm-field--grow">
                 <label for="papan-cari">Cari papan</label>
-                <input id="papan-cari" type="search" name="q" value="{{ $kataKunci }}" placeholder="Nama papan…" autocomplete="off">
+                <input id="papan-cari" type="search" name="q" value="{{ $kataKunci }}" placeholder="Cari nama papan…" autocomplete="off">
             </div>
             <div class="adm-field">
                 <label for="papan-kategori">Kategori</label>
@@ -381,7 +381,7 @@
                         <div class="adm-field">
                             <label for="variant-new-color-{{ $product->id }}">Warna</label>
                             <input id="variant-new-color-{{ $product->id }}" type="color" name="color" value="#85092d" required data-adm-swatch-input>
-                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:#85092d" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:{{ old('new_variant_color', '#85092d') }}" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
                         </div>
                         <div class="adm-field">
                             <label for="variant-new-stock-{{ $product->id }}">Stok (unit)</label>
@@ -480,7 +480,7 @@
                         <div class="adm-field">
                             <label for="photos-new-color-{{ $product->id }}">Warna baru</label>
                             <input id="photos-new-color-{{ $product->id }}" type="color" name="new_variant_color" value="#85092d" data-adm-swatch-input>
-                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:#85092d" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:{{ old('new_variant_color', '#85092d') }}" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
                         </div>
                         <div class="adm-field">
                             <label for="photos-new-stock-{{ $product->id }}">Stok warna baru (unit)</label>

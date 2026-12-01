@@ -201,7 +201,7 @@
     <div class="adm-row adm-row--between adm-row--end adm-mt-3" data-adm-reveal="filter">
         <div class="adm-field adm-field--grow">
             <label for="voucher-cari">Cari voucher</label>
-            <input id="voucher-cari" type="search" placeholder="Kode atau keterangan…" autocomplete="off" data-adm-voucher-filter aria-describedby="voucher-cari-hasil">
+            <input id="voucher-cari" type="search" placeholder="Cari kode atau keterangan…" autocomplete="off" data-adm-voucher-filter aria-describedby="voucher-cari-hasil">
         </div>
         <p class="adm-help adm-flat" id="voucher-cari-hasil" role="status" aria-live="polite" data-adm-voucher-count>{{ $vouchers->count() }} voucher ditampilkan</p>
     </div>
