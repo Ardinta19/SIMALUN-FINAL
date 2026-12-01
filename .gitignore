@@ -9,7 +9,11 @@
 /.idea
 /.nova
 /.phpunit.cache
-/.vscode
+# Editor: abaikan isi folder, tetapi izinkan pengaturan bersama di bawah ini
+# (pengaturan itulah yang mematikan 22 "Problems" palsu dari view terkompilasi).
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/extensions.json
 /.zed
 /auth.json
 /node_modules

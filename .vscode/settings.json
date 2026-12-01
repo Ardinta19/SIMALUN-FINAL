@@ -1,0 +1,28 @@
+{
+  "intelephense.files.exclude": [
+    "**/storage/framework/views/**",
+    "**/storage/framework/cache/**",
+    "**/storage/framework/sessions/**",
+    "**/storage/logs/**",
+    "**/public/build/**",
+    "**/node_modules/**",
+    "**/vendor/**"
+  ],
+  "files.watcherExclude": {
+    "**/storage/framework/views/**": true,
+    "**/storage/framework/cache/**": true,
+    "**/storage/logs/**": true,
+    "**/public/build/**": true,
+    "**/node_modules/**": true,
+    "**/vendor/**": true
+  },
+  "search.exclude": {
+    "**/storage/framework/views": true,
+    "**/storage/framework/cache": true,
+    "**/storage/logs": true,
+    "**/public/build": true
+  },
+  "files.associations": {
+    "*.blade.php": "blade"
+  }
+}

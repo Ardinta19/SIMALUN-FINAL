@@ -2232,3 +2232,56 @@ Sebelum diperbaiki: **8 lulus, 5 gagal**; sesudahnya **13 lulus, 0 gagal**.
 
 Catatan: pelanggan sudah menjalankan `php artisan migrate`, sehingga tabel
 `rental_product_images` kini ada dan katalog tidak lagi 500.
+
+## 37. 22 "Problems" di VS Code — penjelasan dan pencegahannya
+
+Pertanyaan pengguna: kenapa tab **Problems** menampilkan 22 masalah di
+`storage/framework/views/0b019811b28bca8edcdc60be42de2a48.php`, padahal berkas
+itu tidak ada di repo.
+
+### 37.1 Isi folder itu hasil kompilasi
+
+`storage/framework/views/` menyimpan PHP hasil kompilasi Blade: dibuat ulang
+setiap view berubah, tidak pernah masuk git (`storage/framework/views/.gitignore`
+berisi `*`), dan boleh dihapus kapan saja. Nama berkasnya hash, jadi tidak
+berhubungan dengan nama view di `resources/views/`.
+
+### 37.2 Dua puluh di antaranya galat palsu
+
+Intelephense memeriksa berkas kompilasi sebagai PHP biasa, tanpa tahu bahwa
+Blade menyuntikkan variabel ke hasil kompilasinya:
+
+| Pesan | Sebenarnya |
+| --- | --- |
+| `Undefined variable '$__env'` (9×) | Objek view yang disuntikkan Blade ke setiap hasil kompilasi |
+| `Undefined variable '$date'` (3×) | Berasal dari `@foreach(... as $date)` di view |
+| `Undefined variable '$receiving'`, `'$returning'` (4×) | Variabel loop pada lembar serah terima |
+| `Undefined method 'user'` (2×) | `auth()->user()` di dalam direktif; tipenya baru diketahui saat runtime |
+
+Tidak satu pun bisa muncul saat halaman dibuka. Yang benar-benar berbahaya
+hanya **sintaks PHP** hasil kompilasi.
+
+### 37.3 Dua sisanya dulu nyata, sekarang tidak
+
+```
+Syntax error: unexpected token 'endif'  (ln 121, ln 307)
+```
+
+Itu sisa kompilasi **sebelum** `795fcba`: `rental/return-sheet.blade.php` dan
+`rental/vouchers.blade.php` (`WIB@if(...)` yang tidak dibaca Blade sebagai
+direktif). Sumbernya sudah diperbaiki; berkas kompilasi lama baru hilang
+setelah `php artisan view:clear`.
+
+### 37.4 Yang ditambahkan putaran ini
+
+| Berkas | Isi |
+| --- | --- |
+| `.vscode/settings.json` | `intelephense.files.exclude` untuk `storage/framework/views`, `cache`, `sessions`, `logs`, `public/build`, `vendor`, `node_modules`; `files.watcherExclude`, `search.exclude`, dan asosiasi `*.blade.php` → `blade` |
+| `.vscode/extensions.json` | Rekomendasi Intelephense + Laravel Blade |
+| `.gitignore` | `/.vscode` diganti `/.vscode/*` + dua pengecualian, karena git tidak bisa mengecualikan berkas di dalam folder yang diabaikan seluruhnya |
+| `docs/EDITOR-SETUP.md` | Penjelasan di atas, langkah `php artisan view:clear`, setelan untuk PhpStorm/LSP lain, dan cara memeriksa sintaks Blade yang benar |
+| `tests/Feature/EditorSetupTest.php` | 4 tes: pengecualian wajib ada, `settings.json` JSON yang sah, `.gitignore` membuka dua berkas itu **tanpa** membuka seluruh `.vscode`, dan dokumen menjelaskan kedua jenis galat |
+
+Bukti: harness `ALL` → **4452 lolos / 12 gagal** (semua kegagalan lingkungan);
+`git check-ignore` menunjukkan kedua berkas `.vscode` tidak diabaikan, sehingga
+setelan itu ikut di clone berikutnya.
