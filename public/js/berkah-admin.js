@@ -1376,24 +1376,50 @@
         });
     }
 
-    /* Tautan `#papan-12` (mis. dari halaman pesanan) harus benar-benar sampai
-       ke papan yang dimaksud: semua lipatan induknya dibuka dulu. */
-    function openFromHash() {
-        var id = String(window.location.hash || '').replace(/^#/, '');
-        if (id === '') return;
+    /* ---------------------------------------------------------------------
+       16. Jejak audit
 
-        var target = document.getElementById(id);
-        if (!target) return;
+       Satu halaman bisa berisi tiga puluh catatan, masing-masing dengan
+       rincian kolom. Membuka satu per satu untuk mencari satu perubahan
+       melelahkan, jadi dua tombol di kepala daftar bisa membuka atau menutup
+       semuanya sekaligus. Keadaan tombol ikut menyesuaikan saat baris dibuka
+       manual — bukan hanya saat tombolnya ditekan. */
+    function auditRows(scope) {
+        var area = scope || document;
+        var baris = area.querySelectorAll('[data-adm-audit]');
+        if (!baris.length) return;
 
-        var node = target;
-        while (node && node !== document.body) {
-            if (node.tagName === 'DETAILS') node.open = true;
-            node = node.parentElement;
-        }
+        var tombol = area.querySelectorAll('[data-adm-audit-open]');
 
-        if (typeof target.scrollIntoView === 'function') {
-            target.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
-        }
+        var tandai = function (terbuka) {
+            [].forEach.call(tombol, function (btn) {
+                var milik = btn.getAttribute('data-adm-audit-open');
+                var aktif = milik === 'all' ? terbuka === baris.length : terbuka === 0;
+                btn.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+            });
+        };
+
+        var hitung = function () {
+            var terbuka = 0;
+            [].forEach.call(baris, function (item) { if (item.open) terbuka += 1; });
+
+            return terbuka;
+        };
+
+        [].forEach.call(tombol, function (btn) {
+            on(btn, 'click', function () {
+                var buka = btn.getAttribute('data-adm-audit-open') === 'all';
+
+                [].forEach.call(baris, function (item) { item.open = buka; });
+                tandai(buka ? baris.length : 0);
+            });
+        });
+
+        [].forEach.call(baris, function (item) {
+            on(item, 'toggle', function () { tandai(hitung()); });
+        });
+
+        tandai(hitung());
     }
 
     /* ---------------------------------------------------------------------
@@ -1419,7 +1445,7 @@
             paketPerHari(area);
             productPhoto(area);
             variantSwatch(area);
-            openFromHash();
+            auditRows(area);
             toasts(area);
         } catch (error) {
             // Jangan pernah membiarkan konten tersembunyi karena satu galat.

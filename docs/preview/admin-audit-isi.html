@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isi pratinjau jejak audit admin</title>
+<script>
+    (function () {
+        var root = document.documentElement;
+        root.classList.add('adm-js');
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('adm-reduced');
+            }
+        } catch (e) {}
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-admin.css">
+<link rel="stylesheet" href="../../public/css/page-transitions.css">
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    (function () {
+        var paksa = /(^|[?&])dark=1/.test(location.search) ? 'dark' : null;
+        var tersimpan = null;
+        try { tersimpan = localStorage.getItem('bk-theme'); } catch (e) {}
+        document.documentElement.setAttribute('data-theme', paksa || tersimpan || 'light');
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+</head>
+<body class="adm-app">
+<a class="adm-skip" href="#main-content">Langsung ke isi</a>
+
+<aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu admin" data-open="false">
+    <div class="adm-sidebar__head">
+        <a class="adm-brand" href="#">
+            <span class="adm-brand__logo"><img src="../../public/images/logo-104.png" width="104" height="57" alt="Logo Berkah Kreatif"></span>
+            <span class="adm-brand__text">
+                <span class="adm-brand__name">Berkah Kreatif</span>
+                <span class="adm-brand__tag">Panel admin</span>
+            </span>
+        </a>
+        <button type="button" class="adm-side-close" aria-label="Tutup menu"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    </div>
+    <nav class="adm-nav" aria-label="Navigasi panel admin">
+        <span class="adm-nav__group">Operasional</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Dasbor</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span><span>Pesanan sewa</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span><span>Jadwal sewa</span></a>
+        <span class="adm-nav__group">Keuangan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Buku kas</span></a>
+        <span class="adm-nav__group">Keamanan</span>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></svg></span><span>Jejak audit</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></span><span>Panduan admin</span></a>
+    </nav>
+    <div class="adm-side-card">
+        <span class="adm-side-card__label">Mode uji coba</span>
+        <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
+        <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit.</span>
+    </div>
+    <div class="adm-user">
+        <span class="adm-avatar" aria-hidden="true">S</span>
+        <span class="adm-user__meta">
+            <a class="adm-user__name" href="#">Sari</a>
+            <span class="adm-user__role"><a class="adm-user__edit" href="#">Ubah profil</a></span>
+        </span>
+        <button type="submit" class="adm-user__out" aria-label="Keluar dari akun" title="Keluar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+    </div>
+</aside>
+<div class="adm-backdrop" data-open="false" aria-hidden="true"></div>
+
+<div class="adm-main">
+    <header class="adm-topbar">
+        <button type="button" class="adm-topbar__menu" aria-controls="adm-sidebar" aria-expanded="false" aria-label="Buka menu admin"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
+        <a class="adm-iconbtn adm-topbar__back" href="#" aria-label="Kembali" title="Kembali"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/> <path d="M19 12H5"/></svg></a>
+        <nav class="adm-crumbs" aria-label="Remah roti">
+            <a class="adm-crumbs__home" href="#">Dasbor</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <a href="#">Keamanan</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <strong>Jejak audit</strong>
+        </nav>
+        <div class="adm-topbar__tools">
+            <a class="adm-iconbtn" href="#" aria-label="Notifikasi admin" title="Notifikasi"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Profil admin" title="Profil"><span class="adm-avatar" aria-hidden="true">S</span></a>
+        </div>
+    </header>
+
+    <main class="adm-content" id="main-content" tabindex="-1">
+
+<div class="adm-page-head" data-adm-reveal="head">
+    <div class="adm-page-head__text">
+        <span class="adm-kicker">Keamanan &amp; jejak</span>
+        <h1>Jejak audit</h1>
+        <p class="adm-page-sub">Setiap tindakan admin tercatat: siapa, kapan, dari IP mana, dan apa yang berubah.</p>
+        <details class="adm-page-note">
+            <summary>Cara membaca halaman ini</summary>
+            <p>Catatan diurutkan dari yang terbaru dan dikelompokkan per hari (WIB). Kode kecil di samping judul adalah nama aksi di basis data — dipakai saat mencari di kode program. Klik satu baris untuk melihat IP, sasaran tindakan, dan kolom apa saja yang berubah. Halaman ini hanya membaca; tidak ada data yang bisa diubah dari sini.</p>
+        </details>
+    </div>
+    <div class="adm-actions">
+        <span class="adm-badge" role="status" aria-live="polite">128 catatan cocok</span>
+        <a class="btn secondary" href="#">Muat ulang</a>
+    </div>
+</div>
+
+<div class="adm-stats" data-adm-reveal="stats">
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="128">128</div>
+        <div class="adm-stat__label">Catatan tersimpan</div>
+        <div class="adm-stat__hint">9 jenis tindakan</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--green" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="4">4</div>
+        <div class="adm-stat__label">Hari ini</div>
+        <div class="adm-stat__hint">31 catatan dalam 7 hari terakhir</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon " aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"/> <path d="M20 21a8 8 0 0 0-16 0"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="3">3</div>
+        <div class="adm-stat__label">Aktor tercatat</div>
+        <div class="adm-stat__hint">semua catatan punya aktor</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/> <circle cx="12" cy="10" r="3"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="6">6</div>
+        <div class="adm-stat__label">Alamat IP berbeda</div>
+        <div class="adm-stat__hint">perangkat yang pernah masuk ke panel</div>
+    </div>
+</div>
+
+<form class="adm-toolbar adm-mt-3" method="GET" action="#" data-adm-reveal="filter" role="search" aria-label="Saring jejak audit">
+    <div class="adm-field-grid">
+        <div class="adm-field adm-field--grow">
+            <label for="audit-cari">Cari</label>
+            <input type="search" name="q" id="audit-cari" maxlength="120" value="" placeholder="Nama aksi, ringkasan, atau alamat IP…" autocomplete="off">
+        </div>
+
+        <div class="adm-field">
+            <label for="action-filter">Modul</label>
+            <select name="action" id="action-filter">
+                    <option value="" selected>Semua modul</option>
+                    <option value="cashbook">Buku kas (41)</option>
+                    <option value="rental.catalog">Katalog papan (34)</option>
+                    <option value="rental.voucher">Voucher sewa (22)</option>
+                    <option value="rental.university">Universitas &amp; tarif (12)</option>
+                    <option value="rental.addon">Item tambahan (9)</option>
+                    <option value="rental.payment_settings">Rekening pembayaran (6)</option>
+            </select>
+        </div>
+
+        <div class="adm-field">
+            <label for="actor">Aktor</label>
+            <select name="actor_id" id="actor"><option value="">Semua aktor</option>
+                    <option value="3">Sari</option>
+                    <option value="1">Budi</option>
+                    <option value="2">Rina</option>
+            </select>
+        </div>
+
+        <div class="adm-field">
+            <label for="date-from">Dari tanggal</label>
+            <input type="date" name="date_from" id="date-from" value="">
+        </div>
+
+        <div class="adm-field">
+            <label for="date-to">Sampai tanggal</label>
+            <input type="date" name="date_to" id="date-to" value="">
+        </div>
+    </div>
+
+    <div class="adm-actions">
+        <button type="submit" class="adm-btn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg> Tampilkan</button>
+        <a href="#" class="adm-btn adm-btn--ghost"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/> <path d="M8 16H3v5"/></svg> Atur ulang filter</a>
+    </div>
+
+    <p class="adm-toolbar__hint">Pilihan dan tanggal langsung berlaku saat diubah.</p>
+
+    <div class="adm-chipbar adm-chipbar--inline" aria-label="Rentang cepat">
+        <span class="adm-chipbar__label">Rentang</span>
+        <a href="#" class="adm-chip adm-chip--link is-active" aria-current="true">Hari ini</a>
+        <a href="#" class="adm-chip adm-chip--link">7 hari terakhir</a>
+        <a href="#" class="adm-chip adm-chip--link">30 hari terakhir</a>
+    </div>
+</form>
+
+
+<section class="adm-card" data-adm-reveal="logs" aria-labelledby="adm-audit-list-title">
+    <div class="adm-card__head">
+        <h2 id="adm-audit-list-title">Catatan terbaru</h2>
+        <span class="adm-log__tools">
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-adm-audit-open="all" aria-pressed="false">Buka semua</button>
+            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm" data-adm-audit-open="none" aria-pressed="true">Tutup semua</button>
+        </span>
+        <span class="adm-help">Halaman 1 dari 5</span>
+    </div>
+
+        <section class="adm-log__day" aria-labelledby="hari-2026-11-22">
+            <div class="adm-log__dayhead">
+                <h3 id="hari-2026-11-22">Sabtu, 22 November 2026</h3>
+                <span class="adm-chip">4 catatan</span>
+                <span class="adm-badge adm-badge--info">Hari ini</span>
+            </div>
+
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="22/11/2026+07:00">22/11/2026 14.02 WIB</time>
+                        <span class="adm-log__dot is-warn" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Mengubah status voucher sewa</strong>
+                        <code class="adm-log__code">rental.voucher.toggle</code>
+                        <span class="adm-chip adm-push">Sari</span>
+                        <span class="adm-chip">1 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+                            <p class="adm-log__note adm-wrapany">Kode WISUDA10 dinonaktifkan karena kuota sudah habis.</p>
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Sari <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">103.28.14.7</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Voucher sewa #128</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>22/11/2026, pukul 14.02 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Status</span>
+                                        <span class="adm-diff__lama adm-wrapany">Aktif</span><span class="adm-log__arrow" aria-hidden="true">→</span><span class="bk-sr-only">menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Nonaktif</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-128">Mengubah status voucher sewa — rental.voucher.toggle — 22/11/2026 14.02 WIB — aktor Sari — IP 103.28.14.7</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-128" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #128</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="22/11/2026+07:00">22/11/2026 13.47 WIB</time>
+                        <span class="adm-log__dot is-info" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Mengubah papan katalog</strong>
+                        <code class="adm-log__code">rental.catalog.product.update</code>
+                        <span class="adm-chip adm-push">Sari</span>
+                        <span class="adm-chip">1 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Sari <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">103.28.14.7</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#papan-1">Papan katalog #127</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>22/11/2026, pukul 13.47 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Harga dasar</span>
+                                        <span class="adm-diff__lama adm-wrapany">Rp 450.000</span><span class="adm-log__arrow" aria-hidden="true">→</span><span class="bk-sr-only">menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Rp 500.000</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-127">Mengubah papan katalog — rental.catalog.product.update — 22/11/2026 13.47 WIB — aktor Sari — IP 103.28.14.7</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-127" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #127</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="22/11/2026+07:00">22/11/2026 11.15 WIB</time>
+                        <span class="adm-log__dot is-ok" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Membuat entri buku kas</strong>
+                        <code class="adm-log__code">cashbook.manual.create</code>
+                        <span class="adm-chip adm-push">Budi</span>
+                        <span class="adm-chip">3 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+                            <p class="adm-log__note adm-wrapany">Pembelian pita dan kawat untuk rangkaian wisuda.</p>
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Budi <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">110.5.88.201</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Entri buku kas #126</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>22/11/2026, pukul 11.15 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Jumlah</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Rp 250.000</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Kategori</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">operasional</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Catatan</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Beli pita dan kawat untuk rangkaian wisuda</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-126">Membuat entri buku kas — cashbook.manual.create — 22/11/2026 11.15 WIB — aktor Budi — IP 110.5.88.201</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-126" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #126</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="22/11/2026+07:00">22/11/2026 09.03 WIB</time>
+                        <span class="adm-log__dot is-info" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Mengubah universitas</strong>
+                        <code class="adm-log__code">rental.university.update</code>
+                        <span class="adm-chip adm-push">Sari</span>
+                        <span class="adm-chip">2 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Sari <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">103.28.14.7</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Universitas #125</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>22/11/2026, pukul 09.03 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Ongkos antar</span>
+                                        <span class="adm-diff__lama adm-wrapany">Rp 15.000</span><span class="adm-log__arrow" aria-hidden="true">→</span><span class="bk-sr-only">menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Rp 18.000</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Ongkos jemput</span>
+                                        <span class="adm-diff__lama adm-wrapany">Rp 15.000</span><span class="adm-log__arrow" aria-hidden="true">→</span><span class="bk-sr-only">menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Rp 18.000</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-125">Mengubah universitas — rental.university.update — 22/11/2026 09.03 WIB — aktor Sari — IP 103.28.14.7</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-125" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #125</span>
+                        </div>
+                    </div>
+                </details>
+        </section>
+
+        <section class="adm-log__day" aria-labelledby="hari-2026-11-21">
+            <div class="adm-log__dayhead">
+                <h3 id="hari-2026-11-21">Jumat, 21 November 2026</h3>
+                <span class="adm-chip">5 catatan</span>
+            </div>
+
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="21/11/2026+07:00">21/11/2026 16.40 WIB</time>
+                        <span class="adm-log__dot is-info" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Membuat paket durasi</strong>
+                        <code class="adm-log__code">rental.catalog.package.create</code>
+                        <span class="adm-chip adm-push">Budi</span>
+                        <span class="adm-chip">3 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Budi <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">110.5.88.201</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Paket durasi #124</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>21/11/2026, pukul 16.40 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Nama</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Paket Wisuda 3 hari</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Durasi (hari)</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">3</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Harga paket</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Rp 1.200.000</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-124">Membuat paket durasi — rental.catalog.package.create — 21/11/2026 16.40 WIB — aktor Budi — IP 110.5.88.201</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-124" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #124</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="21/11/2026+07:00">21/11/2026 15.12 WIB</time>
+                        <span class="adm-log__dot is-warn" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Mengubah rekening pembayaran</strong>
+                        <code class="adm-log__code">rental.payment_settings.update</code>
+                        <span class="adm-chip adm-push">Sari</span>
+                        <span class="adm-chip">1 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Sari <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">103.28.14.7</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Rekening pembayaran #123</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>21/11/2026, pukul 15.12 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Nomor rekening</span>
+                                        <span class="adm-diff__lama adm-wrapany">1234 5678 9012</span><span class="adm-log__arrow" aria-hidden="true">→</span><span class="bk-sr-only">menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">9876 5432 1098</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-123">Mengubah rekening pembayaran — rental.payment_settings.update — 21/11/2026 15.12 WIB — aktor Sari — IP 103.28.14.7</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-123" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #123</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit open>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="21/11/2026+07:00">21/11/2026 10.05 WIB</time>
+                        <span class="adm-log__dot is-warn" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Membuat voucher sewa</strong>
+                        <code class="adm-log__code">rental.voucher.create</code>
+                        <span class="adm-chip adm-push">Sari</span>
+                        <span class="adm-chip">4 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+                            <p class="adm-log__note adm-wrapany">Voucher wisuda untuk pelanggan yang memesan lebih dari satu papan.</p>
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Sari <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">103.28.14.7</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Voucher sewa #122</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>21/11/2026, pukul 10.05 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Kode</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">WISUDA10</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Jenis potongan</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Persen</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Nilai potongan</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">10</span>
+                                    </div>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Kuota</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">20</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-122">Membuat voucher sewa — rental.voucher.create — 21/11/2026 10.05 WIB — aktor Sari — IP 103.28.14.7</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-122" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #122</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="21/11/2026+07:00">21/11/2026 09.20 WIB</time>
+                        <span class="adm-log__dot is-info" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Mengubah universitas</strong>
+                        <code class="adm-log__code">rental.university.update</code>
+                        <span class="adm-chip adm-push">Rina</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+                            <p class="adm-log__note adm-wrapany">Formulir disimpan tanpa perubahan angka.</p>
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Rina <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">182.253.9.14</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Universitas #121</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>21/11/2026, pukul 09.20 WIB</dd>
+                            </div>
+                        </dl>
+                            <p class="adm-help adm-flat">Catatan ini tidak menyertakan rincian kolom — biasanya karena tindakannya tidak mengubah satu kolom pun (mis. membuka atau menyalin data).</p>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-121">Mengubah universitas — rental.university.update — 21/11/2026 09.20 WIB — aktor Rina — IP 182.253.9.14</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-121" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #121</span>
+                        </div>
+                    </div>
+                </details>
+                <details class="adm-log" data-adm-audit>
+                    <summary class="adm-log__sum">
+                        <time class="adm-log__time" datetime="21/11/2026+07:00">21/11/2026 08.31 WIB</time>
+                        <span class="adm-log__dot is-info" aria-hidden="true"></span>
+                        <strong class="adm-log__title">Membuat kategori katalog</strong>
+                        <code class="adm-log__code">rental.catalog.category.create</code>
+                        <span class="adm-chip adm-push">Budi</span>
+                        <span class="adm-chip">1 kolom</span>
+                    </summary>
+
+                    <div class="adm-log__body">
+
+                        <dl class="adm-log__meta">
+                            <div>
+                                <dt>Aktor</dt>
+                                <dd>Budi <span class="muted">(admin)</span></dd>
+                            </div>
+                            <div>
+                                <dt>Alamat IP</dt>
+                                <dd><code class="adm-log__ip">110.5.88.201</code></dd>
+                            </div>
+                            <div>
+                                <dt>Sasaran</dt>
+                                <dd><a href="#">Kategori katalog #120</a></dd>
+                            </div>
+                            <div>
+                                <dt>Dicatat</dt>
+                                <dd>21/11/2026, pukul 08.31 WIB</dd>
+                            </div>
+                        </dl>
+                            <div class="adm-log__diff">
+                                <span class="adm-log__diffhead">Yang berubah</span>
+                                    <div class="adm-log__diffrow">
+                                        <span class="adm-log__field">Nama</span>
+                                        <span class="adm-log__arrow" aria-hidden="true">+</span><span class="bk-sr-only">diisi menjadi</span>
+                                        <span class="adm-diff__baru adm-wrapany">Souvenir</span>
+                                    </div>
+                            </div>
+
+                        <div class="adm-log__footer">
+                            <code class="bk-sr-only" id="audit-meta-120">Membuat kategori katalog — rental.catalog.category.create — 21/11/2026 08.31 WIB — aktor Budi — IP 110.5.88.201</code>
+                            <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy" data-adm-copy="audit-meta-120" hidden>Salin rincian</button>
+                            <span class="muted adm-flat">ID catatan #120</span>
+                        </div>
+                    </div>
+                </details>
+        </section>
+
+    <div class="adm-row adm-row--center adm-mt-4">
+        <nav class="bk-page-nav" role="navigation" aria-label="Halaman">
+            <span class="bk-page-nav__link bk-page-nav__edge is-disabled" aria-disabled="true">Sebelumnya</span>
+            <span class="bk-page-nav__current" aria-current="page">1</span>
+            <a class="bk-page-nav__link" href="#">2</a>
+            <a class="bk-page-nav__link" href="#">3</a>
+            <a class="bk-page-nav__link" href="#">4</a>
+            <a class="bk-page-nav__link" href="#">5</a>
+            <a class="bk-page-nav__link bk-page-nav__edge" href="#" rel="next">Berikutnya</a>
+        </nav>
+    </div>
+</section>
+
+    </main>
+</div>
+
+<nav class="adm-bottomnav" aria-label="Navigasi cepat admin">
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg><span>Pesanan</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg><span>Jadwal</span></a>
+    <a href="#" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></svg><span>Audit</span></a>
+    <button type="button" aria-controls="adm-sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg><span>Lainnya</span></button>
+</nav>
+
+<script src="../../public/js/berkah-admin.js" defer></script>
+</body>
+</html>

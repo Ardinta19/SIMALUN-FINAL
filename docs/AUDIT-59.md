@@ -1075,3 +1075,110 @@ catatan `blocked` untuk papan yang sudah pernah dipesan.
 Pratinjau: `docs/preview/admin-katalog.html` — 375 px, 1280 px, tema gelap
 1280 px, dan keadaan "belum ada kategori & papan" 375 px
 (`admin-katalog-isi.html` / `admin-katalog-kosong-isi.html`).
+
+---
+
+## 22. Jejak audit: kode aksi yang bisa dibaca, catatan per hari, dan rincian yang hanya muncul saat perlu
+
+Halaman ini dibuka saat ada yang dipertanyakan: "siapa yang mengubah tarif
+kampus ini", "kapan voucher itu dinonaktifkan". Sebelumnya isinya daftar
+`rental.catalog.product.toggle` berjajar dengan jam dan IP — benar, tetapi
+menuntut pembaca menerjemahkan kode sendiri, dan setiap catatan membawa seluruh
+rincian kolom sehingga tiga puluh baris menjadi dinding teks.
+
+### 22.1 Kode aksi diterjemahkan, tetapi tidak disembunyikan
+
+`App\Support\AuditLabels` memetakan kode aksi menjadi kalimat
+(`rental.catalog.product.toggle` → **"Mengubah status papan katalog"**), nama
+modul (`rental.catalog` → **"Katalog papan"**), dan label kolom
+(`base_price` → **"Harga dasar"**). Kode aslinya tetap tampil sebagai chip kecil
+di samping kalimat — begitulah cara mencarinya di kode program.
+
+Pemetaannya longgar: aksi baru yang belum terdaftar tetap menjadi kalimat dari
+pemisahan titik, tidak pernah muncul sebagai kode mentah di judul. Penyaring
+memakai **modul** (`rental.catalog`, `cashbook`), bukan prefiks `rental` yang
+akan menyatukan semua modul sewa dalam satu keranjang.
+
+Nilai snapshot juga dibaca manusia: kolom uang menjadi `Rp 250.000`, `is_active`
+menjadi **Aktif/Nonaktif**, tanggal menjadi `22/11/2026`, kosong menjadi
+**"(kosong)"**.
+
+### 22.2 Penyaring divalidasi, rentang terbalik ditukar
+
+```php
+$filters = $request->validate([
+    'q' => ['nullable', 'string', 'max:120'],
+    'actor_id' => ['nullable', 'integer', 'min:1'],
+    'action' => ['nullable', 'string', 'max:80'],
+    'date_from' => ['nullable', 'date_format:Y-m-d'],
+    'date_to' => ['nullable', 'date_format:Y-m-d'],
+]);
+```
+
+Tanpa validasi, `?actor_id=abc` dan tanggal mengarang menghasilkan kueri yang
+diam-diam mengembalikan seluruh tabel. Kata kunci mencari di tiga tempat
+sekaligus: kode aksi, ringkasan, dan alamat IP — itulah tiga hal yang biasanya
+dipegang orang saat melapor ("voucher WISUDA10", "IP 103.28.14.7").
+
+Tanggal yang dibalik (`dari` > `sampai`) dulu menghasilkan daftar kosong tanpa
+penjelasan. Sekarang keduanya ditukar dan halaman memberi tahu bahwa itu yang
+terjadi. Pintasan **Hari ini / 7 hari terakhir / 30 hari terakhir** mengisi
+keduanya sekaligus.
+
+### 22.3 Dikelompokkan per hari, rincian dibuka saat perlu
+
+Catatan dikelompokkan per tanggal WIB di server (`groupBy` atas koleksi
+halaman), dengan judul hari berbahasa Indonesia dan penanda **"Hari ini"**.
+Tiap catatan adalah satu `details`: ringkasannya cukup untuk memutuskan apakah
+perlu dibuka — jam, titik warna modul, kalimat tindakan, kode aksi, aktor, dan
+jumlah kolom yang berubah.
+
+Di dalamnya: ringkasan bebas, aktor + peran, IP, sasaran (bertanda tautan ke
+halaman terkait, mis. `Papan katalog #12` → `/admin/katalog#papan-12`), waktu
+lengkap, dan kotak rincian. Rincian **hanya** memuat kolom yang benar-benar
+berbeda; kolom yang nilainya sama tidak ditampilkan. Panah `→` diberi
+`aria-hidden` dan kata "menjadi" untuk pembaca layar; nilai lama dicoret, nilai
+baru ditebalkan. Bila tidak ada satu pun kolom berubah (formulir disimpan tanpa
+perubahan), halaman mengatakannya, bukan menampilkan kotak kosong.
+
+Tombol **Buka semua / Tutup semua** bekerja untuk seluruh halaman, dan
+keadaannya (`aria-pressed`) ikut menyesuaikan saat satu baris dibuka manual —
+bukan hanya saat tombolnya ditekan. Tombol **Salin rincian** memakai mekanisme
+`data-adm-copy` yang sudah dipakai halaman voucher; teksnya berisi aksi, waktu,
+aktor, dan IP supaya bisa ditempel ke laporan.
+
+### 22.4 Empat angka dan keadaan kosong yang dibedakan
+
+Strip ringkasan: catatan tersimpan (dengan jumlah jenis tindakan), catatan hari
+ini (dengan 7 hari terakhir), aktor tercatat (dengan jumlah catatan tanpa aktor
+— aksi sistem), dan alamat IP berbeda. Keadaan kosong dibedakan: **"Tidak ada
+catatan yang cocok"** bila penyaring aktif (dengan jalan "Atur ulang filter"),
+dan **"Belum ada catatan audit"** bila memang belum ada tindakan sama sekali.
+
+### 22.5 Bukti
+
+- **jsdom atas pratinjau** (`docs/preview/admin-audit-isi.html`, skrip admin
+  asli): **24 pemeriksaan lolos, 0 gagal** — sembilan catatan, dua kelompok
+  hari, judul hari "Sabtu, 22 November 2026", keadaan awal tombol
+  (`false/false` karena satu baris sudah terbuka), buka semua → semua terbuka +
+  `aria-pressed` benar, tutup semua → nol terbuka, buka manual → keadaan tombol
+  ikut berubah, judul "Mengubah papan katalog" dengan kode asli
+  `rental.catalog.product.update`, rincian hanya satu baris
+  (`Rp 450.000 → Rp 500.000`) dengan kata "menjadi", catatan tanpa perubahan
+  diberi penjelasan, salin rincian berisi aksi/aktor/IP + umpan balik
+  "Tersalin", dan keadaan kosong tanpa galat.
+- **`AuditViewTest`** (8 tes, 104 pernyataan) mengunci validasi penyaring,
+  penukaran rentang, terjemahan kode aksi (termasuk nilai uang/status/tanggal),
+  rincian yang hanya memuat kolom berubah, pengelompokan per hari WIB, tombol
+  buka/tutup + salin, keadaan kosong, dan kerangka admin (`adm-toolbar__hint`,
+  `_filter_state`, `->links()`, WIB + ISO). Gabungan dengan §19–§21:
+  **288 pernyataan lolos, 0 gagal**.
+- **Kelas**: 70 kelas `adm-*`/`bk-*` di view ini semuanya punya aturan di
+  `berkah-admin.css` + `page-transitions.css`; pratinjau 0 kesalahan HTML; nol
+  placeholder tersisa; ketiga berkas pratinjau balas **200**.
+- Suite Laravel penuh tidak dapat dijalankan di sandbox ini (`vendor/` tidak
+  tersedia); pemilik repo menjalankan `git pull && php artisan test`.
+
+Pratinjau: `docs/preview/admin-audit.html` — 375 px, 1280 px, tema gelap
+1280 px, dan keadaan "belum ada catatan" 375 px (`admin-audit-isi.html` /
+`admin-audit-kosong-isi.html`).
