@@ -1495,6 +1495,57 @@ a.adm-monthgrid__cell:focus-visible {
     .adm-log { transition: none; }
 }
 
+/* --------------------------------------------------------------------------
+   26. Kotak masuk admin
+
+   Dua daftar dengan tugas berbeda: antrian (dikerjakan) dan kabar (diketahui).
+   Antrian menonjolkan berapa lama sesuatu menunggu; kabar menonjolkan apa yang
+   belum dibaca dan kapan terjadinya.
+   -------------------------------------------------------------------------- */
+.adm-app .adm-antri__row {
+    display: flex; flex-wrap: wrap; align-items: flex-start;
+    gap: var(--adm-space-3); justify-content: space-between;
+}
+.adm-antri__side {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: var(--adm-space-2); margin-left: auto;
+}
+.adm-antri__wait {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: var(--adm-r-pill);
+    border: 1px solid var(--adm-line); background: var(--adm-surface-3);
+    color: var(--adm-ink-2); font-size: var(--adm-fs-2xs); font-weight: 800;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* Lebih dari dua hari: berubah warna, karena antrian yang terlupakan inilah
+   yang paling mahal akibatnya. */
+.adm-antri__wait.is-lama { background: var(--adm-warn-soft); color: var(--adm-warn); }
+
+.adm-notif__day { display: grid; gap: var(--adm-space-2); }
+.adm-notif__day + .adm-notif__day { margin-top: var(--adm-space-4); }
+.adm-notif__dayhead { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--adm-space-2); }
+.adm-notif__dayhead h3 { margin: 0; font-size: var(--adm-fs-sm); letter-spacing: .01em; }
+
+.adm-notif__side { display: grid; gap: 2px; justify-items: end; align-content: center; }
+.adm-notif__ago { font-size: var(--adm-fs-2xs); font-weight: 600; color: var(--adm-ink-3); white-space: nowrap; }
+.adm-notif__chev { display: flex; color: var(--adm-ink-3); }
+
+/* Pesan panjang dipotong tiga baris: daftar tetap bisa dipindai, dan isi penuh
+   tetap ada di DOM untuk pembaca layar. */
+.adm-notif__msg {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.adm-notif__title .adm-badge { margin-left: 6px; vertical-align: middle; }
+
+@media (max-width: 420px) {
+    .adm-notif__side {
+        grid-column: 2; grid-auto-flow: column;
+        justify-items: start; align-items: center; gap: var(--adm-space-2);
+    }
+    .adm-notif__chev { display: none; }
+}
+
 @media print {
     .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer,
     .adm-bottomnav { display: none !important; }

@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isi pratinjau notifikasi admin</title>
+<script>
+    (function () {
+        var root = document.documentElement;
+        root.classList.add('adm-js');
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('adm-reduced');
+            }
+        } catch (e) {}
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-admin.css">
+<link rel="stylesheet" href="../../public/css/page-transitions.css">
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    (function () {
+        var paksa = /(^|[?&])dark=1/.test(location.search) ? 'dark' : null;
+        var tersimpan = null;
+        try { tersimpan = localStorage.getItem('bk-theme'); } catch (e) {}
+        document.documentElement.setAttribute('data-theme', paksa || tersimpan || 'light');
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+</head>
+<body class="adm-app">
+<a class="adm-skip" href="#main-content">Langsung ke isi</a>
+
+<aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu admin" data-open="false">
+    <div class="adm-sidebar__head">
+        <a class="adm-brand" href="#">
+            <span class="adm-brand__logo"><img src="../../public/images/logo-104.png" width="104" height="57" alt="Logo Berkah Kreatif"></span>
+            <span class="adm-brand__text">
+                <span class="adm-brand__name">Berkah Kreatif</span>
+                <span class="adm-brand__tag">Panel admin</span>
+            </span>
+        </a>
+        <button type="button" class="adm-side-close" aria-label="Tutup menu"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    </div>
+    <nav class="adm-nav" aria-label="Navigasi panel admin">
+        <span class="adm-nav__group">Operasional</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Dasbor</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span><span>Pesanan sewa</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span><span>Jadwal sewa</span></a>
+        <span class="adm-nav__group">Keuangan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Buku kas</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></span><span>Panduan admin</span></a>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span><span>Notifikasi</span></a>
+    </nav>
+    <div class="adm-side-card">
+        <span class="adm-side-card__label">Mode uji coba</span>
+        <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
+        <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit.</span>
+    </div>
+    <div class="adm-user">
+        <span class="adm-avatar" aria-hidden="true">S</span>
+        <span class="adm-user__meta">
+            <a class="adm-user__name" href="#">Sari</a>
+            <span class="adm-user__role"><a class="adm-user__edit" href="#">Ubah profil</a></span>
+        </span>
+        <button type="submit" class="adm-user__out" aria-label="Keluar dari akun" title="Keluar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+    </div>
+</aside>
+<div class="adm-backdrop" data-open="false" aria-hidden="true"></div>
+
+<div class="adm-main">
+    <header class="adm-topbar">
+        <button type="button" class="adm-topbar__menu" aria-controls="adm-sidebar" aria-expanded="false" aria-label="Buka menu admin"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
+        <a class="adm-iconbtn adm-topbar__back" href="#" aria-label="Kembali" title="Kembali"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/> <path d="M19 12H5"/></svg></a>
+        <nav class="adm-crumbs" aria-label="Remah roti">
+            <a class="adm-crumbs__home" href="#">Dasbor</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <a href="#">Notifikasi</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <strong>Notifikasi</strong>
+        </nav>
+        <div class="adm-topbar__tools">
+            <a class="adm-iconbtn" href="#" aria-label="Notifikasi admin" title="Notifikasi"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Profil admin" title="Profil"><span class="adm-avatar" aria-hidden="true">S</span></a>
+        </div>
+    </header>
+
+    <main class="adm-content" id="main-content" tabindex="-1">
+
+<div class="adm-page-head" data-adm-reveal="head">
+    <div class="adm-page-head__text">
+        <span class="adm-kicker">Kotak masuk admin</span>
+        <h1>Notifikasi</h1>
+        <p class="adm-page-sub">Antrian operasional yang menunggu konfirmasi dan kabar sistem terbaru.</p>
+        <details class="adm-page-note">
+            <summary>Cara membaca halaman ini</summary>
+            <p>Bagian atas adalah pekerjaan: pesanan yang menunggu konfirmasi, diurutkan dari yang <strong>paling lama menunggu</strong> — bukan yang terbaru, karena yang terlama paling mudah terlupakan. Bagian bawah adalah kabar: pembayaran, pratinjau desain, dan perubahan pesanan. Membuka satu kabar sekaligus menandainya sudah dibaca dan membawa langsung ke papan yang berubah.</p>
+        </details>
+    </div>
+    <div class="adm-actions">
+            <form method="post" action="#">
+                <button class="adm-btn adm-btn--ghost" type="submit">Tandai semua dibaca (3)</button>
+            </form>
+        <a class="btn secondary" href="#">Buka daftar pesanan</a>
+    </div>
+</div>
+
+<div class="adm-stats" data-adm-reveal="stats">
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="3">3</div>
+        <div class="adm-stat__label">Belum dibaca</div>
+        <div class="adm-stat__hint">dari 9 kabar tersimpan</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="5">5</div>
+        <div class="adm-stat__label">Kabar hari ini</div>
+        <div class="adm-stat__hint">dihitung sejak 00:00 WIB</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--green" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="4">4</div>
+        <div class="adm-stat__label">Menunggu konfirmasi</div>
+        <div class="adm-stat__hint">paling lama sejak 19/11 08:15 WIB</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon " aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="M10 9H8"/> <path d="M16 13H8"/> <path d="M16 17H8"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="9">9</div>
+        <div class="adm-stat__label">Kabar ditampilkan</div>
+        <div class="adm-stat__hint">seluruh kotak masuk</div>
+    </div>
+</div>
+
+<section class="adm-card adm-mb-gap" data-adm-reveal="queue" aria-labelledby="notif-queue-title">
+    <div class="adm-card__head">
+        <h2 id="notif-queue-title" class="adm-row">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg>
+            Antrian operasional
+        </h2>
+        <span class="adm-chip">4 menunggu</span>
+    </div>
+    <p class="adm-help adm-flat">Paling lama menunggu di atas. Klik “Lihat pesanan” untuk memeriksa lalu mengonfirmasi.</p>
+
+        <div class="adm-antri__row adm-divider-row">
+            <div class="adm-min0">
+                <strong class="adm-block adm-wrapany">Papan Wisuda Klasik · BK-2026-0431</strong>
+                <p class="adm-help adm-tight">Rani Puspita · masuk 19/11 08:15 WIB</p>
+                <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lihat pesanan</a>
+            </div>
+            <div class="adm-antri__side">
+                <span class="adm-antri__wait is-lama"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/></svg> menunggu 3 hari 6 jam</span>
+                <span class="adm-badge adm-badge--pending">Menunggu konfirmasi</span>
+            </div>
+        </div>
+        <div class="adm-antri__row adm-divider-row">
+            <div class="adm-min0">
+                <strong class="adm-block adm-wrapany">Papan Duka Cita · BK-2026-0432</strong>
+                <p class="adm-help adm-tight">Hendra Wijaya · masuk 20/11 14:02 WIB</p>
+                <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lihat pesanan</a>
+            </div>
+            <div class="adm-antri__side">
+                <span class="adm-antri__wait is-lama"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/></svg> menunggu 2 hari</span>
+                <span class="adm-badge adm-badge--pending">Menunggu konfirmasi</span>
+            </div>
+        </div>
+        <div class="adm-antri__row adm-divider-row">
+            <div class="adm-min0">
+                <strong class="adm-block adm-wrapany">Papan Wisuda Klasik · BK-2026-0433</strong>
+                <p class="adm-help adm-tight">Sinta Marlina · masuk 21/11 09:40 WIB</p>
+                <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lihat pesanan</a>
+            </div>
+            <div class="adm-antri__side">
+                <span class="adm-antri__wait"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M12 6v6l4 2"/></svg> menunggu 4 jam</span>
+                <span class="adm-badge adm-badge--pending">Menunggu konfirmasi</span>
+            </div>
+        </div>
+    <p class="adm-help adm-mt-3">
+        <a href="#">Lihat 4 pesanan menunggu</a> — kartu ini hanya menampilkan empat yang paling lama.
+    </p>
+</section>
+
+<form class="adm-toolbar" method="GET" action="#" data-adm-reveal="notif-filter" role="search" aria-label="Saring notifikasi">
+    <div class="adm-field-grid">
+        <div class="adm-field adm-field--grow">
+            <label for="notif-cari">Cari kabar</label>
+            <input type="search" name="q" id="notif-cari" maxlength="120" value="" placeholder="Judul atau isi pesan…" autocomplete="off">
+        </div>
+        <div class="adm-field adm-field--auto">
+            <label for="notif-status">Status baca</label>
+            <select name="status" id="notif-status">
+                <option value="">Semua kabar</option>
+                <option value="belum">Belum dibaca (3)</option>
+                <option value="dibaca">Sudah dibaca</option>
+            </select>
+        </div>
+    </div>
+    <div class="adm-actions">
+        <button type="submit" class="adm-btn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg> Tampilkan</button>
+        <a href="#" class="adm-btn adm-btn--ghost"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/> <path d="M8 16H3v5"/></svg> Atur ulang filter</a>
+        <span class="adm-help adm-flat" role="status" aria-live="polite">9 kabar cocok</span>
+    </div>
+    <p class="adm-toolbar__hint">Pilihan dan kata kunci langsung berlaku saat diubah.</p>
+</form>
+
+
+<section class="adm-card" data-adm-reveal="system" aria-labelledby="notif-system-title">
+    <div class="adm-card__head">
+        <h2 id="notif-system-title" class="adm-row">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+            Notifikasi sistem
+        </h2>
+        <span class="adm-chip">9 kabar</span>
+        <span class="adm-help">Halaman 1 dari 1</span>
+    </div>
+
+        <div class="adm-notif__day" aria-labelledby="notif-hari-2026-11-22">
+            <div class="adm-notif__dayhead">
+                <h3 id="notif-hari-2026-11-22">Sabtu, 22 November 2026</h3>
+                <span class="adm-chip">5 kabar</span>
+                <span class="adm-badge adm-badge--info">2 belum dibaca</span>
+            </div>
+
+                <a href="/admin/notifications/1/open" class="adm-notif is-unread" aria-label="Pembayaran baru menunggu diperiksa (belum dibaca)">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pembayaran baru menunggu diperiksa
+                                <span class="adm-badge adm-badge--info">Belum dibaca</span>
+                        </span>
+                        <span class="adm-notif__msg">Pelanggan Rani Puspita mengunggah bukti pembayaran untuk BK-2026-0431 sebesar Rp 1.250.000. Periksa nominal dan rekening pengirim sebelum mengonfirmasi pesanan.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-22T13:20:00+07:00">22/11 13:20 WIB</time>
+                        <span class="adm-notif__ago">1 jam lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/2/open" class="adm-notif is-unread" aria-label="Pratinjau desain dikirim (belum dibaca)">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pratinjau desain dikirim
+                                <span class="adm-badge adm-badge--info">Belum dibaca</span>
+                        </span>
+                        <span class="adm-notif__msg">Pratinjau desain revisi kedua untuk unit Papan Wisuda Klasik pada BK-2026-0432 sudah dikirim dan menunggu tanggapan pelanggan.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-22T10:05:00+07:00">22/11 10:05 WIB</time>
+                        <span class="adm-notif__ago">4 jam lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/3/open" class="adm-notif">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"/> <path d="m9 11 3 3L22 4"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pesanan baru masuk
+                        </span>
+                        <span class="adm-notif__msg">Sinta Marlina mengirim checkout untuk Papan Wisuda Klasik (BK-2026-0433). Konfirmasi paling lambat besok pukul 12:00 WIB.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-22T09:40:00+07:00">22/11 09:40 WIB</time>
+                        <span class="adm-notif__ago">5 jam lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/4/open" class="adm-notif">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"/> <path d="m9 11 3 3L22 4"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Unit dikembalikan
+                        </span>
+                        <span class="adm-notif__msg">Unit Papan Duka Cita pada BK-2026-0428 sudah dikembalikan dan diperiksa. Tidak ada kerusakan yang dilaporkan.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-22T08:12:00+07:00">22/11 08:12 WIB</time>
+                        <span class="adm-notif__ago">6 jam lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/5/open" class="adm-notif">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"/> <path d="m9 11 3 3L22 4"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pengingat pelunasan
+                        </span>
+                        <span class="adm-notif__msg">Pelunasan BK-2026-0427 jatuh tempo besok pukul 12:00 WIB. Pelanggan sudah menerima pengingat otomatis.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-22T07:00:00+07:00">22/11 07:00 WIB</time>
+                        <span class="adm-notif__ago">7 jam lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+        </div>
+
+        <div class="adm-notif__day" aria-labelledby="notif-hari-2026-11-21">
+            <div class="adm-notif__dayhead">
+                <h3 id="notif-hari-2026-11-21">Jumat, 21 November 2026</h3>
+                <span class="adm-chip">4 kabar</span>
+                <span class="adm-badge adm-badge--info">1 belum dibaca</span>
+            </div>
+
+                <a href="/admin/notifications/6/open" class="adm-notif is-unread" aria-label="Pembayaran perlu dikoreksi (belum dibaca)">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pembayaran perlu dikoreksi
+                                <span class="adm-badge adm-badge--info">Belum dibaca</span>
+                        </span>
+                        <span class="adm-notif__msg">Nominal bukti pembayaran BK-2026-0425 tidak sesuai tagihan (kurang Rp 150.000). Pelanggan diminta mengunggah ulang.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-21T16:48:00+07:00">21/11 16:48 WIB</time>
+                        <span class="adm-notif__ago">1 hari lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/7/open" class="adm-notif">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"/> <path d="m9 11 3 3L22 4"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pesanan dibatalkan pelanggan
+                        </span>
+                        <span class="adm-notif__msg">BK-2026-0424 dibatalkan oleh pelanggan sebelum konfirmasi. Unit dilepas kembali ke stok.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-21T15:10:00+07:00">21/11 15:10 WIB</time>
+                        <span class="adm-notif__ago">1 hari lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/8/open" class="adm-notif">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"/> <path d="m9 11 3 3L22 4"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Pratinjau disetujui
+                        </span>
+                        <span class="adm-notif__msg">Pelanggan menyetujui pratinjau desain untuk BK-2026-0422. Pengerjaan bisa dimulai.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-21T11:30:00+07:00">21/11 11:30 WIB</time>
+                        <span class="adm-notif__ago">1 hari lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+                <a href="/admin/notifications/9/open" class="adm-notif">
+                    <span class="adm-notif__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-circle" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"/> <path d="m9 11 3 3L22 4"/></svg></span>
+                    <span class="adm-min0">
+                        <span class="adm-notif__title">
+                            Bukti pengembalian diterima
+                        </span>
+                        <span class="adm-notif__msg">Unit sudah diterima kembali dan difoto. Deposit dikembalikan sesuai ketentuan.</span>
+                    </span>
+                    <span class="adm-notif__side">
+                        <time class="adm-notif__time" datetime="2026-11-21T09:02:00+07:00">21/11 09:02 WIB</time>
+                        <span class="adm-notif__ago">1 hari lalu</span>
+                        <span class="adm-notif__chev" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </span>
+                </a>
+        </div>
+
+    <div class="adm-row adm-row--center adm-mt-4">
+        <nav class="bk-page-nav" role="navigation" aria-label="Halaman">
+            <span class="bk-page-nav__link bk-page-nav__edge is-disabled" aria-disabled="true">Sebelumnya</span>
+            <span class="bk-page-nav__current" aria-current="page">1</span>
+            <a class="bk-page-nav__link" href="#">2</a>
+            <a class="bk-page-nav__link bk-page-nav__edge" href="#" rel="next">Berikutnya</a>
+        </nav>
+    </div>
+</section>
+
+    </main>
+</div>
+
+<nav class="adm-bottomnav" aria-label="Navigasi cepat admin">
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg><span>Pesanan</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg><span>Jadwal</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Buku kas</span></a>
+    <button type="button" aria-controls="adm-sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg><span>Lainnya</span></button>
+</nav>
+
+<script src="../../public/js/berkah-admin.js" defer></script>
+</body>
+</html>

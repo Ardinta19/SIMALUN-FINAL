@@ -1182,3 +1182,95 @@ dan **"Belum ada catatan audit"** bila memang belum ada tindakan sama sekali.
 Pratinjau: `docs/preview/admin-audit.html` — 375 px, 1280 px, tema gelap
 1280 px, dan keadaan "belum ada catatan" 375 px (`admin-audit-isi.html` /
 `admin-audit-kosong-isi.html`).
+
+---
+
+## 23. Kotak masuk admin: antrian yang paling lama dulu, kabar per hari, dan penyaring di server
+
+Halaman ini mencampur dua hal yang berbeda, dan sebelumnya keduanya tampil
+sebagai dua daftar datar: kartu "antrian operasional terbaru" berisi sepuluh
+pesanan **terbaru** (padahal yang mendesak justru yang paling lama menunggu),
+dan daftar kabar tanpa cara mencari satu pun di antaranya.
+
+### 23.1 Antrian: urutannya dibalik, umur menunggunya disebut
+
+```php
+RentalOrderUnit::with('order.customer')
+    ->where('status', 'pending')
+    ->orderBy('created_at')   // paling lama menunggu di atas
+    ->take(6)
+    ->get();
+```
+
+Yang paling terlama adalah yang paling mudah terlupakan, jadi kartu ini
+menampilkan **enam yang paling lama** (bukan sepuluh yang terbaru) dan
+menyebutkan sisanya dengan tautan ke `admin.rental.orders?status=pending`.
+Setiap baris menulis umur tunggunya ("menunggu 2 hari 4 jam"): sisa jam ikut
+disebut supaya dua hari empat jam tidak terbaca sama dengan dua hari dua puluh
+jam. Lewat 48 jam, penandanya berubah warna — bukan animasi, hanya warna.
+
+### 23.2 Kabar: disaring di server, dikelompokkan per hari
+
+Daftar kabar berhalaman (`paginate(20)`), jadi penyaringnya di server:
+
+```php
+$filters = $request->validate([
+    'q' => ['nullable', 'string', 'max:120'],
+    'status' => ['nullable', Rule::in(['belum', 'dibaca'])],
+]);
+```
+
+Kata kunci mencari di `data->title` dan `data->message` (jalur JSON yang
+dikerjakan Laravel untuk MySQL maupun SQLite). Pilihan status memakai
+`whereNull('read_at')` / `whereNotNull('read_at')`, dan jumlah yang belum dibaca
+ikut tertulis di pilihannya ("Belum dibaca (3)") supaya terlihat sebelum dipilih.
+
+Kabar dikelompokkan per tanggal WIB dengan judul hari berbahasa Indonesia dan
+jumlah "belum dibaca" per kelompok. Yang belum dibaca punya garis tepi berbeda,
+lencana **"Belum dibaca"**, dan `aria-label` "(belum dibaca)" — tiga jalur
+sekaligus, karena warna saja tidak cukup.
+
+### 23.3 Waktu dua lapis, pesan panjang dipotong tanpa disembunyikan
+
+Setiap kabar menulis `22/11 13:20 WIB` (dengan padanan ISO di `datetime` untuk
+mesin) **dan** jaraknya ("1 jam lalu"). Pesan panjang dipotong tiga baris lewat
+`-webkit-line-clamp`, tetapi isi penuhnya tetap ada di DOM — jadi pembaca layar
+dan pencarian peramban tidak kehilangan apa pun. Judul dan pesan yang bukan
+teks (larik) tidak pernah dicetak mentah: diperiksa dengan `is_scalar()` dan
+diganti "Notifikasi".
+
+### 23.4 Dua keadaan kosong, dan satu koreksi pada pratinjau
+
+Antrian kosong berkata **"Tidak ada pesanan menunggu konfirmasi"**; kabar kosong
+membedakan **"Tidak ada kabar yang cocok"** (penyaring aktif, ada jalan atur
+ulang) dari **"Belum ada notifikasi sistem"**. Tombol "Tandai semua dibaca (N)"
+hanya muncul bila memang ada yang belum dibaca.
+
+Sekalian: pratinjau semua halaman yang dikerjakan sesi ini memakai bilah navigasi
+bawah yang **sama dengan aslinya** (Beranda, Pesanan, Jadwal, Buku kas, Lainnya).
+Sebelumnya butir keempat diganti nama halaman yang sedang dipratinjau — sesuatu
+yang tidak pernah terjadi di aplikasi, karena halaman-halaman itu dibuka dari
+"Lainnya".
+
+### 23.5 Bukti
+
+- **jsdom atas pratinjau** (`docs/preview/admin-notif-isi.html`, skrip admin
+  asli): **28 pemeriksaan lolos, 0 gagal** — tiga baris antrian dengan yang
+  terlama di atas ("BK-2026-0431", 3 hari 6 jam), penanda lewat-48-jam hanya pada
+  dua baris lama, angka ringkasan `3,5,4,9`, sembilan kabar dengan tiga belum
+  dibaca, dua kelompok hari, waktu `22/11 13:20 WIB` + ISO, "1 jam lalu", pesan
+  160 karakter tetap utuh di DOM, formulir saring bertanda otomatis
+  (`data-adm-autofilter="on"`), dan keadaan kosong bertingkah benar.
+- **`NotificationViewTest`** (7 tes, 79 pernyataan) mengunci urutan antrian,
+  penyaring server, pengelompokan hari + penanda belum dibaca, WIB + ISO,
+  tindakan lama (tandai semua & buka satu kabar), dan keadaan kosong. Gabungan
+  dengan §19–§22: **367 pernyataan lolos, 0 gagal**.
+- **Kelas**: 60 kelas `adm-*`/`bk-*` di view ini semuanya punya aturan CSS;
+  pratinjau 0 kesalahan HTML; nol placeholder tersisa; tiga berkas pratinjau
+  balas **200**.
+- Suite Laravel penuh tidak dapat dijalankan di sandbox ini (`vendor/` tidak
+  tersedia); pemilik repo menjalankan `git pull && php artisan test`.
+
+Pratinjau: `docs/preview/admin-notif.html` — 375 px, 1280 px, tema gelap 1280 px,
+dan keadaan "kotak masuk kosong" 375 px (`admin-notif-isi.html` /
+`admin-notif-kosong-isi.html`).
