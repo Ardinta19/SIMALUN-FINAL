@@ -2971,3 +2971,27 @@ Foto asli 175×298 px, dan badge harga sudah tercetak di dalam gambar. Keduanya
 tidak diubah diam-diam: ukuran asli dipertahankan (importer tidak memperbesar),
 sehingga saat pengguna punya berkas resolusi lebih tinggi cukup menaruhnya
 dengan nama berkas sama lalu menjalankan `--replace`.
+
+### 48.6 Bug pertama yang ditemukan saat impor sungguhan
+
+Percobaan pertama di mesin pengguna berhenti dengan:
+
+```
+Impor katalog gagal: baris 8: tidak ada berkas foto. … baris 15: tidak ada berkas foto.
+```
+
+Penyebabnya bukan datanya, melainkan validator: baris yang **seluruh fotonya
+terikat warna** memang mengosongkan kolom `berkas` (foto ada di kolom `varian`),
+tetapi `rencana()` hanya memeriksa `$row['berkas']`. Delapan baris bervarian
+(Jumbo×2, Akrilik, Flowerbox, Gelombang, Mirror×3) ditolak sebelum satu baris pun
+ditulis — jadi basis data tetap bersih, tidak ada data separuh jadi.
+
+Perbaikan: sebuah baris dianggap punya foto bila kolom `berkas` **atau** salah
+satu variannya menunjuk berkas. Sekalian, foto warna yang hilang kini dilaporkan
+di tahap validasi (menyebut nama warnanya) alih-alih hanya menjadi peringatan
+saat penulisan.
+
+Bukti: `rencana()` dijalankan langsung atas manifest nyata lewat php-wasm →
+**14 baris, 0 galat, 52 foto, 46 varian**; dua tes regresi ditambahkan
+(`test_baris_dengan_foto_hanya_di_varian_tetap_diterima`,
+`test_foto_warna_yang_hilang_dilaporkan_dengan_nama_warnanya`).

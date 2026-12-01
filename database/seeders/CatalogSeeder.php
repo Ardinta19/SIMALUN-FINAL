@@ -50,7 +50,7 @@ class CatalogSeeder extends Seeder
         try {
             $hasil = $importer->jalankan(false, fn (string $baris) => $this->command?->line($baris));
         } catch (\Throwable $e) {
-            $this->command?->error('Impor katalog contoh gagal: '.$e->getMessage());
+            $this->command?->error('Impor katalog gagal: '.$e->getMessage());
 
             return;
         }

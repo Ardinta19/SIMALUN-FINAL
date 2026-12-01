@@ -86,13 +86,30 @@ final class CatalogImporter
             $harga = $row['harga'] !== null ? (int) $row['harga'] : ($this->opsi['harga'] !== null ? (int) $this->opsi['harga'] : null);
             $satuan = $row['satuan'] ?: (string) $this->opsi['satuan'];
 
-            if (! $row['berkas']) {
+            // Baris boleh tanpa foto produk bila semua fotonya terikat warna —
+            // sembilan produk Jumbo/Akrilik/Flowerbox/Gelombang/Mirror memang
+            // begitu: kolom `berkas` kosong, foto ada di kolom `varian`.
+            $punyaFoto = $row['berkas'] !== [];
+            foreach ($row['varian'] as $satu) {
+                if (! empty($satu['berkas'])) {
+                    $punyaFoto = true;
+                }
+            }
+
+            if (! $punyaFoto) {
                 $galat[] = "baris {$nomor}: tidak ada berkas foto.";
             }
 
             foreach ($row['berkas'] as $jalur) {
                 if (! is_file($jalur)) {
                     $galat[] = "baris {$nomor}: foto \"".CatalogImport::relatif($jalur, $this->akar).'" tidak ditemukan.';
+                }
+            }
+
+            foreach ($row['varian'] as $satu) {
+                if (! empty($satu['berkas']) && ! is_file($satu['berkas'])) {
+                    $galat[] = "baris {$nomor} ({$nama}): foto warna {$satu['name']} tidak ditemukan ("
+                        .CatalogImport::relatif($satu['berkas'], $this->akar).').';
                 }
             }
 

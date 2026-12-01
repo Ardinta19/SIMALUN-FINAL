@@ -168,6 +168,44 @@ class CatalogImportTest extends TestCase
         $this->assertStringContainsString('tidak ditemukan', implode(' ', $rencana['galat']));
     }
 
+    /** Produk yang seluruh fotonya terikat warna tidak punya kolom `berkas`.
+     *  Dulu validator menolaknya sebagai "tidak ada berkas foto" sehingga
+     *  delapan baris katalog Berkah Kreatif gagal sebelum apa pun ditulis. */
+    public function test_baris_dengan_foto_hanya_di_varian_tetap_diterima(): void
+    {
+        $manifest = $this->manifest(
+            "kategori,nama,harga,satuan,varian,stok_varian\n"
+            ."Wisuda,Papan Wisuda Akrilik,225000,day,"
+            ."Merah:#c0392b=Wisuda/papan-wisuda-01.png;Biru:#1f6feb=Wisuda/papan-wisuda-02.png,2|3\n"
+        );
+
+        $rencana = $this->importer($manifest)->rencana($manifest);
+
+        $this->assertSame([], $rencana['galat']);
+        $this->assertSame([], $rencana['baris'][0]['berkas']);
+        $this->assertCount(2, $rencana['baris'][0]['varian']);
+
+        $this->importer($manifest)->jalankan(false, function (string $teks) {});
+
+        $produk = RentalProduct::firstOrFail();
+        $this->assertSame(5, (int) $produk->stock);
+        $this->assertSame(2, RentalProductImage::where('rental_product_id', $produk->id)->count());
+        $this->assertSame(2, RentalProductVariant::where('rental_product_id', $produk->id)->count());
+    }
+
+    public function test_foto_warna_yang_hilang_dilaporkan_dengan_nama_warnanya(): void
+    {
+        $manifest = $this->manifest(
+            "kategori,nama,harga,satuan,varian\n"
+            ."Wisuda,Papan Wisuda Akrilik,225000,day,Merah:#c0392b=Wisuda/tidak-ada.png\n"
+        );
+
+        $galat = implode(' ', $this->importer($manifest)->rencana($manifest)['galat']);
+
+        $this->assertStringContainsString('warna Merah', $galat);
+        $this->assertStringContainsString('tidak ditemukan', $galat);
+    }
+
     public function test_tanpa_manifest_setiap_foto_menjadi_produk_dengan_kategori_dari_subfolder(): void
     {
         $importer = $this->importer(null, ['harga' => 150000]);
