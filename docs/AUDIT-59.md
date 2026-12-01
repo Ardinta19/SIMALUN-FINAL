@@ -1845,3 +1845,53 @@ perbaikan; `daily-sheet`, `return-sheet`, `vouchers`).
   `config()`, permintaan HTTP), sama seperti putaran sebelumnya.
 - Tes yang masih menunggu dijalankan di mesin pengguna (butuh DB/HTTP):
   `RentalDateFilteringTest`, `RentalScheduleTest`, `RentalVoucherTest`.
+
+## 32. Putaran ketiga: sisa tiga kegagalan setelah `795fcba`
+
+Laporan pengguna: **3 gagal / 864 lulus (7026 pernyataan)** — dan kelima
+kegagalan yang dulu tidak terbaca ternyata ikut sembuh bersama `795fcba`
+(ketiganya pecahan dari dua `ParseError` tadi).
+
+| Tes | Sebab | Perbaikan |
+| --- | --- | --- |
+| `RentalAuthPresentationTest::test_password_recovery_uses_brand_and_surfaces_status_without_animation_dependencies` | View menulis "Jika email **itu** terdaftar", tes mencari "Jika email terdaftar" — kata "itu" memutus kalimatnya | View memakai kalimat yang sama dengan `lang/id/passwords.php`: "Jika email terdaftar, tautan pemulihan sudah dikirim." |
+| `RentalCatalogTest::test_catalog_admin_form_survives_non_scalar_retry` | Tes mengirim `name` dan `base_price` sebagai larik. Validasi menolaknya, tetapi saat formulir digambar ulang `{{ old('name') }}` memanggil `e()` dengan larik → `TypeError: htmlspecialchars(): Argument #1 ($string) must be of type string, array given`, halaman 500 | `App\Support\InputSanitizer::text()` mengubah nilai lama menjadi teks (larik/objek → kosong), dipakai di **16 titik** di empat view: `catalog/admin`, `rental/universities`, `rental/addons`, `rental/vouchers` |
+| `RentalDateFilteringTest::test_catalog_filters_by_confirmed_overlap_and_preserves_dates_to_checkout` | Chip tanggal di keranjang hanya berisi rentang + catatan "bisa diubah saat checkout", tanpa label apa pun — tes mencari "Tanggal pilihan" | Chip mendapat label `.cart-dates__label` ("Tanggal pilihan:") sebelum rentangnya |
+
+### 32.1 Kenapa diperbaiki menyeluruh, bukan satu kolom
+
+`RentalCatalogTest` hanya menyentuh panel katalog, tetapi pola
+`{{ old('kolom') }}` yang sama ada di 15 kolom lain. Satu unggahan larik
+(`name[]=…`) cukup untuk mematikan seluruh formulir dan menghapus semua isian
+pengguna. Karena itu penjaganya dipasang di semua tempat, dan
+`tests/Feature/FormValueGuardTest.php` memindai **semua** view: setiap
+`{{ old(` yang dicetak langsung dianggap pelanggaran. Tes yang sama memastikan
+`InputSanitizer::text()` mengembalikan `''` untuk larik, objek, dan `null`.
+
+### 32.2 Catatan soal tangkapan layar "Problems" di VS Code
+
+Intelephense menandai 22 masalah di `storage/framework/views/*.php`
+(`Undefined variable '$__env'`, `Undefined method 'user'`, dan dua
+`unexpected token "endif"`). Berkas di folder itu adalah **hasil kompilasi**
+Blade dan selalu ditulis ulang saat view berubah, jadi:
+
+- dua galat `endif` di sana adalah sisa kompilasi **sebelum** `795fcba`
+  (voucher baris 307, lembar harian baris 121) — sumbernya sudah diperbaiki;
+- `$__env`, `$date`, `$receiving`, `$returning` bukan variabel tak dikenal:
+  Blade menyuntikkannya saat kompilasi (`$__env` adalah objek view), dan
+  Intelephense tidak tahu konteks itu.
+
+Untuk membersihkan sisa kompilasi lama: `php artisan view:clear`. Untuk
+menghentikan galat palsu di editor, keluarkan folder itu dari analisis
+(mis. `intelephense.files.exclude: ["**/storage/framework/views/**"]` di
+`.vscode/settings.json`; berkas itu memang diabaikan git di repo ini).
+
+### 32.3 Bukti
+
+- `tools/lint-blade.php` → **89 view, 0 galat sintaks**.
+- Harness `/tmp/uji-laravel.php ALL` → **4352 lolos / 12 gagal** (semuanya
+  lingkungan: `Illuminate\…`, `config()`, permintaan HTTP);
+  `FormValueGuardTest` 3/0, `BladeDirectiveBalanceTest` 16/0,
+  `CatalogGalleryTest` 104/0.
+- `/tmp/uji-tampilan.php` **775/0**; jsdom galeri 32/0, tamu-async 17/0,
+  pratinjau katalog 19/0; kurung CSS 1037/1037 dan 1030/1030.

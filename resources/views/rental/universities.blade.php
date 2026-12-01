@@ -104,18 +104,18 @@
         <div class="adm-field-grid">
             <div class="adm-field adm-field--wide">
                 <label for="uni-name">Nama universitas <span class="adm-req">(wajib)</span></label>
-                <input id="uni-name" name="name" maxlength="160" required placeholder="Contoh: Universitas Sriwijaya" value="{{ old('name') }}" @error('name') aria-invalid="true" aria-describedby="uni-name-error" @enderror>
+                <input id="uni-name" name="name" maxlength="160" required placeholder="Contoh: Universitas Sriwijaya" value="{{ \App\Support\InputSanitizer::text(old('name')) }}" @error('name') aria-invalid="true" aria-describedby="uni-name-error" @enderror>
                 <span class="adm-help">Ditulis lengkap; ini yang dibaca pelanggan saat memilih kampus.</span>
                 @error('name')<p class="adm-err" role="alert" id="uni-name-error">{{ $message }}</p>@enderror
             </div>
             <div class="adm-field">
                 <label for="uni-delivery">Tarif antar (Rp)</label>
-                <input placeholder="Contoh: 15000" id="uni-delivery" type="number" inputmode="numeric" name="delivery_fee" min="0" max="100000000" required value="{{ old('delivery_fee') }}" data-adm-rupiah-input aria-describedby="uni-delivery-nilai" @error('delivery_fee') aria-invalid="true" @enderror>
+                <input placeholder="Contoh: 15000" id="uni-delivery" type="number" inputmode="numeric" name="delivery_fee" min="0" max="100000000" required value="{{ \App\Support\InputSanitizer::text(old('delivery_fee')) }}" data-adm-rupiah-input aria-describedby="uni-delivery-nilai" @error('delivery_fee') aria-invalid="true" @enderror>
                 <span class="adm-help" id="uni-delivery-nilai" data-adm-rupiah>Belum diisi.</span>
             </div>
             <div class="adm-field">
                 <label for="uni-collection">Tarif jemput kembali (Rp)</label>
-                <input placeholder="Contoh: 20000" id="uni-collection" type="number" inputmode="numeric" name="collection_fee" min="0" max="100000000" required value="{{ old('collection_fee') }}" data-adm-rupiah-input aria-describedby="uni-collection-nilai" @error('collection_fee') aria-invalid="true" @enderror>
+                <input placeholder="Contoh: 20000" id="uni-collection" type="number" inputmode="numeric" name="collection_fee" min="0" max="100000000" required value="{{ \App\Support\InputSanitizer::text(old('collection_fee')) }}" data-adm-rupiah-input aria-describedby="uni-collection-nilai" @error('collection_fee') aria-invalid="true" @enderror>
                 <span class="adm-help" id="uni-collection-nilai" data-adm-rupiah>Belum diisi.</span>
             </div>
         </div>

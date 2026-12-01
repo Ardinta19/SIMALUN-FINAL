@@ -3063,6 +3063,17 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
     color: var(--wine, #85092d);
 }
 
+/* Label sebelum rentang tanggal: chip-nya sendiri sudah tebal, label ini
+   yang memberi tahu apa arti dua tanggal itu. */
+.cart-dates__label {
+    font-weight: 600;
+    color: #8a6a72;
+}
+
+.cart-dates__label::after {
+    content: ":";
+}
+
 .cart-dates__note {
     font-weight: 600;
     color: #8a6a72;

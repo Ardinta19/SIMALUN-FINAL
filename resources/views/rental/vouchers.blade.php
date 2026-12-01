@@ -91,13 +91,13 @@
         <div class="adm-field-grid">
             <div class="adm-field">
                 <label for="voucher-code">Kode voucher <span class="adm-req">(wajib)</span></label>
-                <input id="voucher-code" name="code" maxlength="30" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: WISUDA10" value="{{ old('code') }}" data-adm-code @error('code') aria-invalid="true" aria-describedby="voucher-code-error" @enderror>
+                <input id="voucher-code" name="code" maxlength="30" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: WISUDA10" value="{{ \App\Support\InputSanitizer::text(old('code')) }}" data-adm-code @error('code') aria-invalid="true" aria-describedby="voucher-code-error" @enderror>
                 <span class="adm-help" id="voucher-code-hint">Kode ditulis kapital otomatis. Pelanggan mengetiknya persis seperti ini.</span>
                 @error('code')<p class="adm-err" role="alert" id="voucher-code-error">{{ $message }}</p>@enderror
             </div>
             <div class="adm-field">
                 <label for="voucher-description">Keterangan singkat <span class="adm-req">(wajib)</span></label>
-                <input id="voucher-description" name="description" maxlength="200" required value="{{ old('description') }}" placeholder="Contoh: Potongan wisuda Desember" @error('description') aria-invalid="true" @enderror>
+                <input id="voucher-description" name="description" maxlength="200" required value="{{ \App\Support\InputSanitizer::text(old('description')) }}" placeholder="Contoh: Potongan wisuda Desember" @error('description') aria-invalid="true" @enderror>
             </div>
         </div>
 
@@ -112,7 +112,7 @@
             </div>
             <div class="adm-field">
                 <label for="voucher-value">Nilai potongan <span class="adm-req">(wajib)</span></label>
-                <input placeholder="Contoh: 10" id="voucher-value" type="number" inputmode="numeric" name="value" min="1" max="100" required value="{{ old('value') }}" data-adm-voucher-value @error('value') aria-invalid="true" aria-describedby="voucher-value-error" @enderror>
+                <input placeholder="Contoh: 10" id="voucher-value" type="number" inputmode="numeric" name="value" min="1" max="100" required value="{{ \App\Support\InputSanitizer::text(old('value')) }}" data-adm-voucher-value @error('value') aria-invalid="true" aria-describedby="voucher-value-error" @enderror>
                 <span class="adm-help" id="voucher-value-hint" data-adm-voucher-value-hint>Persen 1–100, mis. 10 berarti potongan 10%.</span>
                 {{-- Contoh dihitung dari minimum belanja (tagihan terkecil yang
                      boleh memakai kode ini); diisi skrip, tanpa animasi angka. --}}
@@ -132,7 +132,7 @@
         <div class="adm-field-grid">
             <div class="adm-field">
                 <label for="voucher-min">Minimum belanja (Rp)</label>
-                <input placeholder="Contoh: 100000" id="voucher-min" type="number" inputmode="numeric" name="min_order" min="0" max="400000000" value="{{ old('min_order', 0) }}">
+                <input placeholder="Contoh: 100000" id="voucher-min" type="number" inputmode="numeric" name="min_order" min="0" max="400000000" value="{{ \App\Support\InputSanitizer::text(old('min_order', 0)) }}">
                 <span class="adm-help">0 berarti tanpa minimum.</span>
             </div>
             {{-- Batas potongan hanya bermakna untuk jenis persen; skrip
@@ -140,7 +140,7 @@
                  tetap tampil dan server yang mengabaikannya. --}}
             <div class="adm-field" data-adm-percent-only>
                 <label for="voucher-max">Batas potongan persen (Rp)</label>
-                <input placeholder="Contoh: 50000" id="voucher-max" type="number" inputmode="numeric" name="max_discount" min="1" max="400000000" value="{{ old('max_discount') }}">
+                <input placeholder="Contoh: 50000" id="voucher-max" type="number" inputmode="numeric" name="max_discount" min="1" max="400000000" value="{{ \App\Support\InputSanitizer::text(old('max_discount')) }}">
                 <span class="adm-help">Kosongkan bila tanpa batas. Hanya untuk jenis persen.</span>
             </div>
         </div>
@@ -148,7 +148,7 @@
         <div class="adm-field-grid">
             <div class="adm-field">
                 <label for="voucher-quota">Kuota total pemakaian</label>
-                <input placeholder="Contoh: 20" id="voucher-quota" type="number" inputmode="numeric" name="usage_limit" min="1" max="1000000" value="{{ old('usage_limit') }}">
+                <input placeholder="Contoh: 20" id="voucher-quota" type="number" inputmode="numeric" name="usage_limit" min="1" max="1000000" value="{{ \App\Support\InputSanitizer::text(old('usage_limit')) }}">
                 <span class="adm-help">Kosongkan bila tanpa batas.</span>
             </div>
             <div class="adm-field">
@@ -166,12 +166,12 @@
         <div class="adm-field-grid">
             <div class="adm-field">
                 <label for="voucher-from">Berlaku mulai</label>
-                <input id="voucher-from" type="date" name="valid_from" value="{{ old('valid_from') }}">
+                <input id="voucher-from" type="date" name="valid_from" value="{{ \App\Support\InputSanitizer::text(old('valid_from')) }}">
                 <span class="adm-help">Kosongkan bila berlaku sekarang.</span>
             </div>
             <div class="adm-field">
                 <label for="voucher-until">Berlaku sampai</label>
-                <input id="voucher-until" type="date" name="valid_until" value="{{ old('valid_until') }}" @error('valid_until') aria-invalid="true" aria-describedby="voucher-until-error" @enderror>
+                <input id="voucher-until" type="date" name="valid_until" value="{{ \App\Support\InputSanitizer::text(old('valid_until')) }}" @error('valid_until') aria-invalid="true" aria-describedby="voucher-until-error" @enderror>
                 <span class="adm-help">Kosongkan bila tanpa batas tanggal.</span>
                 @error('valid_until')<p class="adm-err" role="alert" id="voucher-until-error">{{ $message }}</p>@enderror
             </div>

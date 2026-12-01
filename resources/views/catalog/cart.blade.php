@@ -88,6 +88,7 @@
                     @if($hasDates && ! $datesExpired)
                         <p class="cart-dates">
                             <span class="bk-i" aria-hidden="true">@include('layouts.component._icon', ['name' => 'calendar', 'size' => 16])</span>
+                            <span class="cart-dates__label">Tanggal pilihan</span>
                             <span>{{ \Carbon\Carbon::parse($group['starts_on'])->format('d/m/Y') }}–{{ \Carbon\Carbon::parse($group['ends_on'])->format('d/m/Y') }}</span>
                             <span class="cart-dates__note">bisa diubah saat checkout</span>
                         </p>

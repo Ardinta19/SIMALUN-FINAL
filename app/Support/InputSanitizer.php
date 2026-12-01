@@ -32,6 +32,33 @@ class InputSanitizer
         'name',
     ];
 
+    /**
+     * Nilai lama formulir sebagai teks siap cetak.
+     *
+     * Kolom teks bisa dikirim sebagai larik (`name[]=Papan`). Validasi memang
+     * menolaknya, tetapi `old('name')` lalu mengembalikan larik dan
+     * `{{ old('name') }}` memanggil `e()` dengan larik: halaman yang seharusnya
+     * menampilkan pesan galat justru 500 dan seluruh isian pengguna hilang.
+     * Larik dianggap kosong di sini — pesan galatnya yang memberi tahu apa
+     * yang salah, bukan nilai yang tidak bisa dicetak.
+     */
+    public static function text(mixed $value): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '';
+        }
+
+        return '';
+    }
+
     public static function clean(string $value): string
     {
         // Byte nol tidak pernah sah di teks dan bisa memotong string di

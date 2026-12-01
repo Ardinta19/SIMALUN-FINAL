@@ -121,7 +121,7 @@ $oldText = function (string $key, $fallback = '') {
         @if(session('status'))
             <div class="alert alert-success" role="status">
                 @include('layouts.component._icon', ['name' => 'check-circle', 'size' => 20])
-                <span>Jika email itu terdaftar, tautan pemulihan sudah dikirim. Periksa kotak masuk dan folder spam.</span>
+                <span>Jika email terdaftar, tautan pemulihan sudah dikirim. Periksa kotak masuk dan folder spam.</span>
             </div>
         @endif
 

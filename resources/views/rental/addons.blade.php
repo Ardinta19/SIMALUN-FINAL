@@ -43,24 +43,24 @@
         <div class="adm-field-grid">
             <div class="adm-field adm-field--wide">
                 <label for="addon-name">Nama item <span class="adm-req">(wajib)</span></label>
-                <input id="addon-name" name="name" maxlength="120" required value="{{ old('name') }}" placeholder="Contoh: Kartu ucapan cetak" @error('name') aria-invalid="true" @enderror>
+                <input id="addon-name" name="name" maxlength="120" required value="{{ \App\Support\InputSanitizer::text(old('name')) }}" placeholder="Contoh: Kartu ucapan cetak" @error('name') aria-invalid="true" @enderror>
                 @error('name')<p class="adm-err" role="alert" id="addon-name-error">{{ $message }}</p>@enderror
             </div>
             <div class="adm-field">
                 <label for="addon-price">Harga per item (Rp) <span class="adm-req">(wajib)</span></label>
-                <input id="addon-price" type="number" inputmode="numeric" name="price" min="0" max="100000000" step="500" required value="{{ old('price') }}" placeholder="Contoh: 15000" @error('price') aria-invalid="true" @enderror>
+                <input id="addon-price" type="number" inputmode="numeric" name="price" min="0" max="100000000" step="500" required value="{{ \App\Support\InputSanitizer::text(old('price')) }}" placeholder="Contoh: 15000" @error('price') aria-invalid="true" @enderror>
                 @error('price')<p class="adm-err" role="alert" id="addon-price-error">{{ $message }}</p>@enderror
             </div>
             <div class="adm-field">
                 <label for="addon-sort">Urutan tampil</label>
-                <input placeholder="Contoh: 0" id="addon-sort" type="number" inputmode="numeric" name="sort_order" min="0" max="999" value="{{ old('sort_order', 0) }}">
+                <input placeholder="Contoh: 0" id="addon-sort" type="number" inputmode="numeric" name="sort_order" min="0" max="999" value="{{ \App\Support\InputSanitizer::text(old('sort_order', 0)) }}">
                 <p class="muted">Angka kecil tampil lebih dulu.</p>
             </div>
         </div>
 
         <div class="adm-field">
             <label for="addon-description">Keterangan singkat</label>
-            <input id="addon-description" name="description" maxlength="500" value="{{ old('description') }}" placeholder="Contoh: Kartu A5 dengan nama penerima.">
+            <input id="addon-description" name="description" maxlength="500" value="{{ \App\Support\InputSanitizer::text(old('description')) }}" placeholder="Contoh: Kartu A5 dengan nama penerima.">
         </div>
 
         <div class="adm-field">

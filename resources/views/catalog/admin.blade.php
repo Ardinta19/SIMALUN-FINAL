@@ -149,7 +149,7 @@
             @csrf
             <div class="adm-field">
                 <label for="category-name">Nama kategori</label>
-                <input id="category-name" name="name" maxlength="120" required placeholder="Contoh: Wisuda" value="{{ old('name') }}">
+                <input id="category-name" name="name" maxlength="120" required placeholder="Contoh: Wisuda" value="{{ \App\Support\InputSanitizer::text(old('name')) }}">
             </div>
             <div><button class="btn" type="submit">Tambah kategori</button></div>
         </form>
@@ -381,7 +381,7 @@
                         <div class="adm-field">
                             <label for="variant-new-color-{{ $product->id }}">Warna</label>
                             <input id="variant-new-color-{{ $product->id }}" type="color" name="color" value="#85092d" required data-adm-swatch-input>
-                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:{{ old('new_variant_color', '#85092d') }}" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:{{ \App\Support\InputSanitizer::text(old('new_variant_color', '#85092d')) }}" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
                         </div>
                         <div class="adm-field">
                             <label for="variant-new-stock-{{ $product->id }}">Stok (unit)</label>
@@ -480,7 +480,7 @@
                         <div class="adm-field">
                             <label for="photos-new-color-{{ $product->id }}">Warna baru</label>
                             <input id="photos-new-color-{{ $product->id }}" type="color" name="new_variant_color" value="#85092d" data-adm-swatch-input>
-                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:{{ old('new_variant_color', '#85092d') }}" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:{{ \App\Support\InputSanitizer::text(old('new_variant_color', '#85092d')) }}" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
                         </div>
                         <div class="adm-field">
                             <label for="photos-new-stock-{{ $product->id }}">Stok warna baru (unit)</label>
