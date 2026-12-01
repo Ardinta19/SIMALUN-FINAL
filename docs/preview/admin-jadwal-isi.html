@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isi pratinjau jadwal sewa</title>
+<script>
+    (function () {
+        var root = document.documentElement;
+        root.classList.add('adm-js');
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('adm-reduced');
+            }
+        } catch (e) {}
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-admin.css">
+<link rel="stylesheet" href="../../public/css/page-transitions.css">
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    (function () {
+        var paksa = /(^|[?&])dark=1/.test(location.search) ? 'dark' : null;
+        var tersimpan = null;
+        try { tersimpan = localStorage.getItem('bk-theme'); } catch (e) {}
+        document.documentElement.setAttribute('data-theme', paksa || tersimpan || 'light');
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+</head>
+<body class="adm-app">
+<a class="adm-skip" href="#main-content">Langsung ke isi</a>
+
+<aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu admin" data-open="false">
+    <div class="adm-sidebar__head">
+        <a class="adm-brand" href="#">
+            <span class="adm-brand__logo"><img src="../../public/images/logo-104.png" width="104" height="57" alt="Logo Berkah Kreatif"></span>
+            <span class="adm-brand__text">
+                <span class="adm-brand__name">Berkah Kreatif</span>
+                <span class="adm-brand__tag">Panel admin</span>
+            </span>
+        </a>
+        <button type="button" class="adm-side-close" aria-label="Tutup menu"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    </div>
+    <nav class="adm-nav" aria-label="Navigasi panel admin">
+        <span class="adm-nav__group">Operasional</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Dasbor</span></a>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span><span>Pesanan sewa</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span><span>Jadwal sewa</span></a>
+        <span class="adm-nav__group">Keuangan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Buku kas</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></span><span>Panduan admin</span></a>
+    </nav>
+    <div class="adm-side-card">
+        <span class="adm-side-card__label">Mode uji coba</span>
+        <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
+        <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit.</span>
+    </div>
+    <div class="adm-user">
+        <span class="adm-avatar" aria-hidden="true">S</span>
+        <span class="adm-user__meta">
+            <a class="adm-user__name" href="#">Sari</a>
+            <span class="adm-user__role"><a class="adm-user__edit" href="#">Ubah profil</a></span>
+        </span>
+        <button type="submit" class="adm-user__out" aria-label="Keluar dari akun" title="Keluar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+    </div>
+</aside>
+<div class="adm-backdrop" data-open="false" aria-hidden="true"></div>
+
+<div class="adm-main">
+    <header class="adm-topbar">
+        <button type="button" class="adm-topbar__menu" aria-controls="adm-sidebar" aria-expanded="false" aria-label="Buka menu admin"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
+        <a class="adm-iconbtn adm-topbar__back" href="#" aria-label="Kembali" title="Kembali"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/> <path d="M19 12H5"/></svg></a>
+        <nav class="adm-crumbs" aria-label="Remah roti">
+            <a class="adm-crumbs__home" href="#">Dasbor</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <a href="#">Pesanan sewa</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <strong>Detail pesanan</strong>
+        </nav>
+        <div class="adm-topbar__tools">
+            <a class="adm-iconbtn" href="#" aria-label="Notifikasi admin" title="Notifikasi"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Profil admin" title="Profil"><span class="adm-avatar" aria-hidden="true">S</span></a>
+        </div>
+    </header>
+
+    <main class="adm-content" id="main-content" tabindex="-1">
+
+<div class="adm-page-head" data-adm-reveal="head">
+    <div class="adm-page-head__text">
+        <span class="adm-kicker">Operasional</span>
+        <h1>Jadwal sewa</h1>
+        <p class="adm-page-sub">Semua hari dalam periode sewa, termasuk penerimaan dan pengembalian.</p>
+        <details class="adm-page-note">
+            <summary>Selengkapnya</summary>
+            <p>Unit menunggu sudah menahan tanggal sampai tenggat konfirmasi; unit terkonfirmasi menahannya secara tetap. Jadwal ini perkiraan, bukan bukti serah terima aktual.</p>
+        </details>
+    </div>
+    <div class="adm-actions">
+        <a class="btn secondary" href="#">Pesanan sewa</a>
+    </div>
+</div>
+
+<form class="adm-toolbar" data-adm-reveal="filter">
+    <div class="adm-field-grid">
+        <div class="adm-field">
+            <label for="adm-schedule-month">Bulan</label>
+            <input id="adm-schedule-month" type="month" name="month" value="2026-11" required>
+        </div>
+        <div class="adm-field">
+            <label for="adm-schedule-status">Status unit</label>
+            <select id="adm-schedule-status" name="status">
+                <option value="">Semua status aktif</option>
+                <option value="pending">Menunggu konfirmasi</option>
+                <option value="confirmed">Dikonfirmasi</option>
+            </select>
+        </div>
+        <div class="adm-field">
+            <label for="adm-schedule-activity">Kegiatan</label>
+            <select id="adm-schedule-activity" name="activity">
+                <option value="">Seluruh periode sewa</option>
+                <option value="receiving">Penerimaan</option>
+                <option value="event">Acara</option>
+                <option value="returning">Pengembalian</option>
+            </select>
+        </div>
+    </div>
+    <div class="adm-row">
+        <button class="btn" type="submit">Tampilkan</button>
+        <a class="btn secondary" href="#">Atur ulang filter</a>
+        <span class="adm-row adm-push adm-row--tight">
+            <a class="btn secondary adm-btn--sm" href="#">← Bulan sebelumnya</a>
+            <a class="btn secondary adm-btn--sm" href="#">Bulan berikutnya →</a>
+        </span>
+    </div>
+    <p class="adm-toolbar__hint">Bulan, status, dan kegiatan langsung berlaku saat diubah.</p>
+</form>
+
+<section class="adm-card adm-mt-4 adm-bulk-return" aria-labelledby="judul-pengembalian" data-adm-reveal="bulk">
+    <div class="adm-card__head">
+        <div>
+            <span class="adm-kicker">Pengembalian</span>
+            <h2 class="adm-title--tight" id="judul-pengembalian">3 papan belum ditandai kembali</h2>
+        </div>
+        <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lembar cetak pengembalian</a>
+    </div>
+    <p class="adm-help">Centang papan yang sudah benar-benar kamu terima, lalu tandai sekaligus. Papan yang belum diserahkan akan dilewati dan disebut namanya, jadi tidak ada status yang berubah tanpa sengaja.</p>
+
+    <form method="get" data-adm-pick>
+        <div class="adm-scroll-x" tabindex="0" role="region" aria-label="Papan yang menunggu ditandai kembali">
+            <table class="adm-table adm-table--stack">
+                <caption class="adm-help">Papan yang sudah diserahkan dan menunggu kembali</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Pilih</th>
+                        <th scope="col">Papan</th>
+                        <th scope="col">Pesanan</th>
+                        <th scope="col">Pelanggan</th>
+                        <th scope="col">Tanggal kembali</th>
+                    </tr>
+                </thead>
+                <tbody>
+                            <tr>
+                                <td data-label="Pilih">
+                                    <span class="adm-pickbox">
+                                        <input id="kembali-41" type="checkbox" name="units[]" value="41" checked aria-label="Pilih unit papanjumbo1 · Biru untuk ditandai kembali">
+                                    </span>
+                                </td>
+                                <td data-label="Papan">
+                                    <span class="adm-ref">papanjumbo1 · Biru</span>
+                                    <p class="adm-help adm-note-line">Diambil kembali penjual</p>
+                                </td>
+                                <td data-label="Pesanan"><a href="#">BK-261127-001</a></td>
+                                <td data-label="Pelanggan">Sari Wulandari</td>
+                                <td data-label="Tanggal kembali" class="adm-table__num">
+                                    23/11/2026
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="Pilih">
+                                    <span class="adm-pickbox">
+                                        <input id="kembali-42" type="checkbox" name="units[]" value="42" checked aria-label="Pilih unit papanbunga untuk ditandai kembali">
+                                    </span>
+                                </td>
+                                <td data-label="Papan">
+                                    <span class="adm-ref">papanbunga</span>
+                                    <p class="adm-help adm-note-line">Diambil kembali penjual</p>
+                                </td>
+                                <td data-label="Pesanan"><a href="#">BK-261128-021</a></td>
+                                <td data-label="Pelanggan">Fajar Nugroho</td>
+                                <td data-label="Tanggal kembali" class="adm-table__num">
+                                    22/11/2026
+                                </td>
+                            </tr>
+                            <tr>
+                                <td data-label="Pilih">
+                                    <span class="adm-pickbox">
+                                        <input id="kembali-43" type="checkbox" name="units[]" value="43" checked aria-label="Pilih unit moyu untuk ditandai kembali">
+                                    </span>
+                                </td>
+                                <td data-label="Papan">
+                                    <span class="adm-ref">moyu</span>
+                                    <p class="adm-help adm-note-line">Dikembalikan pelanggan</p>
+                                </td>
+                                <td data-label="Pesanan"><a href="#">BK-261118-009</a></td>
+                                <td data-label="Pelanggan">Budi Santoso</td>
+                                <td data-label="Tanggal kembali" class="adm-table__num">
+                                    18/11/2026
+                                        <span class="adm-badge adm-badge--pending">Lewat</span>
+                                </td>
+                            </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="adm-row adm-row--between adm-row--top adm-mt-3">
+            <div class="adm-field">
+                <label for="catatan-pengembalian">Catatan pengembalian (opsional)</label>
+                <input id="catatan-pengembalian" name="note" type="text" maxlength="1000" placeholder="Contoh: Papan kembali lengkap tanpa kerusakan">
+            </div>
+            <div class="adm-stack">
+                <p class="adm-help adm-flat" aria-live="polite" data-adm-pick-count>3 papan dipilih</p>
+                <div class="adm-row adm-row--tight">
+                    <button class="btn" type="submit" data-adm-pick-submit>Tandai pilihan kembali</button>
+                    <button class="adm-btn adm-btn--ghost adm-btn--sm" type="button" data-adm-pick-toggle hidden>Lepas semua</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</section>
+
+<div class="adm-row adm-row--between adm-month-row" data-adm-reveal="month">
+    <h2>November 2026</h2>
+    <span class="adm-row adm-row--tight">
+        <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#hari-ini">Hari ini</a>
+        <span class="adm-chip">12 unit terjadwal · 6 tanggal terisi</span>
+    </span>
+</div>
+
+<table class="adm-monthgrid" data-adm-reveal="monthgrid">
+    <caption class="bk-sr-only">
+        Kalender November 2026: 12 unit pada 6 tanggal.
+        Angka besar adalah tanggal; tanggal yang bertaut bisa diketuk untuk
+        melompat ke daftar hari itu.
+    </caption>
+    <thead>
+        <tr>
+            <th scope="col" abbr="Senin">Sen</th>
+            <th scope="col" abbr="Selasa">Sel</th>
+            <th scope="col" abbr="Rabu">Rab</th>
+            <th scope="col" abbr="Kamis">Kam</th>
+            <th scope="col" abbr="Jumat">Jum</th>
+            <th scope="col" abbr="Sabtu">Sab</th>
+            <th scope="col" abbr="Minggu">Min</th>
+        </tr>
+    </thead>
+    <tbody>
+                <tr>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty is-weekend">
+                            <span class="adm-monthgrid__num">1</span>
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">2</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">3</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">4</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">5</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">6</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty is-weekend">
+                            <span class="adm-monthgrid__num">7</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty is-weekend">
+                            <span class="adm-monthgrid__num">8</span>
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">9</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">10</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">11</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">12</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">13</span>
+                        </span>
+                    </td>
+                    <td>
+                        <a class="adm-monthgrid__cell is-filled" href="#hari-2026-11-14" aria-label="Sabtu, 14 November, 1 unit">
+                            <span class="adm-monthgrid__num">14</span>
+                            <span class="adm-monthgrid__count">1</span>
+                        </a>
+                    </td>
+                    <td>
+                        <a class="adm-monthgrid__cell is-filled" href="#hari-2026-11-15" aria-label="Minggu, 15 November, 1 unit">
+                            <span class="adm-monthgrid__num">15</span>
+                            <span class="adm-monthgrid__count">1</span>
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">16</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">17</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">18</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">19</span>
+                        </span>
+                    </td>
+                    <td>
+                        <a class="adm-monthgrid__cell is-filled is-dense" href="#hari-2026-11-20" aria-label="Jumat, 20 November, 3 unit">
+                            <span class="adm-monthgrid__num">20</span>
+                            <span class="adm-monthgrid__count">3</span>
+                        </a>
+                    </td>
+                    <td>
+                        <a class="adm-monthgrid__cell is-filled is-dense" href="#hari-2026-11-21" aria-label="Sabtu, 21 November, 3 unit">
+                            <span class="adm-monthgrid__num">21</span>
+                            <span class="adm-monthgrid__count">3</span>
+                        </a>
+                    </td>
+                    <td>
+                        <a class="adm-monthgrid__cell is-filled is-dense is-today" href="#hari-ini" aria-current="date" aria-label="Minggu, 22 November, 3 unit">
+                            <span class="adm-monthgrid__num">22</span>
+                            <span class="adm-monthgrid__count">3</span>
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <a class="adm-monthgrid__cell is-filled" href="#hari-2026-11-23" aria-label="Senin, 23 November, 1 unit">
+                            <span class="adm-monthgrid__num">23</span>
+                            <span class="adm-monthgrid__count">1</span>
+                        </a>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">24</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">25</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">26</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">27</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty is-weekend">
+                            <span class="adm-monthgrid__num">28</span>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty is-weekend">
+                            <span class="adm-monthgrid__num">29</span>
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="adm-monthgrid__cell is-empty">
+                            <span class="adm-monthgrid__num">30</span>
+                        </span>
+                    </td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                    <td aria-hidden="true"></td>
+                </tr>
+    </tbody>
+</table>
+<p class="adm-help adm-flat">Tanggal yang bertaut bisa diketuk untuk melompat ke kartunya; angka kecil di bawah tanggal adalah jumlah unit pada hari itu.</p>
+
+    <div class="adm-grid adm-grid--auto">
+            <section class="adm-card adm-card--hover" id="hari-2026-11-14" data-adm-reveal="days">
+                <div class="adm-card__head">
+                    <div>
+                        <span class="adm-kicker">Sabtu</span>
+                        <h3 class="adm-title--tight">14 November 2026</h3>
+                    </div>
+                    <span class="adm-chip">1 unit</span>
+                </div>
+                <p class="adm-row adm-row--tight adm-flat">
+                        <span class="adm-badge adm-badge--confirmed">1 serah terima</span>
+                        <span class="adm-badge adm-badge--info">1 acara</span>
+                </p>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">minimalis</span>
+                                <p class="adm-unitline__meta">Ayu Lestari · Penerima Ayu Lestari</p>
+                                <p class="adm-unitline__meta">Acara 14/11 · kembali 15/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Siap diserahkan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Serah terima</b><span>Diambil sendiri</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261214-003</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                <div class="adm-card__foot">
+                    <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lembar serah terima (1 unit)</a>
+                </div>
+            </section>
+            <section class="adm-card adm-card--hover" id="hari-2026-11-15" data-adm-reveal="days">
+                <div class="adm-card__head">
+                    <div>
+                        <span class="adm-kicker">Minggu</span>
+                        <h3 class="adm-title--tight">15 November 2026</h3>
+                    </div>
+                    <span class="adm-chip">1 unit</span>
+                </div>
+                <p class="adm-row adm-row--tight adm-flat">
+                        <span class="adm-badge adm-badge--pending">1 pengembalian</span>
+                </p>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">minimalis</span>
+                                <p class="adm-unitline__meta">Ayu Lestari · Penerima Ayu Lestari</p>
+                                <p class="adm-unitline__meta">Acara 14/11 · kembali 15/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Siap diserahkan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Pengembalian</b><span>Dikembalikan sendiri</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261214-003</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+            </section>
+            <section class="adm-card adm-card--hover" id="hari-2026-11-20" data-adm-reveal="days">
+                <div class="adm-card__head">
+                    <div>
+                        <span class="adm-kicker">Jumat</span>
+                        <h3 class="adm-title--tight">20 November 2026</h3>
+                    </div>
+                    <span class="adm-chip">3 unit</span>
+                </div>
+                <p class="adm-row adm-row--tight adm-flat">
+                        <span class="adm-badge adm-badge--confirmed">3 serah terima</span>
+                        <span class="adm-badge adm-badge--info">2 acara</span>
+                        <span class="adm-badge adm-badge--pending">1 pengembalian</span>
+                </p>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">moyu</span>
+                                <p class="adm-unitline__meta">Budi Santoso · Penerima Rina (saudara)</p>
+                                <p class="adm-unitline__meta">Acara 20/11 · kembali 21/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Sedang dikerjakan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Serah terima</b><span>Diantar penjual · Jl. Kapten A. Rivai No. 8</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261124-014</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanjumbo2 · Pink</span>
+                                <p class="adm-unitline__meta">Rina Kartika · Penerima Rina Kartika</p>
+                                <p class="adm-unitline__meta">Acara 20/11 · kembali 20/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="perlu-tindakan">Menunggu konfirmasi</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Serah terima</b><span>Diambil sendiri</span></p>
+                        <p class="adm-unitline__today"><b>Pengembalian</b><span>Dikembalikan sendiri</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261126-007</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanbunga</span>
+                                <p class="adm-unitline__meta">Fajar Nugroho · Penerima Fajar Nugroho</p>
+                                <p class="adm-unitline__meta">Acara 21/11 · kembali 22/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Sedang dikerjakan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Serah terima</b><span>Diantar penjual · Jl. Demang Lebar Daun No. 45</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261128-021</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                <div class="adm-card__foot">
+                    <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lembar serah terima (3 unit)</a>
+                </div>
+            </section>
+            <section class="adm-card adm-card--hover" id="hari-2026-11-21" data-adm-reveal="days">
+                <div class="adm-card__head">
+                    <div>
+                        <span class="adm-kicker">Sabtu</span>
+                        <h3 class="adm-title--tight">21 November 2026</h3>
+                    </div>
+                    <span class="adm-chip">3 unit</span>
+                </div>
+                <p class="adm-row adm-row--tight adm-flat">
+                        <span class="adm-badge adm-badge--confirmed">1 serah terima</span>
+                        <span class="adm-badge adm-badge--info">1 acara</span>
+                        <span class="adm-badge adm-badge--pending">1 pengembalian</span>
+                </p>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">moyu</span>
+                                <p class="adm-unitline__meta">Budi Santoso · Penerima Rina (saudara)</p>
+                                <p class="adm-unitline__meta">Acara 20/11 · kembali 21/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Sedang dikerjakan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Pengembalian</b><span>Dikembalikan sendiri</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261124-014</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanbunga</span>
+                                <p class="adm-unitline__meta">Fajar Nugroho · Penerima Fajar Nugroho</p>
+                                <p class="adm-unitline__meta">Acara 21/11 · kembali 22/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Sedang dikerjakan</span>
+                        </div>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261128-021</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanjumbo1 · Biru</span>
+                                <p class="adm-unitline__meta">Sari Wulandari · Penerima Sari Wulandari</p>
+                                <p class="adm-unitline__meta">Acara 22/11 · kembali 23/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Siap diserahkan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Serah terima</b><span>Diantar penjual · Jl. Merdeka No. 12</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261127-001</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                <div class="adm-card__foot">
+                    <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lembar serah terima (1 unit)</a>
+                </div>
+            </section>
+            <section class="adm-card adm-card--hover adm-card--today" id="hari-ini" data-adm-reveal="days">
+                <div class="adm-card__head">
+                    <div>
+                        <span class="adm-kicker">Minggu · hari ini</span>
+                        <h3 class="adm-title--tight">22 November 2026</h3>
+                    </div>
+                    <span class="adm-chip">3 unit</span>
+                </div>
+                <p class="adm-row adm-row--tight adm-flat">
+                        <span class="adm-badge adm-badge--confirmed">1 serah terima</span>
+                        <span class="adm-badge adm-badge--info">2 acara</span>
+                        <span class="adm-badge adm-badge--pending">2 pengembalian</span>
+                </p>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanbunga</span>
+                                <p class="adm-unitline__meta">Fajar Nugroho · Penerima Fajar Nugroho</p>
+                                <p class="adm-unitline__meta">Acara 21/11 · kembali 22/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Sedang dikerjakan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Pengembalian</b><span>Diambil kembali penjual · Jl. Demang Lebar Daun No. 45</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261128-021</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanjumbo1 · Biru</span>
+                                <p class="adm-unitline__meta">Sari Wulandari · Penerima Sari Wulandari</p>
+                                <p class="adm-unitline__meta">Acara 22/11 · kembali 23/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Siap diserahkan</span>
+                        </div>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261127-001</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanjumbo3 · Pink</span>
+                                <p class="adm-unitline__meta">Dewi Lestari · Penerima Dewi Lestari</p>
+                                <p class="adm-unitline__meta">Acara 22/11 · kembali 22/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="perlu-tindakan">Menunggu pengerjaan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Serah terima</b><span>Diambil sendiri</span></p>
+                        <p class="adm-unitline__today"><b>Pengembalian</b><span>Dikembalikan sendiri</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261129-002</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+                <div class="adm-card__foot">
+                    <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Lembar serah terima (1 unit)</a>
+                </div>
+            </section>
+            <section class="adm-card adm-card--hover" id="hari-2026-11-23" data-adm-reveal="days">
+                <div class="adm-card__head">
+                    <div>
+                        <span class="adm-kicker">Senin</span>
+                        <h3 class="adm-title--tight">23 November 2026</h3>
+                    </div>
+                    <span class="adm-chip">1 unit</span>
+                </div>
+                <p class="adm-row adm-row--tight adm-flat">
+                        <span class="adm-badge adm-badge--pending">1 pengembalian</span>
+                </p>
+                    <div class="adm-divider-row">
+                        <div class="adm-row adm-row--between adm-row--top adm-row--tight">
+                            <div class="adm-unitline">
+                                <span class="adm-unitline__name">papanjumbo1 · Biru</span>
+                                <p class="adm-unitline__meta">Sari Wulandari · Penerima Sari Wulandari</p>
+                                <p class="adm-unitline__meta">Acara 22/11 · kembali 23/11</p>
+                            </div>
+                            <span class="adm-state" data-tone="jalan">Siap diserahkan</span>
+                        </div>
+                        <p class="adm-unitline__today"><b>Pengembalian</b><span>Diambil kembali penjual · Jl. Merdeka No. 12</span></p>
+                        <div class="adm-row adm-row--between adm-mt-3">
+                            <span class="adm-ref">BK-261127-001</span>
+                            <a href="#">Buka unit</a>
+                        </div>
+                    </div>
+            </section>
+    </div>
+    <div class="adm-quietdays adm-mt-4" data-adm-reveal="quiet">
+        <details>
+            <summary>25 tanggal lain tanpa unit di bulan ini</summary>
+            <ul>
+                        <li>1–13 Nov</li>
+                        <li>16–19 Nov</li>
+                        <li>24–30 Nov</li>
+            </ul>
+        </details>
+    </div>
+
+    </main>
+</div>
+
+<nav class="adm-bottomnav" aria-label="Navigasi cepat admin">
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg><span>Pesanan</span></a>
+    <a href="#" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg><span>Jadwal</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Buku kas</span></a>
+    <button type="button" aria-controls="adm-sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg><span>Lainnya</span></button>
+</nav>
+
+<script src="../../public/js/berkah-admin.js" defer></script>
+</body>
+</html>

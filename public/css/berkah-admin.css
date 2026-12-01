@@ -1222,6 +1222,85 @@ html.adm-js .adm-app tbody tr[data-adm-reveal] { opacity: 0; transform: translat
     .adm-table__tag { display: none; }
 }
 
+/* --------------------------------------------------------------------------
+   21. Jadwal sewa
+
+   Halaman jadwal dulu hanya menampilkan tanggal yang terisi. Akibatnya bulan
+   kehilangan bentuknya: admin tidak bisa melihat minggu mana yang padat,
+   tanggal mana yang kosong, atau di mana "hari ini" berada di antara semua
+   itu. Kalender indeks di atas daftar menjawabnya dalam satu pandangan, dan
+   setiap tanggal terisi menjadi tautan ke kartu harinya.
+
+   Intensitas memakai tiga tingkat saja (kosong / terisi / padat) karena itulah
+   yang bisa dibaca sekilas; gradasi sebelas tingkat hanya terlihat kalau
+   dibandingkan berdampingan.
+   -------------------------------------------------------------------------- */
+.adm-monthgrid {
+    width: 100%; border-collapse: separate; border-spacing: 3px;
+    table-layout: fixed; margin: 0 0 var(--adm-space-3);
+}
+.adm-monthgrid th {
+    padding: 0 0 4px; text-align: center;
+    font-size: var(--adm-fs-2xs); font-weight: 800;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--adm-ink-3);
+}
+.adm-monthgrid td { padding: 0; vertical-align: top; }
+.adm-monthgrid__cell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; min-height: 46px; padding: 2px;
+    border: 1px solid var(--adm-line); border-radius: var(--adm-r-sm);
+    background: var(--adm-surface-2); color: var(--adm-ink-2);
+    font-size: var(--adm-fs-xs); font-weight: 700; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none; text-transform: none; letter-spacing: 0;
+    transition: transform var(--adm-dur-2) var(--adm-ease),
+                box-shadow var(--adm-dur-2) var(--adm-ease),
+                border-color var(--adm-dur-2) var(--adm-ease);
+}
+/* `.adm-app a` (0,1,1) menang atas `.adm-monthgrid__cell` (0,1,0); warna
+   tautan ditulis ulang dengan selektor yang setara supaya sel tidak berubah
+   jadi tautan biru-wine di tengah kalender. */
+a.adm-monthgrid__cell { color: var(--adm-ink-2); }
+a.adm-monthgrid__cell:hover,
+a.adm-monthgrid__cell:focus-visible {
+    color: var(--adm-ink); border-color: var(--adm-line-strong);
+    transform: translateY(-1px); box-shadow: var(--adm-shadow-1);
+}
+.adm-monthgrid__num { font-weight: 800; }
+.adm-monthgrid__count { font-size: var(--adm-fs-2xs); font-weight: 800; opacity: .85; }
+
+.adm-monthgrid__cell.is-empty { background: transparent; border-style: dashed; color: var(--adm-ink-3); }
+.adm-monthgrid__cell.is-weekend { background: var(--adm-surface-3); }
+.adm-monthgrid__cell.is-filled {
+    background: var(--adm-wine-soft); border-color: var(--adm-line-strong); color: var(--adm-ink);
+}
+.adm-monthgrid__cell.is-dense { background: var(--adm-solid); border-color: var(--adm-solid); color: #fff; }
+.adm-monthgrid__cell.is-today { outline: 2px solid var(--adm-rose); outline-offset: 1px; }
+
+/* Kartu hari ini diberi garis tepi kiri: mata menemukannya tanpa membaca
+   label "· hari ini" di atasnya. */
+.adm-card--today { border-left: 3px solid var(--adm-rose); }
+
+/* Sasaran lompat dari kalender. Ditulis terpisah dari daftar sasaran lompat
+   lain karena id `hari-…` hanya ada di halaman jadwal. */
+.adm-app [id^="hari-"] { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+
+/* Kotak centang pengembalian berkelompok: sasaran 20 px dengan garis tepi
+   yang jelas, dan warnanya ikut tema. */
+.adm-pickbox { display: grid; place-items: center; }
+.adm-pickbox input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--adm-wine); }
+@media (pointer: coarse) {
+    .adm-pickbox input[type="checkbox"] { width: 24px; height: 24px; }
+}
+
+@media print {
+    .adm-app .adm-toolbar,
+    .adm-app .adm-filterstate,
+    .adm-bulk-return { display: none !important; }
+    .adm-monthgrid { break-inside: avoid; }
+    .adm-monthgrid__cell { box-shadow: none; transform: none; }
+}
+
 @media print {
     .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer,
     .adm-bottomnav { display: none !important; }

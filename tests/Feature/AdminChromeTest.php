@@ -30,8 +30,11 @@ class AdminChromeTest extends TestCase
     {
         $css = preg_replace('/\s+/', ' ', $this->css());
 
-        $start = strpos($css, '@media print {');
-        $this->assertNotFalse($start, 'Blok @media print hilang dari CSS admin.');
+        // Berkas ini punya beberapa blok cetak (buku kas, jadwal, lalu blok
+        // utama). Yang diuji adalah blok utama, dikenali dari daftar
+        // penyembunyiannya — bukan blok cetak pertama di berkas.
+        $start = strpos($css, '@media print { .adm-sidebar, .adm-topbar');
+        $this->assertNotFalse($start, 'Blok @media print utama hilang dari CSS admin.');
 
         $blok = substr($css, $start, 4000);
 

@@ -816,6 +816,57 @@
     }
 
     /* ---------------------------------------------------------------------
+       12. Daftar centang pengembalian berkelompok
+
+       Panel pengembalian di halaman jadwal bisa berisi belasan papan, semuanya
+       tercentang sejak awal. Dua hal yang hilang tanpa JavaScript:
+
+       a) Jumlah yang akan dikirim. Admin harus menghitung sendiri kotak yang
+          masih tercentang setelah beberapa dilepas.
+       b) Jalan kembali. Setelah melepas beberapa centang, tidak ada cara
+          cepat untuk mencentang semuanya lagi selain satu per satu.
+
+       Server sudah mencetak angka awal yang benar, jadi tanpa JavaScript
+       panelnya tetap jujur — hanya tidak hidup. */
+    function pickLists(scope) {
+        each('form[data-adm-pick]', scope || document, function (form) {
+            var kotak = form.querySelectorAll('input[type="checkbox"][name="units[]"]');
+            if (!kotak.length) return;
+
+            var jumlah = form.querySelector('[data-adm-pick-count]');
+            var kirim = form.querySelector('[data-adm-pick-submit]');
+            var toggle = form.querySelector('[data-adm-pick-toggle]');
+
+            var hitung = function () {
+                var dipilih = 0;
+                Array.prototype.forEach.call(kotak, function (k) {
+                    if (k.checked) dipilih += 1;
+                });
+
+                if (jumlah) jumlah.textContent = dipilih + ' papan dipilih';
+                if (kirim) kirim.disabled = dipilih === 0;
+
+                if (toggle) {
+                    toggle.hidden = false;
+                    toggle.textContent = dipilih === kotak.length ? 'Lepas semua' : 'Pilih semua';
+                }
+
+                return dipilih;
+            };
+
+            Array.prototype.forEach.call(kotak, function (k) { on(k, 'change', hitung); });
+
+            on(toggle, 'click', function () {
+                var semuaTercentang = hitung() === kotak.length;
+                Array.prototype.forEach.call(kotak, function (k) { k.checked = !semuaTercentang; });
+                hitung();
+            });
+
+            hitung();
+        });
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -826,6 +877,7 @@
             countUp(area);
             bars(area);
             cash(area);
+            pickLists(area);
             toasts(area);
         } catch (error) {
             // Jangan pernah membiarkan konten tersembunyi karena satu galat.

@@ -13,10 +13,10 @@
         <span class="adm-kicker">Operasional</span>
         <h1>Jadwal sewa</h1>
         <p class="adm-page-sub">Semua hari dalam periode sewa, termasuk penerimaan dan pengembalian.</p>
-                <details class="adm-page-note">
-                    <summary>Selengkapnya</summary>
-                    <p>Unit menunggu sudah menahan tanggal sampai tenggat konfirmasi; unit terkonfirmasi menahannya secara tetap. Jadwal ini perkiraan, bukan bukti serah terima aktual.</p>
-                </details>
+        <details class="adm-page-note">
+            <summary>Selengkapnya</summary>
+            <p>Unit menunggu sudah menahan tanggal sampai tenggat konfirmasi; unit terkonfirmasi menahannya secara tetap. Jadwal ini perkiraan, bukan bukti serah terima aktual.</p>
+        </details>
     </div>
     <div class="adm-actions">
         <a class="btn secondary" href="{{ route('admin.rental.orders') }}">Pesanan sewa</a>
@@ -65,6 +65,45 @@
     $hariKosong = collect($days)->reject(fn ($day) => count($day['units']) > 0)->values();
     $jumlahUnit = collect($days)->sum(fn ($day) => count($day['units']));
     $hariIniAda = collect($days)->first(fn ($day) => $day['date']->toDateString() === $hariIni);
+    /* Kalender indeks: hari-hari bulan ini disusun menjadi baris mingguan,
+       Senin lebih dulu. Sel kosong di awal/akhir bulan diisi `null` supaya
+       tanggal 1 selalu jatuh di kolom hari yang benar. */
+    $mingguKal = [];
+    $selKal = array_fill(0, (int) $month->dayOfWeekIso - 1, null);
+    foreach ($days as $hariKal) {
+        $selKal[] = $hariKal;
+        if (count($selKal) === 7) {
+            $mingguKal[] = $selKal;
+            $selKal = [];
+        }
+    }
+    if ($selKal !== []) {
+        $selKal = array_pad($selKal, 7, null);
+        $mingguKal[] = $selKal;
+    }
+
+    /* Tanggal kosong diringkas menjadi rentang: "1–5, 8, 12–15 Nov" lebih
+       cepat dibaca daripada delapan belas butir tanggal. */
+    $rentangKosong = [];
+    $awalRentang = null;
+    $akhirRentang = null;
+    foreach ($hariKosong as $hariKosongIni) {
+        $tanggalKosong = $hariKosongIni['date'];
+        if ($awalRentang === null) {
+            $awalRentang = $akhirRentang = $tanggalKosong;
+            continue;
+        }
+        if ($tanggalKosong->toDateString() === $akhirRentang->copy()->addDay()->toDateString()) {
+            $akhirRentang = $tanggalKosong;
+            continue;
+        }
+        $rentangKosong[] = [$awalRentang, $akhirRentang];
+        $awalRentang = $akhirRentang = $tanggalKosong;
+    }
+    if ($awalRentang !== null) {
+        $rentangKosong[] = [$awalRentang, $akhirRentang];
+    }
+
     $hapusJadwal = fn (string $kunci) => route('admin.rental.schedule', array_filter(array_merge($input, ['month' => $month->format('Y-m'), $kunci => null])));
     $chipJadwal = [];
     if (! empty($input['status'])) {
@@ -83,7 +122,7 @@
      jejak mana yang sudah dicoret. Panel ini memakai daftar yang sama dengan
      lembar cetaknya, jadi angka di layar dan di kertas tidak bisa berbeda. --}}
 @if($pengembalian->isNotEmpty())
-    <section class="adm-card adm-mt-4" aria-labelledby="judul-pengembalian" data-adm-reveal="bulk">
+    <section class="adm-card adm-mt-4 adm-bulk-return" aria-labelledby="judul-pengembalian" data-adm-reveal="bulk">
         <div class="adm-card__head">
             <div>
                 <span class="adm-kicker">Pengembalian</span>
@@ -93,10 +132,10 @@
         </div>
         <p class="adm-help">Centang papan yang sudah benar-benar kamu terima, lalu tandai sekaligus. Papan yang belum diserahkan akan dilewati dan disebut namanya, jadi tidak ada status yang berubah tanpa sengaja.</p>
 
-        <form method="post" action="{{ route('admin.rental.return-many') }}">
+        <form method="post" action="{{ route('admin.rental.return-many') }}" data-adm-pick>
             @csrf
-            <div class="adm-scroll-x">
-                <table class="adm-table">
+            <div class="adm-scroll-x" tabindex="0" role="region" aria-label="Papan yang menunggu ditandai kembali">
+                <table class="adm-table adm-table--stack">
                     <caption class="adm-help">Papan yang sudah diserahkan dan menunggu kembali</caption>
                     <thead>
                         <tr>
@@ -111,16 +150,18 @@
                         @foreach($pengembalian as $unit)
                             @php $terlambat = $unit->ends_on->toDateString() < $hariIni; @endphp
                             <tr>
-                                <td>
-                                    <input id="kembali-{{ $unit->id }}" type="checkbox" name="units[]" value="{{ $unit->id }}" checked aria-label="Pilih unit {{ $unit->product_name }} untuk ditandai kembali">
+                                <td data-label="Pilih">
+                                    <span class="adm-pickbox">
+                                        <input id="kembali-{{ $unit->id }}" type="checkbox" name="units[]" value="{{ $unit->id }}" checked aria-label="Pilih unit {{ $unit->product_name }} untuk ditandai kembali">
+                                    </span>
                                 </td>
-                                <td>
+                                <td data-label="Papan">
                                     <span class="adm-ref">{{ $unit->product_name }}</span>
                                     <p class="adm-help adm-note-line">{{ $unit->return_method === 'collection' ? 'Diambil penjual' : 'Dikembalikan pelanggan' }}</p>
                                 </td>
-                                <td><a href="{{ route('admin.rental.orders.show', $unit->order) }}#unit-{{ $unit->id }}">{{ $unit->order->reference }}</a></td>
-                                <td>{{ $unit->order->customer?->name ?? 'Pelanggan tidak tersedia' }}</td>
-                                <td class="adm-table__num">
+                                <td data-label="Pesanan"><a href="{{ route('admin.rental.orders.show', $unit->order) }}#unit-{{ $unit->id }}">{{ $unit->order->reference }}</a></td>
+                                <td data-label="Pelanggan">{{ $unit->order->customer?->name ?? 'Pelanggan tidak tersedia' }}</td>
+                                <td data-label="Tanggal kembali" class="adm-table__num">
                                     {{ $unit->ends_on->format('d/m/Y') }}
                                     @if($terlambat)<span class="adm-badge adm-badge--pending">Lewat</span>@endif
                                 </td>
@@ -129,13 +170,23 @@
                     </tbody>
                 </table>
             </div>
-            <div class="adm-row adm-row--between adm-mt-3">
+            <div class="adm-row adm-row--between adm-row--top adm-mt-3">
                 <div class="adm-field">
                     <label for="catatan-pengembalian">Catatan pengembalian (opsional)</label>
                     <input id="catatan-pengembalian" name="note" type="text" maxlength="1000" placeholder="Contoh: Papan kembali lengkap tanpa kerusakan" @error('note') aria-invalid="true" aria-describedby="catatan-pengembalian-error" @enderror>
                     @error('note')<p class="adm-help" id="catatan-pengembalian-error" role="alert">{{ $message }}</p>@enderror
                 </div>
-                <button class="btn" type="submit">Tandai pilihan kembali</button>
+                {{-- Penghitung dipasang di sini, bukan di atas tabel: yang perlu
+                     diketahui admin adalah "berapa yang akan saya kirim", tepat
+                     sebelum menekan tombolnya. Tanpa JavaScript angkanya sudah
+                     benar karena server mencetaknya. --}}
+                <div class="adm-stack">
+                    <p class="adm-help adm-flat" aria-live="polite" data-adm-pick-count>{{ $pengembalian->count() }} papan dipilih</p>
+                    <div class="adm-row adm-row--tight">
+                        <button class="btn" type="submit" data-adm-pick-submit>Tandai pilihan kembali</button>
+                        <button class="adm-btn adm-btn--ghost adm-btn--sm" type="button" data-adm-pick-toggle hidden>Lepas semua</button>
+                    </div>
+                </div>
             </div>
         </form>
     </section>
@@ -163,6 +214,70 @@
         </span>
     </div>
 @else
+    {{-- Kalender indeks: bentuk bulan dalam satu pandangan. Angka besar adalah
+         tanggal, angka kecil di bawahnya jumlah unit; tanggal yang bertaut
+         melompat ke kartunya di bawah. Hanya hari ber-unit yang menjadi
+         tautan, jadi tidak ada tautan yang mendarat di tempat kosong. --}}
+    <table class="adm-monthgrid" data-adm-reveal="monthgrid">
+        <caption class="bk-sr-only">
+            Kalender {{ $month->locale('id')->translatedFormat('F Y') }}:
+            {{ $jumlahUnit }} unit pada {{ $hariTerisi->count() }} tanggal.
+            Angka besar adalah tanggal; tanggal yang bertaut bisa diketuk untuk
+            melompat ke daftar hari itu.
+        </caption>
+        <thead>
+            <tr>
+                <th scope="col" abbr="Senin">Sen</th>
+                <th scope="col" abbr="Selasa">Sel</th>
+                <th scope="col" abbr="Rabu">Rab</th>
+                <th scope="col" abbr="Kamis">Kam</th>
+                <th scope="col" abbr="Jumat">Jum</th>
+                <th scope="col" abbr="Sabtu">Sab</th>
+                <th scope="col" abbr="Minggu">Min</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($mingguKal as $mingguIni)
+                <tr>
+                    @foreach($mingguIni as $hariSel)
+                        @if(! $hariSel)
+                            <td aria-hidden="true"></td>
+                        @else
+                            @php
+                                $tanggalSel = $hariSel['date']->toDateString();
+                                $jumlahSel = count($hariSel['units']);
+                                $kelasSel = $jumlahSel > 0
+                                    ? 'is-filled'.($jumlahSel >= 3 ? ' is-dense' : '')
+                                    : 'is-empty'.($hariSel['date']->dayOfWeekIso >= 6 ? ' is-weekend' : '');
+                                $kelasSel .= $tanggalSel === $hariIni ? ' is-today' : '';
+                            @endphp
+                            <td>
+                                @if($jumlahSel > 0)
+                                    {{-- Kartu hari ini ber-id `hari-ini` (dipakai juga oleh
+                                         tombol "Hari ini" di atas), jadi tautannya harus
+                                         menunjuk ke sana — bukan ke #hari-<tanggal> yang
+                                         tidak pernah ada. --}}
+                                    <a class="adm-monthgrid__cell {{ $kelasSel }}" href="{{ $tanggalSel === $hariIni ? '#hari-ini' : '#hari-'.$tanggalSel }}"
+                                       @if($tanggalSel === $hariIni) aria-current="date" @endif
+                                       aria-label="{{ $hariSel['date']->locale('id')->translatedFormat('l, j F Y') }}, {{ $jumlahSel }} unit">
+                                        <span class="adm-monthgrid__num">{{ $hariSel['date']->format('j') }}</span>
+                                        <span class="adm-monthgrid__count">{{ $jumlahSel }}</span>
+                                    </a>
+                                @else
+                                    <span class="adm-monthgrid__cell {{ $kelasSel }}"
+                                          @if($tanggalSel === $hariIni) aria-current="date" @endif>
+                                        <span class="adm-monthgrid__num">{{ $hariSel['date']->format('j') }}</span>
+                                    </span>
+                                @endif
+                            </td>
+                        @endif
+                    @endforeach
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    <p class="adm-help adm-flat">Tanggal yang bertaut bisa diketuk untuk melompat ke kartunya; angka kecil di bawah tanggal adalah jumlah unit pada hari itu.</p>
+
     <div class="adm-grid adm-grid--auto">
         @foreach($hariTerisi as $day)
             @php
@@ -170,8 +285,12 @@
                 $terima = $day['units']->filter(fn ($unit) => $unit->starts_on->toDateString() === $tanggal)->count();
                 $kembali = $day['units']->filter(fn ($unit) => $unit->ends_on->toDateString() === $tanggal)->count();
                 $acara = $day['units']->filter(fn ($unit) => $unit->event_on->toDateString() === $tanggal)->count();
+                // Kelas dihitung di sini, bukan disisipkan di dalam atribut:
+                // pemindai kelas pada tes hanya membaca atribut `class` yang
+                // berisi nama kelas, bukan potongan Blade di tengahnya.
+                $kelasKartu = 'adm-card adm-card--hover'.($tanggal === $hariIni ? ' adm-card--today' : '');
             @endphp
-            <section class="adm-card adm-card--hover" id="{{ $tanggal === $hariIni ? 'hari-ini' : 'hari-'.$tanggal }}" data-adm-reveal="days">
+            <section class="{{ $kelasKartu }}" id="{{ $tanggal === $hariIni ? 'hari-ini' : 'hari-'.$tanggal }}" data-adm-reveal="days">
                 <div class="adm-card__head">
                     <div>
                         <span class="adm-kicker">{{ $day['date']->locale('id')->translatedFormat('l') }}{{ $tanggal === $hariIni ? ' · hari ini' : '' }}</span>
@@ -245,8 +364,11 @@
             <details>
                 <summary>{{ $hariKosong->count() }} tanggal lain tanpa unit di bulan ini</summary>
                 <ul>
-                    @foreach($hariKosong as $day)
-                        <li>{{ $day['date']->locale('id')->translatedFormat('d M') }}</li>
+                    @foreach($rentangKosong as [$dariKosong, $sampaiKosong])
+                        <li>
+                            {{ $dariKosong->format('j') }}@if($dariKosong->toDateString() !== $sampaiKosong->toDateString())–{{ $sampaiKosong->format('j') }}@endif
+                            {{ $dariKosong->locale('id')->translatedFormat('M') }}
+                        </li>
                     @endforeach
                 </ul>
             </details>

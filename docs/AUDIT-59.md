@@ -563,3 +563,79 @@ tidak lagi `sticky` saat dicetak.
   yang baru (array, bukan string).
 
 Sandbox: **407 lulus, 0 gagal, 355 dilewati**.
+
+## 17. Jadwal sewa: bulan harus punya bentuk
+
+Halaman jadwal dulu menampilkan **hanya tanggal yang terisi**. Akibatnya bulan
+kehilangan bentuknya: admin tidak bisa melihat minggu mana yang padat, tanggal
+mana yang kosong, atau di mana "hari ini" berada di antara semua itu — padahal
+justru itu yang dicari saat menerima telepon "tanggal 24 masih kosong?".
+
+### 17.1 Kalender indeks
+
+Tabel `adm-monthgrid` di atas daftar: tujuh kolom Senin–Minggu (Senin lebih
+dulu, seperti kalender kerja), sel kosong di awal/akhir bulan sebagai
+`<td aria-hidden="true">`, dan tiap tanggal berisi angka besar + jumlah unit
+sebagai angka kecil. Tiga tingkat intensitas saja:
+
+| Keadaan | Tampilan |
+| --- | --- |
+| tanpa unit | garis putus-putus, angka tenang |
+| terisi (1–2 unit) | latar `--adm-wine-soft` |
+| padat (3+ unit) | `--adm-solid` dengan angka putih |
+
+Gradasi sebelas tingkat tidak dipakai: hanya terbaca kalau dibandingkan
+berdampingan. Sabtu–Minggu diberi latar `--adm-surface-3` saat kosong, tanpa
+arti bisnis apa pun — hanya membantu mata menemukan akhir pekan.
+
+Tanggal yang terisi menjadi tautan ke kartunya di bawah; tanggal kosong tetap
+teks, jadi **tidak ada tautan yang mendarat di tempat kosong**. Hari ini
+mendapat cincin `--adm-rose` di kalender, `aria-current="date"`, garis tepi kiri
+pada kartunya, dan label "· hari ini".
+
+Satu jebakan ikut diperbaiki: kartu hari ini ber-id **`hari-ini`** (dipakai
+tombol "Hari ini" dan tautan dasbor), sedangkan kalender sempat menaut ke
+`#hari-2026-11-22` yang **tidak pernah ada** — tautannya mati. Sekarang tautan
+memilih `#hari-ini` untuk hari ini. `[id^="hari-"]` ikut diberi
+`scroll-margin-top` 72 px supaya kartunya tidak tertutup topbar lengket.
+
+### 17.2 Panel pengembalian berkelompok
+
+Panel ini bisa memuat belasan papan dan semuanya tercentang sejak awal. Dua hal
+hilang tanpa JavaScript — jumlah yang akan dikirim, dan jalan kembali setelah
+beberapa centang dilepas. Sekarang ada penghitung `aria-live` ("3 papan
+dipilih") dan tombol yang berganti label **Lepas semua / Pilih semua**.
+Tombol kirim dimatikan saat tidak ada yang tercentang. Server tetap mencetak
+angka awal yang benar dan tombol toggle ber-atribut `hidden`, jadi tanpa
+JavaScript panelnya tetap jujur.
+
+Tabelnya kini `adm-table--stack` dengan `data-label` per sel: di ponsel ia
+bertumpuk, bukan menjadi lima kolom yang harus digeser mendatar.
+
+### 17.3 Tanggal kosong: rentang, bukan daftar
+
+Delapan belas butir tanggal sulit dibaca. Sekarang tanggal kosong berurutan
+digabung menjadi rentang: **1–13 Nov, 16–19 Nov, 24–30 Nov**. Logikanya
+sederhana: berurutan → digabung, selisih lebih dari satu hari → rentang baru.
+
+### 17.4 Cetak
+
+Blok cetak jadwal menyembunyikan toolbar, ringkasan filter, dan panel
+pengembalian (panel tindakan, bukan laporan). Kalender tetap tercetak dengan
+`break-inside: avoid` — ringkasan bulan di kertas justru berguna.
+
+### 17.5 Bukti
+
+- jsdom + berkas JS asli pada pratinjau: **18 pemeriksaan lolos** — tanpa galat
+  konsol, 30 tanggal, 6 tautan (dan **semua tautannya punya sasaran**), hari ini
+  menunjuk `#hari-ini`, tiga sel padat, 24 sel kosong, penghitung/toggle/tombol
+  berperilaku benar, dan keadaan kosong tanpa kalender.
+- Uji perilaku centang terpisah: **9 pemeriksaan lolos**.
+- `ScheduleViewTest` (5 tes) mengunci kaitan Blade ↔ CSS ↔ JS ↔ pratinjau.
+- `AdminChromeTest` kini mencari blok cetak utama lewat penandanya, bukan
+  "blok cetak pertama" — berkas sudah punya tiga blok cetak.
+
+Pratinjau: `docs/preview/admin-jadwal.html` — 375, 1280, gelap 1280, dan
+bulan kosong 1280.
+
+Sandbox: **412 lulus, 0 gagal, 355 dilewati**.
