@@ -731,3 +731,132 @@ pengembalian 375 & 900 px. Gaya di pratinjau **diambil langsung** dari blok
 `<style>` berkas Blade, jadi yang dilihat = yang dipakai.
 
 Sandbox: **418 lulus, 0 gagal, 355 dilewati**.
+
+## 19. Voucher sewa: status yang jujur & formulir yang tidak menutupi daftar
+
+Halaman voucher punya dua pekerjaan yang saling berebut ruang: membuat kode
+baru, dan mengurus kode yang sudah berjalan. Sebelumnya formulir 90 baris
+selalu terbuka — begitu ada beberapa voucher, daftar baru muncul setelah satu
+setengah layar menggulir.
+
+### 19.1 Formulir terlipat, tapi tidak pernah menyembunyikan galat
+
+Formulir sekarang `<details class="adm-card">` dengan ringkasan satu baris
+("Buat voucher" + keterangan singkat + chip cakupan). Ringkasannya memakai
+gaya lipatan yang sudah ada (`.adm-card > summary`, sasaran 44 px penuh,
+chevron berputar), jadi tidak ada komponen baru.
+
+Lipatan **terbuka otomatis** dalam dua keadaan: saat belum ada voucher sama
+sekali (tidak ada yang bisa diurus di bawahnya), dan saat `$errors->any()`
+— galat validasi tidak boleh tersembunyi di balik judul yang tertutup. Tanpa
+JavaScript pun lipatan tetap berfungsi karena `<details>` asli peramban;
+halaman ini tidak menambah ketergantungan baru pada skrip.
+
+### 19.2 Empat keadaan, bukan dua
+
+Dulu lencana hanya membaca `is_active`, sehingga voucher yang masa berlakunya
+sudah lewat atau kuotanya sudah penuh tetap tertulis **Aktif** — admin mengira
+kode itu masih bisa dipakai pelanggan, dan pelaporannya salah alamat. Sekarang
+statusnya diturunkan dari data:
+
+| Keadaan | Dasar | Lencana |
+|---|---|---|
+| Nonaktif | `is_active = false` | merah |
+| Belum mulai | `valid_from` > hari ini (WIB) | biru |
+| Kedaluwarsa | `valid_until` < hari ini (WIB) | kuning |
+| Kuota habis | `used_count >= usage_limit` | kuning |
+| Aktif | sisanya | hijau |
+
+Urutan pemeriksaannya disamakan **persis** dengan `Voucher::isCurrentlyValid()`
+(nonaktif → belum mulai → kedaluwarsa → kuota). Kalau urutannya berbeda,
+lencana bisa bilang "Kuota habis" untuk voucher yang checkout tolak sebagai
+"kedaluwarsa". Tanggal dibandingkan sebagai `Y-m-d`, bukan selisih jam, supaya
+tidak bergeser karena zona waktu server.
+
+Sisa masa berlaku hanya ditampilkan bila dekat: "Berakhir hari ini",
+"Berakhir besok", "Berakhir n hari lagi" (≤ 30 hari). "Berakhir 240 hari lagi"
+hanya menambah angka tanpa menolong keputusan.
+
+### 19.3 Penyaring cepat di peramban
+
+Daftar voucher tidak berhalaman, jadi menyaring lewat server berarti satu
+muat ulang halaman untuk setiap kata kunci. Kolom **Cari voucher** menyaring
+kartu di tempat; penghitung `4 voucher ditampilkan` adalah `role="status"`
+dengan `aria-live="polite"`, dan bila tidak ada yang cocok muncul keadaan
+kosong yang menjelaskan cara kembali ("kosongkan kolom cari") — bukan daftar
+kosong yang terasa seperti data hilang.
+
+Kunci pencarian memuat **apa yang terbaca di kartu**: kode, keterangan,
+status, cakupan ("hanya harga sewa" / "harga sewa + ongkos"), dan besaran
+potongan. Admin mencari "ongkos" atau "50.000" sama seringnya dengan kode.
+Pencocokan tidak peka huruf besar-kecil.
+
+### 19.4 Kolom yang mengikuti jenis potongan
+
+- **Jenis potongan** menentukan isi kolom nilai: persen → `max="100"` dan
+  petunjuk "Persen 1–100"; nominal tetap → batas atasnya Rp 100 juta, petunjuk
+  berganti ke rupiah, dan kolom **Batas potongan persen** dilipat (field itu
+  tidak dipakai untuk nominal tetap). Tanpa JavaScript kolom tetap tampil dan
+  server yang menjaga — skrip hanya menghilangkan kolom yang pasti diabaikan.
+- **Kode voucher** dikapitalkan saat diketik, dengan posisi kursor
+  dikembalikan (`setSelectionRange`), bukan kursor yang melompat ke ujung.
+  Ini mencerminkan perilaku server (`mb_strtoupper` di
+  `prepareForValidation`) sehingga yang terlihat = yang tersimpan.
+- **Contoh potongan dihitung langsung** di bawah kolom nilai: "Contoh: belanja
+  Rp 150.000 → potongan Rp 15.000". Dasarnya minimum belanja (tagihan terkecil
+  yang boleh memakai kode ini), atau Rp 100.000 bila minimum dikosongkan; batas
+  potongan persen dan aturan "potongan tidak melebihi tagihan" ikut diterapkan
+  seperti `Voucher::calculateDiscount`. Angka rupiah ditulis tanpa
+  `toLocaleString` supaya titik ribuan sama di semua peramban, dan tanpa
+  animasi angka — nilainya bergerak saat admin mengetik, bukan berdenyut.
+- **Salin kode** muncul hanya bila peramban memang bisa menyalin
+  (`navigator.clipboard` + `window.isSecureContext`); tanpa HTTPS tombolnya
+  tidak dirender palsu. Setelah menekan, labelnya berganti "Tersalin" selama
+  dua detik — umpan balik di tempat, bukan toast di pojok layar.
+
+### 19.5 Detail kecil yang ikut dirapikan
+
+- Bar kuota memakai `.adm-bar` yang sudah ada; voucher tanpa batas kuota tidak
+  merender track kosong (dulu bar 0% hanya menyesatkan).
+- Tombol hapus tetap dua langkah lewat `_delete_form`; untuk voucher yang
+  sudah dipakai, alasan "catatan pemakaiannya tidak boleh hilang" tetap tampil
+  dan tombolnya tidak dirender.
+- Tanggal di kartu memakai `d/m/Y` sesuai aturan format aplikasi.
+- `data-adm-reveal` dipasang di kepala, formulir, judul daftar, penyaring, dan
+  setiap kartu, sehingga bagian yang muncul saat menggulir tetap memakai
+  animasi yang sudah ada (dan mati saat `prefers-reduced-motion`).
+
+### 19.6 Bukti
+
+- **jsdom atas pratinjau** (`docs/preview/admin-voucher-isi.html`, skrip admin
+  asli dijalankan): **24 pemeriksaan lolos, 0 gagal** — empat kartu, tiga
+  keadaan turunan (Aktif/Kedaluwarsa/Kuota habis/Nonaktif), kuota 100%,
+  voucher tanpa kuota tanpa track, saring "leb" & "ongkos" & kata tanpa hasil,
+  kembali ke semua, salin `WISUDA10`, lipat/buka kolom batas persen,
+  `max` 100 ↔ 100.000.000, kode kapital, enam kasus contoh potongan
+  (kosong, 10% dari Rp 100.000, ikut minimum belanja, dipotong batas, nominal
+  tetap, dikosongkan lagi), formulir terbuka, `adm-bottomnav`, skip link +
+  `#main-content`.
+- **Logika status** (blok `@php` diekstrak apa adanya, dijalankan PHP-wasm
+  dengan stub): **6 + 3 pemeriksaan lolos** — nonaktif menang atas tanggal,
+  kedaluwarsa menang atas kuota, kuota habis, belum mulai, "berakhir hari ini",
+  "berakhir 12 hari lagi", dan keadaan jauh yang sengaja tanpa angka.
+- **Kelas**: 50 kelas berawalan `adm`/`muted`/... di view ini semuanya punya
+  aturan di `berkah-admin.css` + `page-transitions.css` (pemeriksaan yang sama
+  dengan `AdminFlowTest`). Kelas lencana dirakit di `@php`
+  (`$kelasLencana`) karena pemeriksa gaya membaca atribut `class` apa adanya.
+- `VoucherViewTest` (5 tes, 46 pernyataan) mengunci janji-janji di atas:
+  kelima keadaan lencana dan urutannya, lipatan yang terbuka saat galat,
+  penyaring + penghitung + keadaan kosong, kolom yang mengikuti jenis potongan
+  beserta contoh potongannya, serta salin kode dan larangan hapus voucher
+  terpakai. Kelima tesnya dijalankan di sandbox dengan `TestCase` tiruan
+  (hanya `resource_path`/`public_path`/`File::get` yang dibutuhkan), jadi
+  isi pernyataannya sudah terbukti terhadap berkas yang dikirim.
+- Suite Laravel tidak dapat dijalankan di sandbox ini pada putaran ini
+  (`vendor/` tidak tersedia); pemilik repo menjalankan
+  `git pull && php artisan test` setelah menerima perubahan.
+
+Pratinjau: `docs/preview/admin-voucher.html` — 375 px, 1280 px, tema gelap
+1280 px, dan keadaan "belum ada voucher" 375 px. Isi halamannya
+`admin-voucher-isi.html` / `admin-voucher-kosong-isi.html`, memakai
+`berkah-admin.css`, `berkah-theme.css`, dan `berkah-admin.js` yang sebenarnya.

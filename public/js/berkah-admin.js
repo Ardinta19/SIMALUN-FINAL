@@ -867,6 +867,186 @@
     }
 
     /* ---------------------------------------------------------------------
+       13. Voucher sewa
+
+       Empat hal kecil yang membuat halaman voucher bisa dipakai:
+
+       a) Penyaring cepat. Daftar tidak berhalaman, dan tiap voucher tampil
+          sebagai kartu — mencari satu kode di antara dua puluh kartu berarti
+          menggulir sambil membaca. Penyaring bekerja di peramban, tanpa
+          memuat ulang halaman.
+       b) Salin kode. Kode voucher dikirim ke pelanggan lewat pesan; menyalin
+          dari teks yang bisa diblok memang bisa, tetapi tombol satu ketukan
+          menghilangkan salah ketik. Tombol hanya muncul bila peramban memang
+          bisa menyalin (HTTPS + Clipboard API).
+       c) Jenis potongan menentukan isi kolom nilai. Saat jenisnya persen,
+          batas atasnya 100; saat nominal tetap, `max_discount` tidak dipakai
+          sehingga lipatannya ditutup. Tanpa JavaScript kolom tetap tampil dan
+          server yang menjaga.
+       d) Contoh potongan langsung di bawah kolom nilai, dihitung dari minimum
+          belanja (atau Rp 100.000) dengan batas potongan yang sama seperti
+          `Voucher::calculateDiscount`. Angkanya berubah saat mengetik — tanpa
+          animasi angka, karena yang perlu terbaca adalah hasil akhirnya. */
+    function voucherFilter(scope) {
+        var area = scope || document;
+        var input = area.querySelector('[data-adm-voucher-filter]');
+        if (!input) return;
+
+        var kartu = area.querySelectorAll('[data-adm-voucher]');
+        var hitung = area.querySelector('[data-adm-voucher-count]');
+        var kosong = area.querySelector('[data-adm-voucher-none]');
+
+        var saring = function () {
+            var kunci = String(input.value || '').trim().toLowerCase();
+            var tampil = 0;
+
+            Array.prototype.forEach.call(kartu, function (kartuIni) {
+                var cari = kartuIni.getAttribute('data-adm-cari') || '';
+                var cocok = kunci === '' || cari.indexOf(kunci) !== -1;
+                kartuIni.hidden = !cocok;
+                if (cocok) tampil += 1;
+            });
+
+            if (hitung) hitung.textContent = tampil + ' voucher ditampilkan';
+            if (kosong) kosong.hidden = tampil !== 0;
+        };
+
+        on(input, 'input', saring);
+        on(input, 'search', saring);
+        saring();
+    }
+
+    function copyCodes(scope) {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function' || !window.isSecureContext) return;
+
+        each('[data-adm-copy]', scope || document, function (btn) {
+            var target = document.getElementById(btn.getAttribute('data-adm-copy') || '');
+            if (!target) return;
+
+            btn.hidden = false;
+
+            on(btn, 'click', function () {
+                var teks = String(target.textContent || '').trim();
+                var labelAsli = btn.textContent;
+
+                var tandai = function (label) {
+                    btn.textContent = label;
+                    btn.classList.add('is-done');
+                    window.setTimeout(function () {
+                        btn.textContent = labelAsli;
+                        btn.classList.remove('is-done');
+                    }, 2000);
+                };
+
+                navigator.clipboard.writeText(teks).then(function () {
+                    tandai('Tersalin');
+                }).catch(function () {
+                    tandai('Gagal menyalin');
+                });
+            });
+        });
+    }
+
+    function voucherForm(scope) {
+        each('[data-adm-voucher-type]', scope || document, function (select) {
+            var form = select.closest ? select.closest('form') : null;
+            if (!form) return;
+
+            var nilai = form.querySelector('[data-adm-voucher-value]');
+            var petunjuk = form.querySelector('[data-adm-voucher-value-hint]');
+            var khususPersen = form.querySelectorAll('[data-adm-percent-only]');
+            var minimum = form.querySelector('[name="min_order"]');
+            var batas = form.querySelector('[name="max_discount"]');
+            var contoh = form.querySelector('[data-adm-voucher-estimate]');
+
+            // Angka rupiah tanpa bergantung pada `toLocaleString`: hasilnya
+            // sama di setiap peramban, termasuk yang tidak punya data locale
+            // Indonesia.
+            var rupiah = function (angka) {
+                return 'Rp ' + String(angka).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            };
+
+            /* Contoh potongan memakai minimum belanja sebagai dasar bila
+               diisi — itulah tagihan terkecil yang boleh memakai kode ini,
+               jadi paling mewakili. Bila kosong, dipakai Rp 100.000 sebagai
+               gambaran yang mudah dibaca. */
+            var perkiraan = function () {
+                if (!contoh) return;
+
+                var nilaiAngka = parseInt(nilai && nilai.value, 10);
+                if (!nilaiAngka || nilaiAngka < 1) {
+                    contoh.textContent = 'Isi nilai untuk melihat contoh potongan.';
+                    return;
+                }
+
+                var dasar = parseInt(minimum && minimum.value, 10) || 100000;
+                var potong;
+
+                if (select.value === 'percent') {
+                    potong = Math.floor(dasar * nilaiAngka / 100);
+                    var batasAngka = parseInt(batas && batas.value, 10);
+                    if (batasAngka && potong > batasAngka) potong = batasAngka;
+                } else {
+                    potong = nilaiAngka;
+                }
+
+                // Potongan tidak pernah melebihi tagihan (sama seperti
+                // Voucher::calculateDiscount).
+                if (potong > dasar) potong = dasar;
+
+                contoh.textContent = 'Contoh: belanja ' + rupiah(dasar) + ' → potongan ' + rupiah(potong) + '.';
+            };
+
+            var atur = function () {
+                var persen = select.value === 'percent';
+
+                if (nilai) {
+                    nilai.max = persen ? '100' : '100000000';
+                    nilai.placeholder = persen ? 'Contoh: 10' : 'Contoh: 25000';
+                }
+                if (petunjuk) {
+                    petunjuk.textContent = persen
+                        ? 'Persen 1–100, mis. 10 berarti potongan 10%.'
+                        : 'Rupiah, mis. 25000 berarti potongan Rp 25.000.';
+                }
+
+                Array.prototype.forEach.call(khususPersen, function (wadah) {
+                    wadah.hidden = !persen;
+                });
+
+                perkiraan();
+            };
+
+            on(select, 'change', atur);
+            if (nilai) on(nilai, 'input', perkiraan);
+            if (minimum) on(minimum, 'input', perkiraan);
+            if (batas) on(batas, 'input', perkiraan);
+            atur();
+        });
+    }
+
+    function voucherCode(scope) {
+        each('[data-adm-code]', scope || document, function (input) {
+            if (input.tagName !== 'INPUT') return;
+
+            on(input, 'input', function () {
+                var kursor = input.selectionStart;
+                var besar = String(input.value || '').toUpperCase();
+                if (besar === input.value) return;
+
+                input.value = besar;
+                // Kembalikan posisi kursor: tanpa ini, kursor melompat ke
+                // ujung setiap kali satu huruf diketik di tengah kode.
+                try {
+                    if (typeof kursor === 'number') input.setSelectionRange(kursor, kursor);
+                } catch (error) {
+                    // Kolom non-teks tidak mendukung setSelectionRange.
+                }
+            });
+        });
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -878,6 +1058,10 @@
             bars(area);
             cash(area);
             pickLists(area);
+            voucherFilter(area);
+            copyCodes(area);
+            voucherForm(area);
+            voucherCode(area);
             toasts(area);
         } catch (error) {
             // Jangan pernah membiarkan konten tersembunyi karena satu galat.

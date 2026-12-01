@@ -1306,6 +1306,34 @@ a.adm-monthgrid__cell:focus-visible {
     .adm-monthgrid__cell { box-shadow: none; transform: none; }
 }
 
+/* --------------------------------------------------------------------------
+   22. Voucher sewa
+
+   Halaman voucher punya dua pekerjaan yang saling berebut ruang: membuat kode
+   baru, dan mengurus kode yang sudah ada. Formulir pembuatan sekarang bisa
+   dilipat (terbuka saat daftar masih kosong), dan daftarnya mendapat penyaring
+   cepat karena tiap kode tampil sebagai kartu setinggi setengah layar.
+   -------------------------------------------------------------------------- */
+/* Penyaring cepat: kolom cari boleh lebar, penghitung menempel di kanan pada
+   layar lebar dan turun ke bawah pada layar sempit. */
+.adm-field--grow { flex: 1 1 240px; max-width: 420px; }
+
+/* `hidden` yang dipasang skrip harus benar-benar menyembunyikan, walau kelas
+   komponennya sendiri menetapkan `display`. */
+.adm-app :is(.adm-card, .adm-empty, .adm-field, .adm-help, .adm-copy)[hidden] { display: none !important; }
+
+/* Tombol salin kode: teksnya berganti sebentar menjadi "Tersalin" — umpan
+   balik di tempat, tanpa perlu membaca toast di pojok layar. */
+.adm-copy { flex: none; }
+.adm-copy.is-done { color: var(--adm-ok); border-color: var(--adm-ok-soft); }
+
+/* Status turunan voucher (kedaluwarsa, kuota habis, belum mulai) memakai
+   lencana yang sama dengan status lain supaya tidak terasa komponen baru. */
+.adm-voucher__state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Bar kuota: angka di kiri, persentase di kanan, mengikuti lebar kartu. */
+.adm-voucher__quota { margin-top: var(--adm-space-3); }
+
 @media print {
     .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer,
     .adm-bottomnav { display: none !important; }
