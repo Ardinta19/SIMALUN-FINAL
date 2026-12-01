@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isi pratinjau kelola katalog</title>
+<script>
+    (function () {
+        var root = document.documentElement;
+        root.classList.add('adm-js');
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('adm-reduced');
+            }
+        } catch (e) {}
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-admin.css">
+<link rel="stylesheet" href="../../public/css/page-transitions.css">
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    (function () {
+        var paksa = /(^|[?&])dark=1/.test(location.search) ? 'dark' : null;
+        var tersimpan = null;
+        try { tersimpan = localStorage.getItem('bk-theme'); } catch (e) {}
+        document.documentElement.setAttribute('data-theme', paksa || tersimpan || 'light');
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+</head>
+<body class="adm-app">
+<a class="adm-skip" href="#main-content">Langsung ke isi</a>
+
+<aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu admin" data-open="false">
+    <div class="adm-sidebar__head">
+        <a class="adm-brand" href="#">
+            <span class="adm-brand__logo"><img src="../../public/images/logo-104.png" width="104" height="57" alt="Logo Berkah Kreatif"></span>
+            <span class="adm-brand__text">
+                <span class="adm-brand__name">Berkah Kreatif</span>
+                <span class="adm-brand__tag">Panel admin</span>
+            </span>
+        </a>
+        <button type="button" class="adm-side-close" aria-label="Tutup menu"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    </div>
+    <nav class="adm-nav" aria-label="Navigasi panel admin">
+        <span class="adm-nav__group">Operasional</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Dasbor</span></a>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span><span>Pesanan sewa</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span><span>Jadwal sewa</span></a>
+        <span class="adm-nav__group">Katalog &amp; penawaran</span>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flower-2" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/> <circle cx="12" cy="8" r="2"/> <path d="M12 10v12"/> <path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z"/> <path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z"/></svg></span><span>Kelola katalog</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-graduation-cap" aria-hidden="true" focusable="false"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/> <path d="M22 10v6"/> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span><span>Universitas &amp; tarif</span></a>
+        <span class="adm-nav__group">Keuangan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Buku kas</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></span><span>Panduan admin</span></a>
+    </nav>
+    <div class="adm-side-card">
+        <span class="adm-side-card__label">Mode uji coba</span>
+        <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
+        <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit.</span>
+    </div>
+    <div class="adm-user">
+        <span class="adm-avatar" aria-hidden="true">S</span>
+        <span class="adm-user__meta">
+            <a class="adm-user__name" href="#">Sari</a>
+            <span class="adm-user__role"><a class="adm-user__edit" href="#">Ubah profil</a></span>
+        </span>
+        <button type="submit" class="adm-user__out" aria-label="Keluar dari akun" title="Keluar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+    </div>
+</aside>
+<div class="adm-backdrop" data-open="false" aria-hidden="true"></div>
+
+<div class="adm-main">
+    <header class="adm-topbar">
+        <button type="button" class="adm-topbar__menu" aria-controls="adm-sidebar" aria-expanded="false" aria-label="Buka menu admin"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
+        <a class="adm-iconbtn adm-topbar__back" href="#" aria-label="Kembali" title="Kembali"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/> <path d="M19 12H5"/></svg></a>
+        <nav class="adm-crumbs" aria-label="Remah roti">
+            <a class="adm-crumbs__home" href="#">Dasbor</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <a href="#">Katalog</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <strong>Katalog papan</strong>
+        </nav>
+        <div class="adm-topbar__tools">
+            <a class="adm-iconbtn" href="#" aria-label="Notifikasi admin" title="Notifikasi"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Profil admin" title="Profil"><span class="adm-avatar" aria-hidden="true">S</span></a>
+        </div>
+    </header>
+
+    <main class="adm-content" id="main-content" tabindex="-1">
+
+<div class="adm-page-head" data-adm-reveal="head">
+    <div class="adm-page-head__text">
+        <span class="adm-kicker">Katalog &amp; penawaran</span>
+        <h1>Kelola katalog</h1>
+        <p class="adm-page-sub">Kategori → papan → warna &amp; paket. Harga di sini adalah data dasar, bukan ketersediaan tanggal.</p>
+        <details class="adm-page-note">
+            <summary>Selengkapnya</summary>
+            <p>Papan hanya tampil di katalog publik bila papannya dan kategorinya sama-sama aktif. Setelah papan punya warna aktif, stok yang dipakai adalah jumlah stok tiap warna, bukan jumlah unit papan. Paket durasi berlaku untuk jumlah hari yang tepat, termasuk hari penerimaan dan pengembalian. Papan yang sudah pernah dipesan tidak bisa dihapus — nonaktifkan saja agar riwayat pesanan tetap utuh.</p>
+        </details>
+    </div>
+    <div class="adm-actions">
+        <a class="btn secondary" href="#">Universitas &amp; tarif</a>
+        <a class="btn secondary" href="#">Lihat katalog publik</a>
+    </div>
+</div>
+
+<div class="adm-stats" data-adm-reveal="stats">
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flower-2" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/> <circle cx="12" cy="8" r="2"/> <path d="M12 10v12"/> <path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z"/> <path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="3">3</div>
+        <div class="adm-stat__label">Papan di katalog</div>
+        <div class="adm-stat__hint">2 aktif · 1 nonaktif</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tag" aria-hidden="true" focusable="false"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="3">3</div>
+        <div class="adm-stat__label">Kategori</div>
+        <div class="adm-stat__hint">1 masih kosong</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-camera" aria-hidden="true" focusable="false"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/> <circle cx="12" cy="13" r="3"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="1">1</div>
+        <div class="adm-stat__label">Papan belum difoto</div>
+        <div class="adm-stat__hint">katalog publik terlihat lebih meyakinkan dengan foto</div>
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--green" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-filter" aria-hidden="true" focusable="false"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg></span></div>
+        <div class="adm-stat__value" data-adm-count data-to="3">3</div>
+        <div class="adm-stat__label">Sedang ditampilkan</div>
+        <div class="adm-stat__hint">seluruh katalog</div>
+    </div>
+</div>
+
+<form class="adm-toolbar adm-mt-3" method="get" action="#" data-adm-reveal="filter" role="search">
+    <div class="adm-field-grid">
+        <div class="adm-field adm-field--grow">
+            <label for="papan-cari">Cari papan</label>
+            <input id="papan-cari" type="search" name="q" value="" placeholder="Nama papan…" autocomplete="off">
+        </div>
+        <div class="adm-field">
+            <label for="papan-kategori">Kategori</label>
+            <select id="papan-kategori" name="category">
+                <option value="">Semua kategori</option>
+                <option value="1">Duka Cita</option>
+                <option value="2">Souvenir (nonaktif)</option>
+                <option value="3">Wisuda</option>
+            </select>
+        </div>
+        <div class="adm-field">
+            <label for="papan-status">Status</label>
+            <select id="papan-status" name="status">
+                <option value="">Semua status</option>
+                <option value="aktif">Aktif</option>
+                <option value="nonaktif">Nonaktif</option>
+            </select>
+        </div>
+    </div>
+    <div class="adm-row">
+        <button class="btn" type="submit">Tampilkan</button>
+        <span class="adm-help adm-flat" role="status" aria-live="polite">3 papan cocok</span>
+    </div>
+</form>
+
+<div class="adm-grid adm-grid--split">
+    <section class="adm-card" data-adm-reveal="kategori">
+        <div class="adm-card__head">
+            <h2>Kategori</h2>
+            <span class="adm-chip">3 kategori</span>
+        </div>
+        <form class="adm-stack" method="post" action="#">
+            <div class="adm-field">
+                <label for="category-name">Nama kategori</label>
+                <input id="category-name" name="name" maxlength="120" required placeholder="Contoh: Wisuda">
+            </div>
+            <div><button class="btn" type="submit">Tambah kategori</button></div>
+        </form>
+        <p class="adm-help adm-mt-3">Kategori nonaktif dan seluruh papannya tersembunyi dari katalog publik; riwayat pesanan tetap tersimpan.</p>
+
+        <div class="adm-divider-top">
+            <div class="adm-row adm-row--between adm-row--wrap">
+                <strong>Duka Cita</strong>
+                <span class="adm-row adm-row--tight adm-row--wrap">
+                    <span class="adm-chip">1 papan</span>
+                    <span class="adm-badge adm-badge--confirmed">Aktif</span>
+                </span>
+            </div>
+            <details class="adm-subsection">
+                <summary class="bk-disclosure">Ubah kategori</summary>
+                <form class="adm-stack adm-mt-2" method="post" action="#">
+                    <div class="adm-field">
+                        <label for="category-name-1">Nama kategori</label>
+                        <input id="category-name-1" name="name" value="Duka Cita" maxlength="120" required>
+                    </div>
+                    <div><button class="btn secondary adm-btn--sm" type="submit">Simpan nama</button></div>
+                </form>
+                <form class="adm-mt-2" method="post" action="#">
+                    <button type="submit" class="btn secondary adm-btn--sm">Nonaktifkan kategori</button>
+                </form>
+                <div class="adm-mt-2">
+                    <p class="adm-help adm-danger-note">Masih berisi 1 papan. Pindahkan atau hapus papannya dulu; kalau hanya ingin menyembunyikan, pakai Nonaktifkan.</p>
+                </div>
+            </details>
+        </div>
+
+        <div class="adm-divider-top adm-kategori-kosong">
+            <div class="adm-row adm-row--between adm-row--wrap">
+                <strong>Souvenir</strong>
+                <span class="adm-row adm-row--tight adm-row--wrap">
+                    <span class="adm-chip">0 papan</span>
+                    <span class="adm-badge adm-badge--cancelled">Nonaktif</span>
+                </span>
+            </div>
+            <p class="adm-help adm-flat">Belum ada papan di kategori ini; kategori kosong tidak muncul di katalog publik.</p>
+            <details class="adm-subsection">
+                <summary class="bk-disclosure">Ubah kategori</summary>
+                <form class="adm-stack adm-mt-2" method="post" action="#">
+                    <div class="adm-field">
+                        <label for="category-name-2">Nama kategori</label>
+                        <input id="category-name-2" name="name" value="Souvenir" maxlength="120" required>
+                    </div>
+                    <div><button class="btn secondary adm-btn--sm" type="submit">Simpan nama</button></div>
+                </form>
+                <form class="adm-mt-2" method="post" action="#">
+                    <button type="submit" class="btn secondary adm-btn--sm">Aktifkan kategori</button>
+                </form>
+                <div class="adm-mt-2">
+                    <details class="adm-danger">
+                        <summary class="adm-btn adm-btn--ghost adm-btn--sm">Hapus kategori</summary>
+                        <div class="adm-danger__body">
+                            <p class="adm-danger__note">Kategori Souvenir akan hilang dari panel. Papan di dalamnya tidak ikut terhapus.</p>
+                            <form method="post" action="#"><button type="submit" class="adm-btn adm-btn--danger adm-btn--sm">Ya, hapus kategori</button></form>
+                        </div>
+                    </details>
+                </div>
+            </details>
+        </div>
+
+        <div class="adm-divider-top">
+            <div class="adm-row adm-row--between adm-row--wrap">
+                <strong>Wisuda</strong>
+                <span class="adm-row adm-row--tight adm-row--wrap">
+                    <span class="adm-chip">2 papan</span>
+                    <span class="adm-badge adm-badge--confirmed">Aktif</span>
+                </span>
+            </div>
+            <details class="adm-subsection">
+                <summary class="bk-disclosure">Ubah kategori</summary>
+                <form class="adm-stack adm-mt-2" method="post" action="#">
+                    <div class="adm-field">
+                        <label for="category-name-3">Nama kategori</label>
+                        <input id="category-name-3" name="name" value="Wisuda" maxlength="120" required>
+                    </div>
+                    <div><button class="btn secondary adm-btn--sm" type="submit">Simpan nama</button></div>
+                </form>
+                <form class="adm-mt-2" method="post" action="#">
+                    <button type="submit" class="btn secondary adm-btn--sm">Nonaktifkan kategori</button>
+                </form>
+            </details>
+        </div>
+    </section>
+
+    <details class="adm-card" data-adm-reveal="tambah">
+        <summary class="adm-summary-inline">
+            <strong role="heading" aria-level="2">Tambah papan</strong>
+            <span class="adm-chip adm-push">Data dasar</span>
+        </summary>
+        <p class="adm-help adm-flat adm-mt-2">Harga dasar dipakai katalog publik; paket durasi bisa ditambahkan setelah papan tersimpan.</p>
+        <form class="adm-stack adm-mt-3" method="post" action="#" enctype="multipart/form-data">
+
+            <div class="adm-field">
+                <label for="product-new-category">Kategori</label>
+                <select id="product-new-category" name="rental_category_id" required>
+                    <option value="">Pilih kategori</option>
+                    <option value="1">Duka Cita</option>
+                    <option value="2" disabled>Souvenir (nonaktif)</option>
+                    <option value="3">Wisuda</option>
+                </select>
+            </div>
+            <div class="adm-field">
+                <label for="product-new-name">Nama papan</label>
+                <input placeholder="Contoh: Papan bunga duka cita" id="product-new-name" name="name" maxlength="160" required>
+            </div>
+            <div class="adm-field">
+                <label for="product-new-size">Ukuran</label>
+                <input placeholder="Contoh: 180 × 90 cm" id="product-new-size" name="size" maxlength="100">
+            </div>
+            <div class="adm-field">
+                <label for="product-new-description">Deskripsi</label>
+                <textarea placeholder="Contoh: Rangkaian mawar putih dengan pita duka." id="product-new-description" name="description" maxlength="3000" rows="4"></textarea>
+            </div>
+            <div class="adm-field-grid">
+                <div class="adm-field">
+                    <label for="product-new-base">Harga dasar (Rp)</label>
+                    <input placeholder="Contoh: 450000" id="product-new-base" name="base_price" type="number" inputmode="numeric" min="0" max="100000000" required data-adm-harga-input>
+                    <span class="adm-help" data-adm-harga-preview>Belum diisi.</span>
+                </div>
+                <div class="adm-field">
+                    <label for="product-new-unit">Perhitungan</label>
+                    <select id="product-new-unit" name="price_unit" required data-adm-harga-satuan>
+                        <option value="day">Per hari</option>
+                        <option value="event">Per acara</option>
+                    </select>
+                    <span class="adm-help">Menentukan satuan harga di katalog dan saat checkout.</span>
+                </div>
+                <div class="adm-field">
+                    <label for="product-new-stock">Jumlah unit</label>
+                    <input placeholder="Contoh: 5" id="product-new-stock" name="stock" type="number" inputmode="numeric" min="0" max="10000" value="1" required>
+                </div>
+            </div>
+            <div class="adm-field">
+                <label for="product-new-image">Foto contoh (JPG, PNG, WebP; maks. 5 MB)</label>
+                <input id="product-new-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" data-adm-photo-input>
+                <img class="adm-photo-preview" alt="Pratinjau foto yang akan diunggah" data-adm-photo-preview hidden>
+            </div>
+            <div><button type="submit" class="btn">Simpan papan</button></div>
+        </form>
+    </details>
+</div>
+
+<div class="adm-row adm-row--between adm-head-row" data-adm-reveal="list-title">
+    <h2>Papan di katalog</h2>
+    <span class="adm-chip">3 papan</span>
+</div>
+
+<details class="adm-card" id="papan-1" data-adm-reveal="produk" data-adm-produk open>
+    <summary class="adm-summary-inline">
+        <span class="adm-prod__thumb" aria-hidden="true"><img src="../../public/images/slide1.png" alt="" loading="lazy" decoding="async"></span>
+        <span class="adm-prod__head">
+            <strong>Papan Wisuda Klasik</strong>
+            <span class="muted adm-flat">Wisuda · Rp 450.000 per hari</span>
+        </span>
+        <span class="adm-badge adm-badge--confirmed">Aktif</span>
+        <span class="adm-chip adm-push">2 warna · 5 unit</span>
+    </summary>
+
+    <div class="adm-mt-4">
+        <div class="admin-photo">
+            <img src="../../public/images/slide1.png" alt="Foto Papan Wisuda Klasik" loading="lazy" decoding="async">
+        </div>
+
+        <div class="adm-grid adm-grid--3 adm-mt-3">
+            <div>
+                <span class="adm-help">Harga dasar</span>
+                <p class="adm-note-line adm-strong">Rp 450.000 <span class="muted">per hari</span></p>
+            </div>
+            <div>
+                <span class="adm-help">Stok yang berlaku</span>
+                <p class="adm-note-line adm-strong">5 unit</p>
+                <p class="muted adm-flat">jumlah stok 2 warna aktif</p>
+            </div>
+            <div>
+                <span class="adm-help">Warna &amp; paket</span>
+                <p class="adm-note-line adm-strong">2 warna · 2 paket</p>
+                <p class="muted adm-flat">dipakai 2 unit pesanan</p>
+            </div>
+        </div>
+
+        <form class="adm-stack adm-mt-3" method="post" action="#" enctype="multipart/form-data">
+
+<div class="adm-field">
+    <label for="product-1-category">Kategori</label>
+    <select id="product-1-category" name="rental_category_id" required>
+        <option value="">Pilih kategori</option>
+        <option value="1">Duka Cita</option><option value="2" disabled>Souvenir (nonaktif)</option><option value="3" selected>Wisuda</option>
+    </select>
+</div>
+<div class="adm-field">
+    <label for="product-1-name">Nama papan</label>
+    <input placeholder="Contoh: Papan bunga duka cita" id="product-1-name" name="name" value="Papan Wisuda Klasik" maxlength="160" required>
+</div>
+<div class="adm-field">
+    <label for="product-1-size">Ukuran</label>
+    <input placeholder="Contoh: 180 × 90 cm" id="product-1-size" name="size" value="180 × 90 cm" maxlength="100">
+</div>
+<div class="adm-field">
+    <label for="product-1-description">Deskripsi</label>
+    <textarea placeholder="Contoh: Rangkaian mawar putih dengan pita duka." id="product-1-description" name="description" maxlength="3000" rows="4">Rangkaian mawar putih dan baby breath dengan pita ucapan selamat wisuda.</textarea>
+</div>
+<div class="adm-field-grid">
+    <div class="adm-field">
+        <label for="product-1-base">Harga dasar (Rp)</label>
+        <input placeholder="Contoh: 450000" id="product-1-base" name="base_price" type="number" inputmode="numeric" min="0" max="100000000" value="450000" required data-adm-harga-input>
+        <span class="adm-help" data-adm-harga-preview>Rp 450,000 per hari.</span>
+    </div>
+    <div class="adm-field">
+        <label for="product-1-unit">Perhitungan</label>
+        <select id="product-1-unit" name="price_unit" required data-adm-harga-satuan>
+            <option value="day" selected>Per hari</option><option value="event">Per acara</option>
+        </select>
+        <span class="adm-help">Menentukan satuan harga di katalog dan saat checkout.</span>
+    </div>
+    <div class="adm-field">
+        <label for="product-1-stock">Jumlah unit</label>
+        <input placeholder="Contoh: 5" id="product-1-stock" name="stock" type="number" inputmode="numeric" min="0" max="10000" value="5" required>
+    </div>
+</div>
+<div class="adm-field">
+    <label for="product-1-image">Foto contoh (JPG, PNG, WebP; maks. 5 MB)</label>
+    <input id="product-1-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" data-adm-photo-input>
+    <img class="adm-photo-preview" alt="Pratinjau foto yang akan diunggah" data-adm-photo-preview hidden>
+</div>
+            <p class="adm-help adm-block-gap">Stok papan dipakai selama papan belum punya warna. Bila sudah ada warna di bawah, stok yang berlaku adalah stok tiap warna.</p>
+            <div><button class="btn" type="submit">Simpan perubahan</button></div>
+        </form>
+
+        <div class="adm-row adm-row--tight adm-row--wrap adm-mt-2">
+            <form method="post" action="#"><button type="submit" class="btn secondary adm-btn--sm">Nonaktifkan</button></form>
+            <p class="adm-help adm-danger-note">Sudah pernah dipesan (2 unit), jadi tidak bisa dihapus. Pakai Nonaktifkan: katalog menyembunyikannya dan riwayat pesanan tetap utuh.</p>
+        </div>
+
+        <h3 class="adm-subhead">Warna &amp; foto (varian)</h3>
+        <p class="adm-help">Tiap warna punya stok sendiri dan pratinjau foto ikut berganti. Harga sama untuk semua warna; selama papan belum punya warna, stok papan yang dipakai.</p>
+
+        <div class="adm-note adm-mt-3">
+            <div class="adm-row adm-row--between adm-row--tight adm-row--wrap">
+                <strong class="adm-row adm-row--tight">
+                    <span class="bk-swatch" style="--bk-swatch:#85092d" aria-hidden="true"></span>
+                    Merah Marun
+                </strong>
+                <span class="adm-chip">3 unit</span>
+                <span class="adm-badge adm-badge--confirmed">Aktif</span>
+            </div>
+            <details class="adm-subsection" open>
+                <summary class="bk-disclosure">Ubah warna ini</summary>
+                <form class="adm-stack adm-mt-3" method="post" action="#" enctype="multipart/form-data">
+                    <div class="adm-field-grid">
+                        <div class="adm-field">
+                            <label for="variant-name-1">Nama warna</label>
+                            <input id="variant-name-1" name="name" maxlength="60" value="Merah Marun" required>
+                        </div>
+                        <div class="adm-field">
+                            <label for="variant-color-1">Warna</label>
+                            <input id="variant-color-1" type="color" name="color" value="#85092d" required data-adm-swatch-input>
+                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:#85092d" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                        </div>
+                        <div class="adm-field">
+                            <label for="variant-stock-1">Stok (unit)</label>
+                            <input id="variant-stock-1" type="number" inputmode="numeric" name="stock" min="0" max="10000" value="3" required>
+                        </div>
+                        <div class="adm-field">
+                            <label for="variant-order-1">Urutan</label>
+                            <input id="variant-order-1" type="number" inputmode="numeric" name="sort_order" min="0" max="999" value="0">
+                        </div>
+                        <div class="adm-field">
+                            <label for="variant-image-1">Foto contoh (opsional)</label>
+                            <input id="variant-image-1" type="file" name="image" accept="image/png,image/jpeg,image/webp" data-adm-photo-input>
+                            <img class="adm-photo-preview" alt="Pratinjau foto warna yang akan diunggah" data-adm-photo-preview hidden>
+                        </div>
+                    </div>
+                    <div><button class="btn secondary adm-btn--sm" type="submit">Simpan warna</button></div>
+                </form>
+                <div class="adm-row adm-row--tight adm-mt-6 adm-row--wrap">
+                    <form method="post" action="#"><button type="submit" class="btn secondary adm-btn--sm">Nonaktifkan warna</button></form>
+                    <form method="post" action="#" data-variant-delete><button type="submit" class="btn secondary adm-btn--sm">Hapus warna</button></form>
+                </div>
+            </details>
+        </div>
+
+        <div class="adm-note adm-mt-3">
+            <div class="adm-row adm-row--between adm-row--tight adm-row--wrap">
+                <strong class="adm-row adm-row--tight">
+                    <span class="bk-swatch" style="--bk-swatch:#f5f1e8" aria-hidden="true"></span>
+                    Putih Gading
+                </strong>
+                <span class="adm-chip">2 unit</span>
+                <span class="adm-badge adm-badge--cancelled">Nonaktif</span>
+            </div>
+            <details class="adm-subsection">
+                <summary class="bk-disclosure">Ubah warna ini</summary>
+            </details>
+        </div>
+
+        <details class="adm-subsection">
+            <summary class="bk-disclosure">Tambah warna baru</summary>
+            <form class="adm-stack adm-mt-4" method="post" action="#" enctype="multipart/form-data">
+                <div class="adm-field-grid">
+                    <div class="adm-field">
+                        <label for="variant-new-name-1">Nama warna baru</label>
+                        <input id="variant-new-name-1" name="name" maxlength="60" placeholder="Contoh: Merah Marun" required>
+                    </div>
+                    <div class="adm-field">
+                        <label for="variant-new-color-1">Warna</label>
+                        <input id="variant-new-color-1" type="color" name="color" value="#85092d" required data-adm-swatch-input>
+                        <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:#85092d" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                    </div>
+                    <div class="adm-field">
+                        <label for="variant-new-stock-1">Stok (unit)</label>
+                        <input id="variant-new-stock-1" type="number" inputmode="numeric" name="stock" min="0" max="10000" value="1" required>
+                    </div>
+                </div>
+                <div><button class="btn secondary adm-btn--sm" type="submit">Tambah warna</button></div>
+            </form>
+        </details>
+
+        <h3 class="adm-subhead">Paket durasi</h3>
+        <p class="adm-help">Paket berlaku untuk jumlah hari yang tepat, termasuk hari penerimaan dan pengembalian.</p>
+
+        <div class="adm-note adm-mt-3">
+            <div class="adm-row adm-row--between">
+                <strong>Paket Wisuda 3 hari · 3 hari</strong>
+                <span class="adm-badge adm-badge--confirmed">Aktif</span>
+            </div>
+            <p class="muted adm-flat">Rp 1.200.000 · setara Rp 400.000 per hari</p>
+            <details class="adm-subsection" open>
+                <summary class="bk-disclosure">Ubah paket ini</summary>
+                <form class="adm-stack adm-mt-3" method="post" action="#"
+                      data-adm-paket-form>
+                    <div class="adm-field-grid">
+                        <div class="adm-field">
+                            <label for="package-name-1">Nama paket</label>
+                            <input id="package-name-1" name="name" maxlength="120" value="Paket Wisuda 3 hari" required>
+                        </div>
+                        <div class="adm-field">
+                            <label for="package-days-1">Durasi (hari)</label>
+                            <input id="package-days-1" type="number" inputmode="numeric" name="days" min="1" max="366" value="3" required>
+                        </div>
+                        <div class="adm-field">
+                            <label for="package-price-1">Harga paket (Rp)</label>
+                            <input id="package-price-1" type="number" inputmode="numeric" name="price" min="0" max="100000000" value="1200000" required>
+                            <span class="adm-help" data-adm-per-hari>Rp 400.000 per hari</span>
+                        </div>
+                    </div>
+                    <div><button class="btn secondary adm-btn--sm" type="submit">Simpan paket</button></div>
+                </form>
+                <div class="adm-row adm-row--tight adm-row--wrap adm-mt-6">
+                    <form method="post" action="#"><button type="submit" class="btn secondary adm-btn--sm">Nonaktifkan paket</button></form>
+                    <p class="adm-help adm-danger-note">Sudah dipakai 1 unit pesanan. Nonaktifkan saja agar tidak muncul lagi di halaman papan.</p>
+                </div>
+            </details>
+        </div>
+
+        <details class="adm-subsection">
+            <summary class="bk-disclosure">Tambah paket baru</summary>
+            <form class="adm-stack adm-mt-4" method="post" action="#">
+                <div class="adm-field-grid">
+                    <div class="adm-field">
+                        <label for="package-new-name-1">Nama paket baru</label>
+                        <input id="package-new-name-1" placeholder="Contoh: Paket 3 hari" name="name" maxlength="120" required>
+                    </div>
+                    <div class="adm-field">
+                        <label for="package-new-days-1">Durasi (hari)</label>
+                        <input id="package-new-days-1" placeholder="Contoh: 3" type="number" inputmode="numeric" name="days" min="1" max="366" required>
+                    </div>
+                    <div class="adm-field">
+                        <label for="package-new-price-1">Harga paket (Rp)</label>
+                        <input id="package-new-price-1" placeholder="Contoh: 450000" type="number" inputmode="numeric" name="price" min="0" max="100000000" required>
+                        <span class="adm-help" data-adm-per-hari>Isi harga dan durasi untuk melihat harga per hari.</span>
+                    </div>
+                </div>
+                <div><button class="btn secondary adm-btn--sm" type="submit">Tambah paket</button></div>
+            </form>
+        </details>
+    </div>
+</details>
+
+<details class="adm-card" id="papan-2" data-adm-reveal="produk" data-adm-produk>
+    <summary class="adm-summary-inline">
+        <span class="adm-prod__thumb" aria-hidden="true"><span class="adm-prod__kosong"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image-off" aria-hidden="true" focusable="false"><line x1="2" x2="22" y1="2" y2="22"/> <path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/> <line x1="13.5" x2="6" y1="13.5" y2="21"/> <line x1="18" x2="21" y1="12" y2="15"/> <path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/> <path d="M21 15V5a2 2 0 0 0-2-2H9"/></svg></span></span>
+        <span class="adm-prod__head">
+            <strong>Papan Duka Cita</strong>
+            <span class="muted adm-flat">Duka Cita · Rp 400.000 per hari</span>
+        </span>
+        <span class="adm-badge adm-badge--confirmed">Aktif</span>
+        <span class="adm-chip adm-push">3 unit</span>
+    </summary>
+    <div class="adm-mt-4">
+        <div class="admin-photo"><span class="muted">Belum ada foto</span></div>
+    </div>
+</details>
+
+<details class="adm-card" id="papan-3" data-adm-reveal="produk" data-adm-produk>
+    <summary class="adm-summary-inline">
+        <span class="adm-prod__thumb" aria-hidden="true"><span class="adm-prod__kosong"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image-off" aria-hidden="true" focusable="false"><line x1="2" x2="22" y1="2" y2="22"/> <path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/> <line x1="13.5" x2="6" y1="13.5" y2="21"/> <line x1="18" x2="21" y1="12" y2="15"/> <path d="M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59"/> <path d="M21 15V5a2 2 0 0 0-2-2H9"/></svg></span></span>
+        <span class="adm-prod__head">
+            <strong>Papan Souvenir Akrilik</strong>
+            <span class="muted adm-flat">Souvenir · Rp 250.000 per acara</span>
+        </span>
+        <span class="adm-badge adm-badge--cancelled">Nonaktif</span>
+        <span class="adm-chip adm-push">4 unit</span>
+    </summary>
+</details>
+<div class="pagination"></div>
+    </main>
+</div>
+
+<nav class="adm-bottomnav" aria-label="Navigasi cepat admin">
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg><span>Pesanan</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg><span>Jadwal</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flower-2" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/> <circle cx="12" cy="8" r="2"/> <path d="M12 10v12"/> <path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z"/> <path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z"/></svg><span>Katalog</span></a>
+    <button type="button" aria-controls="adm-sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg><span>Lainnya</span></button>
+</nav>
+
+<script src="../../public/js/berkah-admin.js" defer></script>
+</body>
+</html>

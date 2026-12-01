@@ -1127,7 +1127,7 @@
         saring();
     }
 
-    function uniRupiah(scope) {
+    function rupiahPreview(scope) {
         each('[data-adm-rupiah-input]', scope || document, function (input) {
             var field = input.closest ? input.closest('.adm-field') : null;
             var target = field ? field.querySelector('[data-adm-rupiah]') : null;
@@ -1244,6 +1244,159 @@
     }
 
     /* ---------------------------------------------------------------------
+       15. Katalog papan
+
+       Formulir katalog paling sering salah isi karena angkanya tidak terbaca
+       ulang dan fotonya tidak terlihat sebelum diunggah:
+
+       a) Harga dasar ditulis ulang lengkap dengan satuannya ("Rp 450.000 per
+          hari") mengikuti pilihan Perhitungan.
+       b) Harga paket dibanding durasinya ("Rp 450.000 ÷ 3 hari = Rp 150.000
+          per hari") — angka inilah yang dipakai memutuskan paket masih masuk
+          akal atau tidak.
+       c) Foto yang baru dipilih dipratinjau sebelum diunggah.
+       d) Warna tetap terlihat sebagai bulatan saat pemilih warna digeser.
+       e) Tautan `#papan-12` dari halaman lain membuka lipatan papan itu. */
+    function productHarga(scope) {
+        each('[data-adm-harga-input]', scope || document, function (input) {
+            var form = input.closest ? input.closest('form') : null;
+            var field = input.closest ? input.closest('.adm-field') : null;
+            var target = field ? field.querySelector('[data-adm-harga-preview]') : null;
+            var satuan = form ? form.querySelector('[data-adm-harga-satuan]') : null;
+            if (!target) return;
+
+            var tulis = function () {
+                var teks = String(input.value || '').trim();
+                if (teks === '') {
+                    target.textContent = 'Belum diisi.';
+                    return;
+                }
+
+                var nilai = parseInt(teks, 10);
+                if (isNaN(nilai) || nilai < 0) {
+                    target.textContent = 'Isi angka rupiah, tanpa titik.';
+                    return;
+                }
+
+                var akhiran = satuan && satuan.value === 'event' ? 'per acara.' : 'per hari.';
+                target.textContent = nilai === 0 ? 'Gratis.' : rupiah(nilai) + ' ' + akhiran;
+            };
+
+            on(input, 'input', tulis);
+            on(satuan, 'change', tulis);
+            tulis();
+        });
+    }
+
+    function paketPerHari(scope) {
+        each('[data-adm-per-hari]', scope || document, function (target) {
+            var form = target.closest ? target.closest('form') : null;
+            if (!form) return;
+
+            var harga = form.querySelector('[name="price"]');
+            var hari = form.querySelector('[name="days"]');
+            if (!harga || !hari) return;
+
+            var tulis = function () {
+                var nilaiHarga = parseInt(harga.value, 10);
+                var nilaiHari = parseInt(hari.value, 10);
+
+                if (isNaN(nilaiHarga) || isNaN(nilaiHari) || nilaiHari < 1) {
+                    target.textContent = 'Isi harga dan durasi untuk melihat harga per hari.';
+                    return;
+                }
+
+                var perHari = Math.round(nilaiHarga / nilaiHari);
+                target.textContent = perHari === 0
+                    ? 'Gratis — tanpa biaya paket.'
+                    : rupiah(perHari) + ' per hari (paket ' + rupiah(nilaiHarga) + ' ÷ ' + nilaiHari + ' hari).';
+            };
+
+            on(harga, 'input', tulis);
+            on(hari, 'input', tulis);
+            tulis();
+        });
+    }
+
+    function productPhoto(scope) {
+        if (!window.URL || typeof window.URL.createObjectURL !== 'function') return;
+
+        // Satu daftar untuk seluruh halaman: objek URL yang tidak dicabut
+        // menahan berkas di memori selama halaman dibuka. Daftar dipakai ulang
+        // saat halaman ditinggalkan, bukan satu pendengar per kolom berkas.
+        var tautan = [];
+
+        var lepasSemua = function () {
+            while (tautan.length) window.URL.revokeObjectURL(tautan.pop());
+        };
+
+        each('[data-adm-photo-input]', scope || document, function (input) {
+            var field = input.closest ? input.closest('.adm-field') : null;
+            var preview = field ? field.querySelector('[data-adm-photo-preview]') : null;
+            if (!preview) return;
+
+            on(input, 'change', function () {
+                var berkas = input.files && input.files[0];
+
+                if (preview.src && preview.src.indexOf('blob:') === 0) {
+                    var lama = tautan.indexOf(preview.src);
+                    if (lama !== -1) tautan.splice(lama, 1);
+                    window.URL.revokeObjectURL(preview.src);
+                }
+
+                if (!berkas || (berkas.type && berkas.type.indexOf('image/') !== 0)) {
+                    preview.removeAttribute('src');
+                    preview.hidden = true;
+                    return;
+                }
+
+                var alamat = window.URL.createObjectURL(berkas);
+                tautan.push(alamat);
+                preview.src = alamat;
+                preview.hidden = false;
+            });
+        });
+
+        on(window, 'pagehide', lepasSemua);
+        on(window, 'beforeunload', lepasSemua);
+    }
+
+    function variantSwatch(scope) {
+        each('[data-adm-swatch-input]', scope || document, function (input) {
+            var field = input.closest ? input.closest('.adm-field') : null;
+            var swatch = field ? field.querySelector('[data-adm-swatch]') : null;
+            if (!swatch) return;
+
+            var tulis = function () {
+                if (input.value) swatch.style.setProperty('--bk-swatch', input.value);
+            };
+
+            on(input, 'input', tulis);
+            tulis();
+        });
+    }
+
+    /* Tautan `#papan-12` (mis. dari halaman pesanan) harus benar-benar sampai
+       ke papan yang dimaksud: semua lipatan induknya dibuka dulu. */
+    function openFromHash() {
+        var id = String(window.location.hash || '').replace(/^#/, '');
+        if (id === '') return;
+
+        var target = document.getElementById(id);
+        if (!target) return;
+
+        var node = target;
+        while (node && node !== document.body) {
+            if (node.tagName === 'DETAILS') node.open = true;
+            node = node.parentElement;
+        }
+
+        if (typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+        }
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -1260,8 +1413,13 @@
             voucherForm(area);
             voucherCode(area);
             uniList(area);
-            uniRupiah(area);
+            rupiahPreview(area);
             uniDiff(area);
+            productHarga(area);
+            paketPerHari(area);
+            productPhoto(area);
+            variantSwatch(area);
+            openFromHash();
             toasts(area);
         } catch (error) {
             // Jangan pernah membiarkan konten tersembunyi karena satu galat.

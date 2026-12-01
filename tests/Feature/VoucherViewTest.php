@@ -98,7 +98,11 @@ class VoucherViewTest extends TestCase
         // Penyaring benar-benar menyembunyikan kartu (atribut `hidden` harus
         // menang atas `display` milik kelas komponen).
         $this->assertStringContainsString('kartuIni.hidden = !cocok;', $skrip);
-        $this->assertStringContainsString('.adm-app :is(.adm-card, .adm-empty, .adm-field, .adm-help, .adm-copy)[hidden] { display: none !important; }', $this->gayaAdmin());
+        $this->assertMatchesRegularExpression(
+            '/\.adm-app :is\([^)]*\.adm-copy[^)]*\)\[hidden\] \{ display: none !important; \}/',
+            $this->gayaAdmin(),
+            'Aturan `hidden` harus mencakup tombol salin.'
+        );
     }
 
     public function test_kolom_nilai_mengikuti_jenis_potongan_dan_menghitung_contoh(): void

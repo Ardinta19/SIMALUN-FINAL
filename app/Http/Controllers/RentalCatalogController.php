@@ -192,18 +192,56 @@ class RentalCatalogController extends Controller
         ])->header('Cache-Control', 'no-store, max-age=0');
     }
 
-    public function admin()
+    public function admin(Request $request)
     {
+        // Penyaring dikerjakan server, bukan di peramban: daftar papan
+        // berhalaman, jadi menyaring di peramban hanya akan menyaring dua puluh
+        // baris yang kebetulan sedang tampil — papan di halaman berikutnya
+        // seolah hilang. Kata kunci & kategori ikut dibawa paginasi lewat
+        // `withQueryString()`.
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:160'],
+            'category' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'in:aktif,nonaktif'],
+        ]);
+
+        $kataKunci = trim((string) ($filters['q'] ?? ''));
+        $kategori = isset($filters['category']) ? (int) $filters['category'] : null;
+        $status = $filters['status'] ?? null;
+
+        // `withCount` dipakai tombol hapus: kategori yang masih berisi papan
+        // dan papan yang sudah pernah dipesan tidak boleh dihapus, jadi panel
+        // menampilkan alasannya, bukan membiarkan admin menekan tombol yang
+        // pasti gagal.
+        $categories = RentalCategory::withCount('products')->orderBy('name')->get();
+
+        $products = RentalProduct::with(['category', 'packages' => fn ($q) => $q->withCount('orderUnits'), 'variants'])
+            ->withCount('orderUnits')
+            ->when($kataKunci !== '', fn ($q) => $q->where('name', 'like', '%'.$kataKunci.'%'))
+            ->when($kategori !== null, fn ($q) => $q->where('rental_category_id', $kategori))
+            ->when($status === 'aktif', fn ($q) => $q->where('is_active', true))
+            ->when($status === 'nonaktif', fn ($q) => $q->where('is_active', false))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
         return view('catalog.admin', [
-            // `withCount` dipakai tombol hapus: kategori yang masih berisi papan
-            // dan papan yang sudah pernah dipesan tidak boleh dihapus, jadi
-            // panel menampilkan alasannya, bukan membiarkan admin menekan tombol
-            // yang pasti gagal.
-            'categories' => RentalCategory::withCount('products')->orderBy('name')->get(),
-            'products' => RentalProduct::with(['category', 'packages' => fn ($q) => $q->withCount('orderUnits'), 'variants'])
-                ->withCount('orderUnits')
-                ->latest()
-                ->paginate(20),
+            'categories' => $categories,
+            'products' => $products,
+            'kataKunci' => $kataKunci,
+            'kategoriTerpilih' => $kategori,
+            'statusTerpilih' => $status,
+            'filterAktif' => $kataKunci !== '' || $kategori !== null || $status !== null,
+            /* Angka ringkasan dihitung dari SELURUH katalog, bukan dari hasil
+               saringan — kalau ikut tersaring, angkanya berubah setiap kali
+               admin mencari satu nama dan tidak lagi bisa dipakai sebagai
+               gambaran katalog. */
+            'ringkasan' => [
+                'total' => RentalProduct::count(),
+                'aktif' => RentalProduct::where('is_active', true)->count(),
+                'tanpaFoto' => RentalProduct::whereNull('image_path')->count(),
+                'kategoriKosong' => $categories->where('products_count', 0)->count(),
+            ],
         ]);
     }
 

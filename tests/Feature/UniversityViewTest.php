@@ -113,7 +113,7 @@ class UniversityViewTest extends TestCase
         $this->assertStringContainsString('data-adm-uni-diff', $halaman);
         $this->assertStringContainsString('aria-live="polite"', $halaman);
 
-        $this->assertStringContainsString('function uniRupiah(', $skrip);
+        $this->assertStringContainsString('function rupiahPreview(', $skrip);
         $this->assertStringContainsString('function uniDiff(', $skrip);
         $this->assertStringContainsString("target.textContent = nilai === 0 ? 'Gratis — tanpa ongkos.'", $skrip);
         $this->assertStringContainsString('data-adm-awal-antar', $halaman);

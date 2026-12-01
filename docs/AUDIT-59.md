@@ -969,3 +969,109 @@ jarak 14 px, dibatasi ke kartu voucher agar halaman lain tidak ikut bergeser.
 Pratinjau: `docs/preview/admin-uni.html` — 375 px, 1280 px, tema gelap 1280 px,
 dan keadaan "belum ada kampus" 375 px (`admin-uni-isi.html` /
 `admin-uni-kosong-isi.html`).
+
+---
+
+## 21. Kelola katalog: saringan di server, angka yang berlaku, dan foto sebelum diunggah
+
+Halaman ini satu-satunya jalan mengurus papan: kategori, papan, warna, dan
+paket durasi. Sebelumnya semuanya tampil sebagai satu kolom formulir panjang —
+mencari satu papan berarti menggulir, dan menambah papan berarti melewati
+seluruh daftar lebih dulu.
+
+### 21.1 Saringan dikerjakan server, bukan di peramban
+
+Daftar papan berhalaman (`paginate(20)`). Menyaring di peramban hanya menyaring
+dua puluh baris yang kebetulan sedang tampil: papan ke-21 tidak akan pernah
+ditemukan meski namanya cocok. Jadi kata kunci, kategori, dan status ikut ke
+query string dan bertahan saat berpindah halaman:
+
+```php
+$filters = $request->validate([
+    'q' => ['nullable', 'string', 'max:160'],
+    'category' => ['nullable', 'integer', 'min:1'],
+    'status' => ['nullable', 'in:aktif,nonaktif'],
+]);
+```
+
+Hasilnya `->when(...)` berlapis + `paginate(20)->withQueryString()`. Perubahan
+pada pilihan kategori/status langsung memuat ulang (tombol "Tampilkan" tetap
+ada untuk pengguna keyboard dan untuk peramban tanpa JavaScript).
+
+**Ringkasan dihitung dari seluruh katalog, bukan dari hasil saringan.** Kalau
+ikut tersaring, angkanya berubah setiap kali admin mencari satu nama dan tidak
+lagi bisa dipakai sebagai gambaran katalog. Empat angkanya: jumlah papan
+(dengan "2 aktif · 1 nonaktif"), jumlah kategori (dengan "1 masih kosong"),
+papan yang belum difoto (`whereNull('image_path')`), dan jumlah yang sedang
+ditampilkan.
+
+### 21.2 Stok yang ditampilkan adalah stok yang berlaku
+
+Papan punya dua sumber stok, dan yang dipakai checkout adalah:
+
+- bila papan punya **warna aktif** → jumlah stok warna-warna aktif itu;
+- bila belum → `products.stock`.
+
+Karena itu kartu menuliskan **stok yang berlaku** beserta asalnya ("jumlah stok
+2 warna aktif" atau "stok papan (belum ada warna aktif)"). Menampilkan
+`products.stock` saja akan membuat admin mengira punya lima unit padahal warna
+yang aktif hanya menyisakan dua.
+
+### 21.3 Harga dan paket terbaca ulang sebelum disimpan
+
+- **Harga dasar** ditulis ulang lengkap dengan satuannya di bawah kolomnya:
+  `Rp 450.000 per hari`, `Rp 0` → **"Gratis."**, kosong → "Belum diisi."
+  Pratinjau awalnya dirender server (`$hargaTeks`) sehingga tetap benar tanpa
+  JavaScript.
+- **Harga paket** dibandingkan durasinya: `Rp 1.200.000 ÷ 3 hari` →
+  **"Rp 400.000 per hari"**, sekaligus di ringkasan paket ("setara Rp 400.000 per
+  hari"). Inilah angka yang dipakai memutuskan paket masih masuk akal.
+
+### 21.4 Foto dan warna terlihat sebelum disimpan
+
+- Foto yang baru dipilih dipratinjau lewat `URL.createObjectURL`, dan objek URL
+  itu **dicabut** saat berkas diganti atau halaman ditinggalkan — tanpa itu
+  berkas tertahan di memori selama halaman dibuka. Berkas yang bukan gambar
+  menyembunyikan pratinjau, bukan menampilkan bingkai kosong.
+- Pemilih warna menggeser bulatan contoh (`--bk-swatch`) secara langsung.
+
+### 21.5 Papan tertutup, tapi tidak menyembunyikan apa pun
+
+Satu papan = satu `details`. Ringkasannya sudah cukup untuk memutuskan mana yang
+perlu dibuka: foto kecil (dekoratif, `alt=""`), nama, kategori + harga + satuan,
+lencana status, dan chip stok yang berlaku. Papan tanpa foto memakai ikon
+`image-off`, bukan ruang kosong.
+
+Formulir "Tambah papan" juga `details`, terbuka sendiri bila belum ada kategori
+(tidak ada gunanya menyembunyikan satu-satunya jalan) atau bila validasi gagal.
+Tautan `#papan-12` dari halaman lain membuka seluruh lipatan induknya dulu.
+
+Kemampuan lama tidak hilang: peringatan `PublicMedia::tautanSiap()`, paginasi
+`->links()`, hapus warna dua langkah (`data-variant-delete` +
+`showConfirmModal`), teks "Warna & foto (varian)", dan `_delete_form` dengan
+catatan `blocked` untuk papan yang sudah pernah dipesan.
+
+### 21.6 Bukti
+
+- **jsdom atas pratinjau** (`docs/preview/admin-katalog-isi.html`, skrip admin
+  asli): **19 pemeriksaan lolos, 0 gagal** — pratinjau harga awal `Rp 450.000
+  per hari`, ganti angka, ganti satuan ke per acara, kosong → "Belum diisi.",
+  nol → "Gratis.", paket `1.200.000 ÷ 3 hari = 400.000` dan `÷ 5 hari`, paket
+  gratis, paket baru kosong → ajakan mengisi, `450.000 ÷ 3 = 150.000`, foto
+  dipilih → pratinjau `blob:` tampil, berkas non-gambar → pratinjau hilang,
+  pemilih warna → `--bk-swatch` ikut, angka statistik berhenti di nilai akhir,
+  `#papan-2` membuka lipatan sementara papan lain tetap terlipat, halaman kosong
+  tetap "Belum diisi.".
+- **`CatalogAdminViewTest`** (7 tes, 87 pernyataan) mengunci saringan server,
+  stok yang berlaku, pratinjau angka/foto/warna, kemampuan lama, keadaan kosong
+  vs tanpa hasil, dan kesesuaian pratinjau statis. Digabung dengan klaim §19–§20:
+  **184 pernyataan lolos, 0 gagal**.
+- **Kelas**: 63 kelas di `catalog/admin.blade.php` dan 4 di
+  `catalog/product-fields.blade.php` semuanya punya aturan CSS; pratinjau 0
+  kesalahan HTML; nol placeholder tersisa.
+- Suite Laravel penuh tidak dapat dijalankan di sandbox ini (`vendor/` tidak
+  tersedia); pemilik repo menjalankan `git pull && php artisan test`.
+
+Pratinjau: `docs/preview/admin-katalog.html` — 375 px, 1280 px, tema gelap
+1280 px, dan keadaan "belum ada kategori & papan" 375 px
+(`admin-katalog-isi.html` / `admin-katalog-kosong-isi.html`).
