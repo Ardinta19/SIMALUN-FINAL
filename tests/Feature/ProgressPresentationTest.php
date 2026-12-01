@@ -24,15 +24,27 @@ class ProgressPresentationTest extends TestCase
         return (string) file_get_contents($full);
     }
 
-    public function test_stepper_lengkap_ada_di_halaman_pesanan_dan_bukan_di_beranda(): void
+    public function test_stepper_lengkap_di_halaman_pesanan_dan_ringkasan_di_daftar(): void
     {
         $detail = $this->isiView('rental/show.blade.php');
         $this->assertStringContainsString("rental._progress_steps", $detail);
         $this->assertStringNotContainsString("'compact' => true", $detail, 'Detail pesanan harus memakai stepper lengkap.');
 
+        /*
+         * Ringkasan satu baris tinggal di halaman **Pesanan saya**: partial
+         * `rental/_tracking` yang menyertakannya, dipanggil `rental/index`.
+         * Beranda pelanggan tidak memuat progres sama sekali lagi.
+         */
+        $daftar = $this->isiView('rental/index.blade.php');
+        $this->assertStringContainsString("rental._tracking", $daftar);
+
+        $tracking = $this->isiView('rental/_tracking.blade.php');
+        $this->assertStringContainsString("rental._progress_bar", $tracking);
+        $this->assertStringNotContainsString("rental._progress_steps", $tracking, 'Ringkasan tidak boleh memakai stepper lima lingkaran.');
+
         $beranda = $this->isiView('roles/customer/dashboard.blade.php');
-        $this->assertStringNotContainsString("rental._progress_steps", $beranda, 'Beranda tidak boleh lagi memuat stepper lima lingkaran.');
-        $this->assertStringContainsString("rental._progress_bar", $beranda);
+        $this->assertStringNotContainsString("rental._progress_steps", $beranda, 'Beranda tidak boleh memuat stepper lima lingkaran.');
+        $this->assertStringNotContainsString("rental._progress_bar", $beranda, 'Beranda tidak lagi memuat ringkasan progres.');
     }
 
     public function test_halaman_unit_tetap_memakai_stepper_lengkap(): void

@@ -27,22 +27,15 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         /*
-         * Hanya data yang benar-benar dicetak. Dulu di sini ada empat kueri
-         * tambahan (lima pesanan terakhir, jumlah pesanan, jumlah unit aktif,
-         * jumlah notifikasi belum dibaca) yang tidak dipakai satu pun oleh
-         * `roles/customer/dashboard.blade.php` maupun tata letaknya: dua
-         * di antaranya `count()` penuh tabel per muat halaman. Badge notifikasi
-         * di header dihitung sendiri oleh NavCounts, jadi angkanya tetap benar.
+         * Beranda hanya menyapa dan menampilkan contoh katalog.
+         *
+         * Progres unit yang sedang berjalan pindah ke halaman **Pesanan saya**
+         * (`/sewa`): di sanalah pelanggan melihat pesanannya, sehingga
+         * "sedang berjalan" dan daftar pesanan tidak lagi berada di dua
+         * halaman berbeda. Empat kueri lain yang dulu dihitung di sini sudah
+         * dihapus lebih awal karena tidak pernah dicetak (lihat §33 T1).
          */
-        // Putaran 35: beranda pelanggan ikut menampilkan progres unit yang
-        // sedang berjalan. Sebelumnya pelanggan harus membuka "Pesanan saya"
-        // lalu satu per satu unit hanya untuk tahu papannya sudah dikerjakan
-        // atau belum — persis pertanyaan yang biasanya dikirim ke WhatsApp.
-        $trackedUnits = RentalOrderUnit::with(['order', 'previews', 'payments'])
-            ->whereHas('order', fn ($query) => $query->where('customer_id', $user->id))
-            ->where('status', 'confirmed')->where('progress', '!=', 'returned')
-            ->latest('id')->take(4)->get();
-        return view('roles.customer.dashboard', compact('user', 'trackedUnits'));
+        return view('roles.customer.dashboard', compact('user'));
     }
 
     public function admin()

@@ -83,18 +83,30 @@ class ProgressJourneyTest extends TestCase
             ->assertOk()
             ->assertSee('1 dikerjakan');
 
-        // Beranda pelanggan: unit yang sedang berjalan ikut tampil.
-        $this->actingAs($customer)->get(route('customer.dashboard'))
+        /*
+         * Bagian "Progres pesananmu" tinggal di halaman **Pesanan saya**,
+         * bukan beranda: di sanalah pelanggan melihat pesanannya, sehingga
+         * keadaan "sedang berjalan" dan daftar pesanan tidak lagi berada di
+         * dua halaman berbeda.
+         */
+        $this->actingAs($customer)->get(route('rental.orders.index'))
             ->assertOk()
             ->assertSee('Progres pesananmu')
             ->assertSee('bk-tracking-item', false)
+            ->assertSee($order->reference)
             // Tindakan yang menunggu pelanggan tampil tanpa membuka unit.
             ->assertSee('Belum lunas')
-            // Beranda tidak lagi menjejalkan lima lingkaran per unit: cukup
-            // satu baris tahap, sedangkan stepper lengkap ada di halaman pesanan.
+            // Daftar tidak menjejalkan lima lingkaran per unit: cukup satu
+            // baris tahap, sedangkan stepper lengkap ada di halaman pesanan.
             ->assertSee('bk-stage', false)
             ->assertSee('Tahap 2 dari 5')
             ->assertDontSee('bk-progress__dot', false);
+
+        // Beranda tidak lagi memuat bagian itu sama sekali.
+        $this->actingAs($customer)->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Progres pesananmu')
+            ->assertDontSee('bk-tracking-item', false);
     }
 
     public function test_unit_dibatalkan_tidak_ditandai_selesai_di_stepper(): void

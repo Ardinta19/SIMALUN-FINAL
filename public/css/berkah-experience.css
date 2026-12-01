@@ -1268,8 +1268,9 @@ body.bk-experience {
     font-weight: 800;
 }
 
-/* Beranda pelanggan: daftar unit yang sedang berjalan (putaran 35). */
-.bk-dashboard-tracking {
+/* Progres unit yang sedang berjalan — kini di halaman Pesanan saya, di atas
+   daftar pesanan (dulu menempel di beranda pelanggan). */
+.bk-tracking {
     margin: 0 0 28px;
 }
 
@@ -2590,6 +2591,19 @@ html[data-theme="dark"] .bk-order-items {
 
 .bk-dashboard-welcome {
     border-radius: 26px;
+}
+
+/* Dua tombol di kartu sapaan (katalog + pesanan saya): sejajar dan membungkus
+   di layar sempit, bukan bertumpuk dengan jarak berbeda dari tombol lain. */
+.bk-dashboard-welcome__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 0;
+}
+
+.bk-dashboard-welcome__actions .btn {
+    margin-top: 0;
 }
 
 .bk-tracking-item {

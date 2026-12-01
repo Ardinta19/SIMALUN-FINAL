@@ -437,6 +437,20 @@ class RentalOrderController extends Controller
          * pesanan milik pelanggan itu sendiri (maksimal 200), jadi koreksi
          * tidak pernah menyentuh data pelanggan lain.
          */
+        /*
+         * Unit yang sedang berjalan, dipakai bagian "Progres pesananmu" di atas
+         * daftar. Dihitung di luar filter: bagian ini ringkasan keadaan, bukan
+         * hasil pencarian — kalau ikut tersaring, unit yang sedang dikerjakan
+         * bisa hilang hanya karena kata kunci pencarian.
+         *
+         * Hanya empat unit terbaru, dengan relasi yang benar-benar dibaca
+         * partial-nya (previews untuk status desain, payments untuk tagihan).
+         */
+        $trackedUnits = RentalOrderUnit::with(['order', 'previews', 'payments'])
+            ->whereHas('order', fn ($q) => $q->where('customer_id', $request->user()->id))
+            ->where('status', 'confirmed')->where('progress', '!=', 'returned')
+            ->latest('id')->take(4)->get();
+
         $koreksi = null;
         if ($queryQ !== '' && $orders->total() === 0) {
             $kandidat = RentalOrder::where('customer_id', $request->user()->id)
@@ -462,7 +476,7 @@ class RentalOrderController extends Controller
             }
         }
 
-        return view('rental.index', compact('orders', 'filters', 'queryQ', 'koreksi'));
+        return view('rental.index', compact('orders', 'filters', 'queryQ', 'koreksi', 'trackedUnits'));
     }
 
     public function adminIndex(Request $request)

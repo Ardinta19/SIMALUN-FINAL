@@ -3,12 +3,13 @@
 | Ringkasan tahap satu baris (putaran 42)
 |--------------------------------------------------------------------------
 | Stepper lima langkah lengkap milik halaman Pesanan (detail pesanan dan
-| halaman unit). Di beranda pelanggan, lima lingkaran berlabel untuk setiap
-| unit terlalu berat: kartu menjadi sangat tinggi dan pada layar 390 px
-| langkahnya pecah menjadi dua baris yang tampak seperti garis terputus.
+| halaman unit). Di daftar ringkasan "Progres pesananmu" (halaman
+| /sewa), lima lingkaran berlabel untuk setiap unit terlalu berat: kartu
+| menjadi sangat tinggi dan pada layar 390 px langkahnya pecah menjadi dua
+| baris yang tampak seperti garis terputus.
 
-| Di beranda cukup satu baris: "Tahap 3 dari 5 · Siap diserahkan" dengan lima
-| segmen. Tahap lengkap tetap satu ketukan jauhnya lewat "Buka unit".
+| Di daftar itu cukup satu baris: "Tahap 3 dari 5 · Siap diserahkan" dengan
+| lima segmen. Tahap lengkap tetap satu ketukan jauhnya lewat "Buka unit".
 --}}
 @php
     $stageTotal = count(\App\Support\RentalLabels::PROGRESS_STEPS);

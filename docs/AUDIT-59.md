@@ -2047,3 +2047,111 @@ basis data):
 - Yang belum bisa saya buktikan di sini: tampilan chip pada data nyata dan
   query `withCount` terhadap MySQL — keduanya butuh basis data, jadi minta
   konfirmasi lewat `php artisan test` di mesin pengguna.
+
+## 35. Katalog 500 karena migrasi tertinggal, dan progres pesanan pindah ke halaman pesanan
+
+Dua hal dari laporan pengguna: halaman katalog publik melempar
+`QueryException` di mesin pengembangan, dan bagian "Progres pesananmu"
+diminta pindah dari beranda ke halaman pesanan.
+
+### 35.1 `rental_product_images` tidak ada — migrasi belum dijalankan
+
+Galatnya:
+
+```
+SQLSTATE[42S02]: Base table or view not found: 1146
+Table 'berkah_preview_dev.rental_product_images' doesn't exist
+```
+
+Penyebabnya bukan kode: migrasi
+`2026_11_22_000028_create_rental_product_images.php` sudah ada dan benar
+(isinya `Schema::create('rental_product_images', …)`), tetapi **belum
+dijalankan** di basis data pengembangan. Kueri yang gagal datang dari eager
+load `RentalCatalogController::index()` → `->with(['category', 'variants', 'images'])`,
+jadi halaman katalog — halaman pertama yang dibuka orang — langsung 500
+sementara halaman lain normal. Gejala itu mudah disalahartikan sebagai
+"katalog rusak".
+
+Perbaikan di mesin pengguna:
+
+```bash
+php artisan migrate
+```
+
+Untuk basis data pengembangan yang boleh dikosongkan:
+`php artisan migrate:fresh --seed`.
+
+**Supaya tidak terulang**, ada pemeriksa baru:
+
+```bash
+php artisan simalun:check-migrations
+```
+
+Ia menjawab dua pertanyaan: migrasi mana yang belum tercatat di tabel
+`migrations`, dan tabel mana yang dibuat migrasi tetapi tidak ada di basis
+data. Daftar tabelnya **dibaca dari isi berkas migrasi**, bukan ditulis tangan
+— jadi fitur baru otomatis ikut diperiksa. Keluar dengan kode 1 bila ada yang
+tertinggal, sehingga bisa dipakai di skrip pemasangan atau sebelum demo.
+
+Bagian yang bisa diuji tanpa basis data dipisah ke
+`App\Support\MigrationCheck` (`belumJalan()`, `tabelDibuat()`, `tabelHilang()`)
+dan dijaga `tests/Feature/MigrationCheckTest.php` (6 tes).
+
+### 35.2 "Progres pesananmu" pindah ke halaman Pesanan saya
+
+Alasannya masuk akal: bagian itu menampilkan unit yang sedang berjalan,
+sedangkan daftar pesanan ada di halaman lain. Pelanggan harus berpindah
+halaman untuk membandingkan keduanya.
+
+| Sebelum | Sesudah |
+| --- | --- |
+| `roles/customer/dashboard.blade.php` memuat bagian progres + query `$trackedUnits` di `DashboardController::customer()` | Bagian dipindah utuh ke partial baru `rental/_tracking.blade.php`, dipanggil `rental/index.blade.php` (halaman `/sewa`) |
+| Beranda: sapaan, progres, pratinjau katalog | Beranda: sapaan + dua tombol (katalog, **Pesanan saya**), lalu pratinjau katalog |
+| `.bk-dashboard-tracking` | `.bk-tracking` (nama lama tidak ditinggal sebagai CSS mati) |
+
+Rincian yang ikut dijaga:
+
+- **Perhitungan di luar filter.** `$trackedUnits` dihitung sebelum alur
+  pencarian/koreksi, jadi unit yang sedang dikerjakan tidak hilang hanya karena
+  pelanggan mengetik kata kunci di daftar pesanan.
+- **Tetap empat unit terbaru**, dengan relasi yang benar-benar dibaca partial
+  (`order`, `previews`, `payments`) — bukan seluruh riwayat.
+- **Ringkasan satu baris, bukan stepper penuh**: `_progress_bar` tetap dipakai
+  (lima segmen + "Tahap 2 dari 5"), sedangkan stepper lima lingkaran tetap
+  milik halaman detail pesanan dan halaman unit. Komentar `_progress_bar`
+  diperbarui karena tempat pemakaiannya berubah.
+- **Tombol di beranda**: `<p class="bk-dashboard-welcome__actions">` baru
+  dengan dua tombol sejajar (`display: flex`, membungkus di layar sempit),
+  supaya jalan ke pesanan tetap ada tanpa menampilkan progresnya.
+- Sasaran sentuh 44 px (`pointer: coarse`), cincin fokus, dan varian tema gelap
+  untuk chip tindakan tetap berlaku seperti sebelumnya.
+
+### 35.3 Tes yang menyesuaikan + penjaga baru
+
+| Tes | Perubahan |
+| --- | --- |
+| `ProgressJourneyTest::test_stepper_tampil_di_halaman_unit_dan_daftar_pesanan` | Assertion "Progres pesananmu / `bk-tracking-item` / `Belum lunas` / `Tahap 2 dari 5`" dipindah ke `route('rental.orders.index')`, ditambah penegasan beranda **tidak** memuatnya |
+| `ProgressPresentationTest` | Nama tes menjadi `test_stepper_lengkap_di_halaman_pesanan_dan_ringkasan_di_daftar`; ringkasan diperiksa di `rental/_tracking.blade.php`, dan beranda wajib bebas dari `_progress_bar` maupun `_progress_steps` |
+| `CustomerTrackingPlacementTest` (baru, 6 tes) | Satu sumber partial; beranda bersih dari bagian **dan** query-nya; controller beranda tidak lagi menyiapkan `$trackedUnits`; daftar menghitungnya sebelum alur pencarian; tombol beranda + CSS-nya ada; tidak ada CSS mati bernama lama |
+
+### 35.4 Catatan kecil yang sengaja **tidak** diubah
+
+Nomor pesanan lama tampil sebagai UUID (terlihat di tangkapan layar:
+`3dcfb339-4b22-4afl-950b-72139f8ed357`). `App\Support\OrderReference` sudah
+membuat nomor yang bisa dibaca (`BK-261127-001`) untuk pesanan **baru**, tetapi
+baris lama tetap berisi UUID. Menyingkatnya di tampilan akan menyesatkan
+(potongan UUID bukan nomor pesanan) dan memecah tes yang memang memeriksa
+nomor pesanan apa adanya. Yang benar: migrasi data untuk pesanan lama — belum
+dikerjakan, dan tidak menghalangi apa pun.
+
+### 35.5 Bukti
+
+- `tools/lint-blade.php` → **90 view** (satu partial baru), 0 galat sintaks.
+- Harness `ALL` → **4428 lolos / 12 gagal**; keduabelasnya kegagalan
+  lingkungan (`Illuminate\…`, `config()`, permintaan HTTP), bukan kode.
+  `CustomerTrackingPlacementTest` 6/0, `MigrationCheckTest` 6/0,
+  `CustomerOrderActionsTest` 7/0.
+- `/tmp/uji-tampilan.php` 775/0; jsdom galeri 32/0, tamu-async 17/0, pratinjau
+  katalog 19/0; kurung CSS 1044/1044, 288/288, 1030/1030.
+- Yang butuh mesin pengguna: `php artisan migrate`, lalu `php artisan test`
+  dan `php artisan simalun:check-migrations`.
