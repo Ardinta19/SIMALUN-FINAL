@@ -437,20 +437,6 @@ class RentalOrderController extends Controller
          * pesanan milik pelanggan itu sendiri (maksimal 200), jadi koreksi
          * tidak pernah menyentuh data pelanggan lain.
          */
-        /*
-         * Unit yang sedang berjalan, dipakai bagian "Progres pesananmu" di atas
-         * daftar. Dihitung di luar filter: bagian ini ringkasan keadaan, bukan
-         * hasil pencarian — kalau ikut tersaring, unit yang sedang dikerjakan
-         * bisa hilang hanya karena kata kunci pencarian.
-         *
-         * Hanya empat unit terbaru, dengan relasi yang benar-benar dibaca
-         * partial-nya (previews untuk status desain, payments untuk tagihan).
-         */
-        $trackedUnits = RentalOrderUnit::with(['order', 'previews', 'payments'])
-            ->whereHas('order', fn ($q) => $q->where('customer_id', $request->user()->id))
-            ->where('status', 'confirmed')->where('progress', '!=', 'returned')
-            ->latest('id')->take(4)->get();
-
         $koreksi = null;
         if ($queryQ !== '' && $orders->total() === 0) {
             $kandidat = RentalOrder::where('customer_id', $request->user()->id)
@@ -475,6 +461,30 @@ class RentalOrderController extends Controller
                 }
             }
         }
+
+        /*
+         * Bagian "Progres pesananmu" hanya untuk tampilan tanpa filter, dan
+         * hanya di halaman pertama.
+         *
+         * Dua alasan, keduanya pernah salah:
+         *
+         *  1. Daftar yang sedang disaring harus berisi hasil saringan saja.
+         *     Saat bagian ini selalu dihitung, membuka `?status=cancelled`
+         *     tetap mencetak referensi pesanan berstatus lain lewat ringkasan
+         *     di atasnya — persis yang ditolak RentalCustomerSearchTest.
+         *  2. Di halaman kedua bagian itu hanya mengulang ringkasan yang sama,
+         *     sehingga ruang atas halaman terpakai untuk hal yang tidak baru.
+         *
+         * Kuerinya juga tidak dijalankan saat bagian itu tidak tampil: satu
+         * query lebih sedikit untuk setiap pencarian dan setiap halaman > 1.
+         */
+        $trackingTampil = empty($filters['q']) && empty($filters['status']) && $orders->onFirstPage();
+        $trackedUnits = $trackingTampil
+            ? RentalOrderUnit::with(['order', 'previews', 'payments'])
+                ->whereHas('order', fn ($q) => $q->where('customer_id', $request->user()->id))
+                ->where('status', 'confirmed')->where('progress', '!=', 'returned')
+                ->latest('id')->take(4)->get()
+            : collect();
 
         return view('rental.index', compact('orders', 'filters', 'queryQ', 'koreksi', 'trackedUnits'));
     }

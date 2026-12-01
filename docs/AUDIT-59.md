@@ -2285,3 +2285,60 @@ setelah `php artisan view:clear`.
 Bukti: harness `ALL` → **4452 lolos / 12 gagal** (semua kegagalan lingkungan);
 `git check-ignore` menunjukkan kedua berkas `.vscode` tidak diabaikan, sehingga
 setelan itu ikut di clone berikutnya.
+
+## 38. Ringkasan progres membocorkan pesanan di luar hasil saringan
+
+Laporan pengguna setelah `768389d`: satu tes merah.
+
+```
+RentalCustomerSearchTest::test_pencarian_dan_penyaringan_pesanan_pelanggan
+Not to contain: 2372dad0-9038-478d-a838-a884f2d8da02
+  → $this->get($url.'?status=cancelled')->assertSee($second->reference)->assertDontSee($first->reference);
+```
+
+### 38.1 Sebabnya: bagian baru saya tidak mengikuti filter
+
+Putaran 35.2 memindahkan "Progres pesananmu" ke halaman pesanan, tetapi
+kuerinya sengaja dihitung **di luar** filter (alasan saat itu: ringkasan
+keadaan). Konsekuensinya: saat pelanggan membuka `?status=cancelled`, daftar
+memang hanya berisi pesanan yang dibatalkan, **tetapi** bagian ringkasan di
+atasnya tetap mencetak referensi pesanan `confirmed` miliknya sendiri.
+
+Itu bukan hanya soal tes: halaman yang sedang disaring berjanji menampilkan
+hasil saringan, lalu menampilkan pesanan lain di bagian atasnya. Untuk
+pelanggan yang menyaring "dibatalkan" saat menyiapkan laporan, angka dan
+referensi yang muncul jadi menyesatkan.
+
+### 38.2 Perbaikan
+
+```php
+$trackingTampil = empty($filters['q']) && empty($filters['status']) && $orders->onFirstPage();
+$trackedUnits = $trackingTampil ? RentalOrderUnit::with(...)->…->get() : collect();
+```
+
+Tiga akibat yang semuanya disengaja:
+
+1. **Dengan filter aktif**, bagian ringkasan tidak dirender — daftar bersih
+   berisi hasil saringan saja.
+2. **Di halaman kedua dan seterusnya**, bagian itu juga tidak dirender: isinya
+   hanya akan mengulang ringkasan yang sama.
+3. **Kuerinya tidak dijalankan** saat bagiannya tidak tampil — satu query lebih
+   sedikit pada setiap pencarian dan setiap halaman > 1.
+
+Perhitungannya juga dipindah ke **setelah** blok koreksi kata kunci, sehingga
+memakai paginator yang sudah final (bukan hasil sebelum koreksi).
+
+### 38.3 Penjaga
+
+`CustomerTrackingPlacementTest` bertambah satu tes:
+`test_ringkasan_hanya_tampil_saat_tanpa_filter_dan_di_halaman_pertama`. Isinya
+memaku tiga hal — syarat filter + halaman pertama, kueri yang hanya berjalan
+saat perlu (`$trackedUnits = $trackingTampil ? RentalOrderUnit::with(` …
+`: collect();`), dan urutan perhitungan setelah `$koreksi = null;`.
+
+### 38.4 Bukti
+
+- `tools/lint-blade.php` → 90 view, 0 galat.
+- Harness `ALL` → **4454 lolos / 12 gagal** (semua kegagalan lingkungan);
+  `CustomerTrackingPlacementTest` 7/0.
+- Yang menunggu mesin pengguna: `RentalCustomerSearchTest` (butuh basis data).

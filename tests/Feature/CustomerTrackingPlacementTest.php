@@ -72,19 +72,45 @@ class CustomerTrackingPlacementTest extends TestCase
         $this->assertStringContainsString("@include('rental._tracking', ['trackedUnits' => \$trackedUnits])", $view);
 
         $awal = strpos($controller, 'public function index(');
-        $badan = substr($controller, $awal, 6000);
+        $badan = substr($controller, $awal, 8000);
 
-        $this->assertStringContainsString('$trackedUnits = RentalOrderUnit::with(', $badan);
-        $this->assertStringContainsString("where('status', 'confirmed')->where('progress', '!=', 'returned')", $badan);
-        $this->assertStringContainsString("'trackedUnits'", $badan, 'Controller harus meneruskan $trackedUnits ke view.');
+        $this->assertStringContainsString('$trackedUnits = $trackingTampil', $badan);
+        $this->assertStringContainsString('$trackedUnits', $badan, 'Controller harus meneruskan $trackedUnits ke view.');
+    }
 
-        // Dihitung di luar penyaring: barisnya harus muncul sebelum closure
-        // pencarian dipakai, bukan di dalamnya.
-        $posisi = strpos($badan, '$trackedUnits = RentalOrderUnit::with(');
-        $posisiPencarian = strpos($badan, '$koreksi = null;');
+    /**
+     * Bagian ringkasan tidak boleh membocorkan pesanan di luar hasil saringan.
+     *
+     * Kasus nyata (`RentalCustomerSearchTest`): membuka
+     * `/sewa?status=cancelled` tetap mencetak referensi pesanan **confirmed**
+     * karena bagian "Progres pesananmu" dihitung tanpa memedulikan filter.
+     * Daftar yang disaring harus berisi hasil saringan saja — termasuk bagian
+     * ringkasan di atasnya.
+     */
+    public function test_ringkasan_hanya_tampil_saat_tanpa_filter_dan_di_halaman_pertama(): void
+    {
+        $controller = $this->baca('app/Http/Controllers/RentalOrderController.php');
+        $badan = substr($controller, strpos($controller, 'public function index('), 8000);
+
+        $this->assertStringContainsString(
+            '$trackingTampil = empty($filters[\'q\']) && empty($filters[\'status\']) && $orders->onFirstPage();',
+            $badan,
+            'Ringkasan wajib mengikuti filter dan nomor halaman.'
+        );
+
+        // Kueri hanya dijalankan saat bagian itu memang tampil.
+        $this->assertMatchesRegularExpression(
+            '/\$trackedUnits = \$trackingTampil\s*\?\s*RentalOrderUnit::with\(/s',
+            $badan,
+            'Kueri unit berjalan tidak boleh dijalankan saat bagiannya disembunyikan.'
+        );
+        $this->assertStringContainsString(': collect();', $badan);
+
+        // Perhitungannya memakai `$orders` yang sudah final (setelah koreksi
+        // kata kunci), bukan paginator sebelum koreksi.
         $this->assertTrue(
-            $posisi !== false && $posisiPencarian !== false && $posisi < $posisiPencarian,
-            'Perhitungan unit berjalan harus berada di luar alur pencarian.'
+            strpos($badan, '$trackingTampil =') > strpos($badan, '$koreksi = null;'),
+            'Ringkasan harus dihitung setelah hasil pencarian/koreksi final.'
         );
     }
 
