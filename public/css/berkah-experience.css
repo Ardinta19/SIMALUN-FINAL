@@ -3243,3 +3243,89 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
 .is-scrambling {
     font-variant-numeric: tabular-nums;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Galeri foto papan (halaman detail) & harga "mulai" di hero
+   ──────────────────────────────────────────────────────────────────────────
+   Deretan foto kecil di bawah foto besar. Foto milik warna lain disembunyikan
+   oleh berkah-variants.js (`[hidden]`), foto umum selalu tampil. Tanpa
+   JavaScript seluruh deretan tampil — tidak ada yang hilang.
+   ══════════════════════════════════════════════════════════════════════════ */
+.bk-gallery { display: grid; gap: 12px; align-content: start; }
+.bk-gallery__strip {
+    display: flex;
+    gap: 10px;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+.bk-gallery__thumb {
+    position: relative;
+    flex: none;
+    width: 88px;
+    height: 88px;
+    padding: 0;
+    border: 2px solid #ecd9d4;
+    border-radius: 14px;
+    background: #fffaf7;
+    overflow: hidden;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.bk-gallery__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bk-gallery__thumb:hover { border-color: #c98a9c; }
+.bk-gallery__thumb[hidden] { display: none; }
+.bk-gallery__thumb.is-active,
+.bk-gallery__thumb[aria-current="true"] {
+    border-color: #85092d;
+    box-shadow: 0 0 0 2px rgba(133, 9, 45, .18);
+}
+.bk-gallery__thumb:focus-visible { outline: 3px solid #bc5b75; outline-offset: 2px; }
+.bk-gallery__tag {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    max-width: calc(100% - 8px);
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(44, 9, 19, .82);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bk-hero-price {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 18px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: var(--bk-fs-xs);
+    font-weight: 600;
+}
+.bk-hero-price b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.bk-hero-price span { color: #f1d8d1; font-weight: 500; }
+
+@media (max-width: 700px) {
+    .bk-gallery__thumb { width: 72px; height: 72px; border-radius: 12px; }
+    .bk-hero-price { margin-top: 14px; padding: 7px 12px; }
+    .bk-hero-price b { font-size: .95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bk-gallery__thumb { transition: none; }
+}
+
+html[data-theme="dark"] .bk-gallery__thumb { background: #2a1418; border-color: #3c232a; }
+html[data-theme="dark"] .bk-gallery__thumb:hover { border-color: #a84a63; }
+html[data-theme="dark"] .bk-hero-price { background: rgba(255, 255, 255, .08); }

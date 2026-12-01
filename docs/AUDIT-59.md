@@ -1636,3 +1636,100 @@ Urutan yang disarankan:
    `storage/framework/views/ab12cd….php`; nama hash itu bisa dicocokkan
    dengan view sumbernya, dan nomor barisnya menunjuk baris di view sumber.
    Tanpa jejak itu, perbaikan hanya menebak.
+
+## 29. Galeri foto papan: banyak foto per item, foto per warna, pratinjau saat kursor berhenti
+
+### 29.1 Keputusan bentuk
+
+Satu papan sekarang bisa punya **banyak foto**, dan tiap foto boleh **terikat
+ke satu warna**. Tiga pilihan desain yang menentukan:
+
+1. **Satu tabel, satu kolom penentu.** `rental_product_images` menyimpan
+   `rental_product_variant_id` yang boleh kosong. Kosong berarti foto berlaku
+   untuk semua warna; terisi berarti foto hanya tampil saat warna itu dipilih.
+   Alternatif "kolom galeri berupa JSON di produk" ditolak: foto perlu dihapus,
+   dipindah warna, dan diurutkan satu per satu lewat formulir yang bisa gagal
+   sendiri — itu pekerjaan baris tabel, bukan satu teks panjang.
+2. **Foto umum tidak dibuang saat warna dipilih.** Satu foto rangkaian sering
+   berlaku untuk semua warna. Kalau foto umum disembunyikan begitu warna
+   dipilih, galeri jadi kosong hanya karena admin tidak mengunggah ulang foto
+   yang sama untuk tiap warna.
+3. **Foto lama tetap menang di atas foto umum, kalah dari foto khusus warna.**
+   Urutan `coverPath()`: foto khusus warna → `rental_product_variants.image_path`
+   (fitur lama) → foto umum → `rental_products.image_path`. Papan yang sudah
+   punya foto per warna tidak berubah tampilannya hanya karena ada galeri baru.
+
+### 29.2 Panel admin
+
+Bagian **Galeri foto** pada tiap papan:
+
+- **Unggah banyak foto sekaligus** (`photos[]`, maksimal 8 berkas, tiap berkas
+  maksimal 5 MB, JPG/PNG/WebP). Berkas disimpan di `catalog/photos`.
+- **Pilih warna tujuan**: "Semua warna" atau salah satu warna papan.
+- **Buat warna baru di tempat yang sama**: nama, kode warna, dan stok. Warna
+  dibuat dalam transaksi yang sama dengan fotonya, jadi admin yang baru
+  memotret satu warna tidak perlu pindah ke bagian varian lalu mengunggah
+  ulang. Mengisi warna baru **dan** memilih warna lama sekaligus ditolak
+  dengan kalimat yang menjelaskan pilihannya; nama warna yang sudah ada juga
+  ditolak.
+- **Per foto**: pindah warna, teks alternatif (maksimal 160 karakter),
+  "Jadikan foto utama" (menggeser nomor urut, bukan menyimpan angka negatif),
+  dan hapus dua langkah lewat `_delete_form` yang sudah dipakai panel lain.
+- **Berkas tidak tertinggal**: foto yang dihapus, warna yang dihapus, dan papan
+  yang dihapus membersihkan berkasnya — tetapi hanya bila berkas itu tidak
+  dipakai baris lain.
+
+### 29.3 Halaman tamu
+
+- **Detail papan**: satu foto besar + deretan foto kecil yang bisa diklik
+  (`catalog/_gallery.blade.php`). Foto milik warna lain disembunyikan, foto
+  umum selalu tampil, dan foto yang sedang besar ditandai `aria-current`.
+  Tanpa JavaScript seluruh deretan tetap terlihat.
+- **Kartu katalog & keranjang**: memakai foto warna yang dipilih, bukan foto
+  papan yang sama untuk semua warna.
+- **Pratinjau saat kursor berhenti** (hanya di peramban bermouse,
+  `(hover: hover) and (pointer: fine)`): menahan kursor atau memfokuskan swatch
+  mengganti foto besar ke warna itu **tanpa** mengubah `variant_id`, harga,
+  label, atau batas stok. Kursor pergi → foto pulih ke warna yang benar-benar
+  dipilih. Di layar sentuh tidak ada pratinjau: ketukan langsung memilih, jadi
+  tidak ada foto yang "berkedip" sebelum pilihan terkirim.
+
+### 29.4 "Mulai Rp …" di hero
+
+Angkanya **dihitung dari katalog**, bukan ditulis tangan: papan aktif termurah
+pada kategori aktif dengan `base_price > 0`, lalu ditampilkan sebagai
+"Mulai Rp 450.000 per hari" **beserta nama papannya**, supaya angkanya bisa
+diperiksa sendiri oleh pemilik usaha. Bila katalog kosong atau semua harga 0,
+baris itu tidak muncul sama sekali — lebih baik diam daripada menawarkan angka
+yang tidak bisa dipesan. Varian **tidak** mengubah harga (keputusan lama tetap
+dipegang), jadi "mulai" tidak bisa berbeda antarvarians.
+
+### 29.5 Bukti
+
+- `tests/Feature/CatalogGalleryTest.php` (10 tes): migrasi & indeks, urutan
+  `photosFor`/`coverPath`, batas unggah, rute, markup galeri (tombol
+  `type="button"`, `width`/`height`, `aria-current`), kartu & keranjang,
+  asal-usul angka hero, CSS, dan perilaku skrip.
+  Gabungan `/tmp/uji-tampilan.php`: **770 pernyataan lolos, 0 gagal**
+  (sebelumnya 754).
+- `jsdom` (`/tmp/wasm-php/gallery.cjs`): **32 pemeriksaan lolos, 0 gagal**.
+  Yang dibuktikan: keadaan awal mengikuti server; hover mengganti foto tanpa
+  mengubah `variant_id`/label/`aria-pressed`; `mouseleave` memulihkan foto;
+  klik berpindah warna termasuk menyembunyikan foto warna lama dan
+  mempertahankan foto umum; klik foto kecil hanya mengganti foto besar;
+  `focusin`/`focusout` berperilaku sama; layar sentuh tanpa pratinjau tapi
+  ketukan tetap memilih.
+- Regresi skrip lama: katalog 19/0, panduan 41/0, profil 33/0, ubah profil
+  42/0, notifikasi 28/0, audit 24/0, tamu-async 17/0.
+- CSS: `berkah-experience.css` 1035/1035 pasang kurung,
+  `berkah-admin.css` 1030/1030.
+
+### 29.6 Yang harus dijalankan di server
+
+1. `php artisan migrate` — membuat tabel `rental_product_images`.
+2. `php artisan storage:link` bila belum (berkas disimpan di disk `public`).
+3. `php artisan view:clear` — halaman detail dan panel katalog berubah.
+
+Suite Laravel penuh **belum** dijalankan dari sini (tidak ada `vendor/` di
+lingkungan ini). Mohon jalankan `git pull && php artisan test` dan kirim
+hasilnya bila ada yang merah.

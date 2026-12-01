@@ -57,15 +57,79 @@ class RentalProduct extends Model
         return $this->activeVariantList()->firstWhere('id', $id);
     }
 
-    /** Foto yang mewakili papan pada pemilihan awal (varian pertama bila ada). */
-    public function previewImagePath(): ?string
+    /**
+     * Galeri foto papan, urut sesuai susunan admin.
+     *
+     * Foto boleh terikat ke satu warna (lihat `photosFor`). Tabel ini baru;
+     * papan lama yang belum punya galeri tetap memakai `image_path`.
+     */
+    public function images(): HasMany
     {
+        return $this->hasMany(RentalProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Foto yang berlaku untuk satu warna.
+     *
+     * Urutannya: foto khusus warna itu lebih dulu, lalu foto umum. Foto umum
+     * sengaja tidak dibuang — satu foto rangkaian sering berlaku untuk semua
+     * warna, dan menghilangkannya saat warna dipilih membuat galeri kosong.
+     *
+     * @return \Illuminate\Support\Collection<int, RentalProductImage>
+     */
+    public function photosFor(?RentalProductVariant $variant = null)
+    {
+        $photos = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+        $variantId = $variant?->getKey();
+
+        if ($variantId === null) {
+            return $photos->whereNull('rental_product_variant_id')->values();
+        }
+
+        return $photos
+            ->filter(fn (RentalProductImage $photo) => $photo->rental_product_variant_id === null
+                || (int) $photo->rental_product_variant_id === (int) $variantId)
+            // Foto khusus warna naik ke depan, sisanya tetap urut admin.
+            ->sortBy(fn (RentalProductImage $photo) => ((int) $photo->rental_product_variant_id === (int) $variantId ? 0 : 1) * 1000 + $photo->sort_order)
+            ->values();
+    }
+
+    /**
+     * Foto utama untuk satu warna.
+     *
+     * Urutan kebermaknaan: foto khusus warna itu → foto varian lama (dari
+     * sebelum galeri ada) → foto umum → foto papan. Foto umum sengaja berada
+     * di bawah foto varian lama supaya papan yang sudah punya foto per warna
+     * tidak tiba-tiba menampilkan foto rangkaian yang sama untuk semua warna.
+     */
+    public function coverPath(?RentalProductVariant $variant = null): ?string
+    {
+        $photos = $this->photosFor($variant);
+        $variantId = $variant?->getKey();
+
+        if ($variantId !== null) {
+            $khusus = $photos->first(fn (RentalProductImage $photo) => (int) $photo->rental_product_variant_id === (int) $variantId);
+            if ($khusus) return $khusus->path;
+            if (filled($variant->image_path)) return $variant->image_path;
+        }
+
+        $umum = $photos->first();
+        if ($umum) return $umum->path;
+
         if ($this->hasVariants()) {
-            $variant = $this->activeVariantList()->first(fn (RentalProductVariant $v) => filled($v->image_path));
-            if ($variant) return $variant->image_path;
+            $withPhoto = $this->activeVariantList()->first(fn (RentalProductVariant $v) => filled($v->image_path));
+            if ($withPhoto) return $withPhoto->image_path;
         }
 
         return $this->image_path;
+    }
+
+    /** Foto yang mewakili papan pada pemilihan awal (warna pertama bila ada). */
+    public function previewImagePath(): ?string
+    {
+        $variant = $this->hasVariants() ? $this->activeVariantList()->first() : null;
+
+        return $this->coverPath($variant);
     }
     public function likes(): HasMany { return $this->hasMany(RentalProductLike::class); }
     public function reviews(): HasMany { return $this->hasMany(RentalProductReview::class); }

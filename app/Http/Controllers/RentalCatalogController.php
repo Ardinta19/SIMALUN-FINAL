@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RentalCategory;
 use App\Models\RentalProduct;
+use App\Models\RentalProductImage;
 use App\Models\RentalProductVariant;
 use App\Models\RentalDurationPackage;
 use App\Models\RentalOrderUnit;
@@ -41,7 +42,7 @@ class RentalCatalogController extends Controller
          * tanpa jalan keluar selain menghapus filter.
          */
         $bangun = function (?string $kataKunci) use ($request, $filters, $dates, $availability) {
-            $query = RentalProduct::with(['category', 'variants'])->withCount(['likes', 'reviews'])->withAvg('reviews', 'rating')
+            $query = RentalProduct::with(['category', 'variants', 'images'])->withCount(['likes', 'reviews'])->withAvg('reviews', 'rating')
                 ->when($request->user()?->role === 'customer', fn ($q) => $q->withExists(['likes as liked_by_customer' => fn ($likes) => $likes->where('user_id', $request->user()->id)]))
                 ->where('is_active', true)
                 ->whereHas('category', fn ($q) => $q->where('is_active', true))
@@ -85,7 +86,27 @@ class RentalCatalogController extends Controller
         $blockedDates = $availability->datesWithNoAvailableProduct(
             RentalProduct::with('variants')->where('is_active', true)->whereHas('category', fn ($q) => $q->where('is_active', true))->get(['id', 'stock'])
         );
-        return view('catalog.index', compact('products', 'categories', 'dates', 'blockedDates', 'queryQ', 'koreksi'));
+        /*
+         * "Mulai Rp …" di hero dihitung dari data yang benar-benar ada di
+         * katalog: papan aktif termurah pada kategori aktif. Tidak ada angka
+         * yang ditulis tangan, dan bila katalog kosong (atau harga termurah 0)
+         * barisnya tidak ditampilkan sama sekali — lebih baik diam daripada
+         * menawarkan angka yang tidak bisa dipesan.
+         */
+        $termurah = RentalProduct::query()
+            ->where('is_active', true)
+            ->where('base_price', '>', 0)
+            ->whereHas('category', fn ($q) => $q->where('is_active', true))
+            ->orderBy('base_price')->orderBy('id')
+            ->first(['id', 'name', 'base_price', 'price_unit']);
+
+        $mulaiDari = $termurah ? [
+            'harga' => (int) $termurah->base_price,
+            'unit' => $termurah->price_unit === 'day' ? 'hari' : 'acara',
+            'nama' => $termurah->name,
+        ] : null;
+
+        return view('catalog.index', compact('products', 'categories', 'dates', 'blockedDates', 'queryQ', 'koreksi', 'mulaiDari'));
     }
 
     /**
@@ -159,6 +180,7 @@ class RentalCatalogController extends Controller
         $product->load([
             'packages' => fn ($query) => $query->where('is_active', true),
             'variants' => fn ($query) => $query->where('is_active', true),
+            'images',
         ]);
         $available = null;
         if ($request->has('starts_on') || $request->has('ends_on')) {
@@ -215,7 +237,7 @@ class RentalCatalogController extends Controller
         // pasti gagal.
         $categories = RentalCategory::withCount('products')->orderBy('name')->get();
 
-        $products = RentalProduct::with(['category', 'packages' => fn ($q) => $q->withCount('orderUnits'), 'variants'])
+        $products = RentalProduct::with(['category', 'packages' => fn ($q) => $q->withCount('orderUnits'), 'variants', 'images.variant'])
             ->withCount('orderUnits')
             ->when($kataKunci !== '', fn ($q) => $q->where('name', 'like', '%'.$kataKunci.'%'))
             ->when($kategori !== null, fn ($q) => $q->where('rental_category_id', $kategori))
@@ -239,7 +261,8 @@ class RentalCatalogController extends Controller
             'ringkasan' => [
                 'total' => RentalProduct::count(),
                 'aktif' => RentalProduct::where('is_active', true)->count(),
-                'tanpaFoto' => RentalProduct::whereNull('image_path')->count(),
+                'tanpaFoto' => RentalProduct::whereNull('image_path')->whereDoesntHave('images')->count(),
+                'totalFoto' => RentalProductImage::count(),
                 'kategoriKosong' => $categories->where('products_count', 0)->count(),
             ],
         ]);
@@ -427,12 +450,18 @@ class RentalCatalogController extends Controller
             foreach ($locked->variants()->get() as $variant) {
                 if ($variant->image_path) $berkas[] = $variant->image_path;
             }
+            foreach ($locked->images()->get() as $photo) {
+                $berkas[] = $photo->path;
+            }
 
             // Paket menahan produk lewat `restrictOnDelete`; warna ikut cascade,
             // tetapi dihapus eksplisit agar berkas fotonya ikut dibersihkan.
             // Relasi memakai `orderBy`, dan `DELETE ... ORDER BY` tidak sah di
             // MySQL tanpa LIMIT — jadi dihapus lewat kueri biasa.
             RentalDurationPackage::where('rental_product_id', $locked->id)->delete();
+            // Foto galeri ikut cascade, tetapi barisnya dihapus lebih dulu agar
+            // berkasnya tercatat pada daftar yang dibersihkan di luar transaksi.
+            RentalProductImage::where('rental_product_id', $locked->id)->delete();
             RentalProductVariant::where('rental_product_id', $locked->id)->delete();
 
             Audit::log('rental.catalog.product.delete', null, before: $before, summary: 'Papan dihapus: '.$nama);
@@ -544,6 +573,9 @@ class RentalCatalogController extends Controller
 
         $path = $variant->image_path;
         $nama = $variant->name;
+        // Foto galeri yang terikat warna ini ikut terhapus lewat cascade; berkasnya
+        // dikumpulkan lebih dulu supaya tidak tertinggal di penyimpanan.
+        $berkasGaleri = RentalProductImage::where('rental_product_variant_id', $variant->id)->pluck('path')->all();
         DB::transaction(function () use ($variant) {
             $locked = RentalProductVariant::lockForUpdate()->findOrFail($variant->id);
             Audit::log('rental.catalog.variant.delete', $locked, before: $this->variantSnapshot($locked));
@@ -552,8 +584,176 @@ class RentalCatalogController extends Controller
         if ($path && str_starts_with($path, 'catalog/variants/') && ! RentalProductVariant::where('image_path', $path)->exists()) {
             Storage::disk('public')->delete($path);
         }
+        foreach ($berkasGaleri as $berkas) {
+            if (str_starts_with($berkas, 'catalog/photos/') && ! RentalProductImage::where('path', $berkas)->exists()) {
+                Storage::disk('public')->delete($berkas);
+            }
+        }
 
         return back()->with('success', 'Warna '.$nama.' dihapus dari katalog.');
+    }
+
+    /* ── Galeri foto ────────────────────────────────────────────────────────
+       Satu papan boleh punya banyak foto; tiap foto boleh terikat ke satu
+       warna. Foto umum (tanpa warna) tetap tampil untuk semua warna, jadi
+       admin tidak perlu mengunggah foto rangkaian yang sama berulang kali. */
+
+    /**
+     * Unggah satu atau beberapa foto sekaligus, opsional untuk satu warna.
+     */
+    public function photoStore(Request $request, RentalProduct $product)
+    {
+        $data = $request->validate([
+            'photos' => ['required', 'array', 'min:1', 'max:8'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'variant_id' => ['nullable', 'integer'],
+            'alt' => ['nullable', 'string', 'max:160'],
+            // Warna baru boleh dibuat langsung dari sini: admin yang baru
+            // memotret satu warna tidak perlu kembali ke bagian varian.
+            'new_variant_name' => ['nullable', 'string', 'max:60'],
+            'new_variant_color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'new_variant_stock' => ['nullable', 'integer', 'min:0', 'max:10000'],
+        ], [
+            'new_variant_color.regex' => 'Warna harus berupa kode heksa seperti #85092d.',
+            'photos.required' => 'Pilih dulu foto yang mau diunggah.',
+            'photos.max' => 'Sekali unggah paling banyak 8 foto. Ulangi untuk sisanya.',
+            'photos.*.image' => 'Berkas yang dipilih bukan gambar.',
+            'photos.*.mimes' => 'Foto harus JPG, PNG, atau WebP.',
+            'photos.*.max' => 'Ukuran tiap foto paling besar 5 MB.',
+        ]);
+
+        $namaWarnaBaru = trim((string) ($data['new_variant_name'] ?? ''));
+        if ($namaWarnaBaru !== '' && ! empty($data['variant_id'])) {
+            throw ValidationException::withMessages([
+                'new_variant_name' => 'Pilih warna yang sudah ada, atau isi warna baru — tidak keduanya.',
+            ]);
+        }
+        if ($namaWarnaBaru !== '' && $product->variants()->where('name', $namaWarnaBaru)->exists()) {
+            throw ValidationException::withMessages([
+                'new_variant_name' => 'Papan ini sudah punya warna bernama ".$namaWarnaBaru.". Pilih warna itu di daftar, atau pakai nama lain.',
+            ]);
+        }
+
+        $variant = null;
+        if (! empty($data['variant_id'])) {
+            $variant = $product->variants()->whereKey((int) $data['variant_id'])->first();
+            if (! $variant) {
+                throw ValidationException::withMessages(['variant_id' => 'Warna yang dipilih bukan milik papan ini. Muat ulang halaman lalu coba lagi.']);
+            }
+        }
+
+        $alt = trim((string) ($data['alt'] ?? ''));
+        $jalur = [];
+        try {
+            DB::transaction(function () use ($request, $product, $variant, $alt, $namaWarnaBaru, $data, &$jalur) {
+                if ($namaWarnaBaru !== '' && ! $variant) {
+                    $variant = $product->variants()->create([
+                        'name' => $namaWarnaBaru,
+                        'color' => (string) ($data['new_variant_color'] ?? '#85092d'),
+                        'stock' => (int) ($data['new_variant_stock'] ?? 0),
+                        'sort_order' => (int) $product->variants()->max('sort_order') + 1,
+                        'is_active' => true,
+                    ]);
+                    Audit::log('rental.catalog.variant.create', $variant, after: $this->variantSnapshot($variant->refresh()));
+                }
+
+                $urut = (int) RentalProductImage::where('rental_product_id', $product->id)->max('sort_order');
+                foreach ($request->file('photos') as $berkas) {
+                    $path = $berkas->store('catalog/photos', 'public');
+                    if (! $path) {
+                        throw ValidationException::withMessages(['photos' => 'Foto tidak dapat disimpan. Silakan coba lagi.']);
+                    }
+                    $jalur[] = $path;
+                    RentalProductImage::create([
+                        'rental_product_id' => $product->id,
+                        'rental_product_variant_id' => $variant?->id,
+                        'path' => $path,
+                        'alt' => $alt !== '' ? $alt : null,
+                        'sort_order' => ++$urut,
+                    ]);
+                }
+
+                Audit::log('rental.catalog.photo.create', $product, after: [
+                    'jumlah' => count($jalur),
+                    'warna' => $variant?->name,
+                ], summary: count($jalur).' foto ditambahkan ke '.$product->name.($variant ? ' (warna '.$variant->name.')' : ' (semua warna)'));
+            });
+        } catch (\Throwable $e) {
+            foreach ($jalur as $path) {
+                Storage::disk('public')->delete($path);
+            }
+            throw $e;
+        }
+
+        $jumlah = count($jalur);
+
+        return back()->with('success', $jumlah.' foto ditambahkan'.($variant ? ' untuk warna '.$variant->name : ' untuk semua warna').'.');
+    }
+
+    /**
+     * Ubah satu foto: pindah warna, ganti teks alternatif, atau jadikan utama.
+     *
+     * "Jadikan utama" menaikkan foto ke urutan pertama dengan menggeser nomor
+     * urut yang lain, bukan menyimpan angka negatif — kolomnya bilangan bulat
+     * tanpa tanda.
+     */
+    public function photoUpdate(Request $request, RentalProductImage $photo)
+    {
+        $data = $request->validate([
+            'variant_id' => ['nullable', 'integer'],
+            'alt' => ['nullable', 'string', 'max:160'],
+            'primary' => ['nullable', 'boolean'],
+        ]);
+
+        $variantId = null;
+        if (! empty($data['variant_id'])) {
+            $variant = RentalProductVariant::where('rental_product_id', $photo->rental_product_id)
+                ->whereKey((int) $data['variant_id'])->first();
+            if (! $variant) {
+                throw ValidationException::withMessages(['variant_id' => 'Warna itu bukan milik papan ini.']);
+            }
+            $variantId = $variant->id;
+        }
+
+        $alt = trim((string) ($data['alt'] ?? ''));
+
+        DB::transaction(function () use ($photo, $variantId, $alt, $data) {
+            $locked = RentalProductImage::lockForUpdate()->findOrFail($photo->id);
+            $before = $locked->only(['rental_product_variant_id', 'alt', 'sort_order']);
+            $locked->update([
+                'rental_product_variant_id' => $variantId,
+                'alt' => $alt !== '' ? $alt : null,
+            ]);
+
+            if (! empty($data['primary'])) {
+                RentalProductImage::where('rental_product_id', $locked->rental_product_id)
+                    ->where('id', '!=', $locked->id)
+                    ->increment('sort_order');
+                $locked->update(['sort_order' => 0]);
+            }
+
+            Audit::log('rental.catalog.photo.update', $locked, before: $before, after: $locked->only(['rental_product_variant_id', 'alt', 'sort_order']));
+        });
+
+        return back()->with('success', 'Foto diperbarui.');
+    }
+
+    public function photoDestroy(RentalProductImage $photo)
+    {
+        $path = $photo->path;
+
+        DB::transaction(function () use ($photo) {
+            $locked = RentalProductImage::lockForUpdate()->findOrFail($photo->id);
+            $before = $locked->only(['rental_product_id', 'rental_product_variant_id', 'path', 'alt', 'sort_order']);
+            $locked->delete();
+            Audit::log('rental.catalog.photo.delete', null, before: $before, summary: 'Foto galeri dihapus');
+        });
+
+        if ($path && str_starts_with($path, 'catalog/photos/') && ! RentalProductImage::where('path', $path)->exists()) {
+            Storage::disk('public')->delete($path);
+        }
+
+        return back()->with('success', 'Foto dihapus dari galeri.');
     }
 
     private function validateVariant(Request $request, RentalProduct $product, ?RentalProductVariant $variant = null): array

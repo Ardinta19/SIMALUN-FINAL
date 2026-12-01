@@ -4372,3 +4372,25 @@ html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
         display: none;
     }
 }
+
+/* ── Galeri foto papan di panel admin ──────────────────────────────────────
+   Satu kotak per foto: gambar, keterangan warna & urutan, formulir pindah
+   warna/teks alternatif, dan tombol hapus dua langkah. */
+.adm-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--adm-space-3);
+    margin-top: var(--adm-space-3);
+}
+.adm-photo-card {
+    display: grid;
+    gap: 6px;
+    padding: var(--adm-space-3);
+    border: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-md);
+    background: var(--adm-surface);
+}
+.adm-photo-card figcaption { margin: 0; }
+.adm-photo-card .adm-thumb { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.adm-inline-check { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.adm-inline-check input { width: 18px; height: 18px; }

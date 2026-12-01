@@ -401,6 +401,97 @@
                 </form>
             </details>
 
+            <h3 class="adm-subhead">Galeri foto</h3>
+            <p class="adm-help">Satu papan boleh punya beberapa foto. Foto tanpa warna berlaku untuk semua warna; foto yang dipasangkan ke satu warna hanya tampil saat warna itu dipilih pengunjung — di katalog ketika kursor berhenti pada swatch, dan di halaman detail ketika warna diklik.</p>
+
+            @if($product->images->isNotEmpty())
+                <div class="adm-photo-grid">
+                    @foreach($product->images as $photo)
+                        @php
+                            $photoVariantName = $photo->rental_product_variant_id
+                                ? ($product->variants->firstWhere('id', (int) $photo->rental_product_variant_id)?->name ?? 'Warna sudah dihapus')
+                                : 'Semua warna';
+                        @endphp
+                        <figure class="adm-photo-card">
+                            <img class="adm-thumb" src="{{ asset('storage/'.$photo->path) }}" alt="{{ $photo->alt ?: 'Foto '.$product->name }}" width="72" height="72" loading="lazy" decoding="async">
+                            <figcaption class="adm-help">{{ $photoVariantName }} · urutan {{ (int) $photo->sort_order + 1 }}</figcaption>
+                            <form class="adm-stack adm-mt-2" method="post" action="{{ route('admin.catalog.photos.update', $photo) }}">
+                                @csrf
+                                @method('PUT')
+                                <div class="adm-field">
+                                    <label for="photo-variant-{{ $photo->id }}">Berlaku untuk</label>
+                                    <select id="photo-variant-{{ $photo->id }}" name="variant_id">
+                                        <option value="">Semua warna</option>
+                                        @foreach($product->variants as $variant)
+                                            <option value="{{ $variant->id }}" @selected((int) $photo->rental_product_variant_id === (int) $variant->id)>{{ $variant->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="adm-field">
+                                    <label for="photo-alt-{{ $photo->id }}">Teks alternatif</label>
+                                    <input id="photo-alt-{{ $photo->id }}" name="alt" maxlength="160" value="{{ $photo->alt }}" placeholder="Contoh: rangkaian putih di papan kayu">
+                                </div>
+                                <label class="adm-inline-check"><input type="checkbox" name="primary" value="1"> Jadikan foto utama</label>
+                                <div><button class="btn secondary adm-btn--sm" type="submit">Simpan foto</button></div>
+                            </form>
+                            @include('layouts.component.admin._delete_form', [
+                                'action' => route('admin.catalog.photos.destroy', $photo),
+                                'label' => 'Hapus foto',
+                                'confirmLabel' => 'Ya, hapus foto',
+                                'note' => 'Foto ini akan dihapus dari galeri papan '.$product->name.'. Berkasnya ikut dibuang bila tidak dipakai foto lain. Pesanan lama tidak terpengaruh.',
+                            ])
+                        </figure>
+                    @endforeach
+                </div>
+            @else
+                <p class="adm-help">Belum ada foto di galeri. Selama galeri kosong, katalog memakai foto papan di atas dan foto contoh per warna.</p>
+            @endif
+
+            <details class="adm-subsection">
+                <summary class="bk-disclosure">Tambah foto ke galeri</summary>
+                <form class="adm-stack adm-mt-4" method="post" action="{{ route('admin.catalog.photos.store', $product) }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="adm-field-grid">
+                        <div class="adm-field">
+                            <label for="photos-{{ $product->id }}">Foto (boleh lebih dari satu)</label>
+                            <input id="photos-{{ $product->id }}" type="file" name="photos[]" accept="image/png,image/jpeg,image/webp" multiple required data-adm-photo-input>
+                            <span class="adm-help">Paling banyak 8 foto sekali unggah; tiap foto maksimal 5 MB (JPG, PNG, atau WebP).</span>
+                        </div>
+                        <div class="adm-field">
+                            <label for="photos-variant-{{ $product->id }}">Berlaku untuk</label>
+                            <select id="photos-variant-{{ $product->id }}" name="variant_id">
+                                <option value="">Semua warna</option>
+                                @foreach($product->variants as $variant)
+                                    <option value="{{ $variant->id }}">{{ $variant->name }}</option>
+                                @endforeach
+                            </select>
+                            <span class="adm-help">Pilih satu warna bila foto ini hanya untuk warna tersebut.</span>
+                        </div>
+                        <div class="adm-field">
+                            <label for="photos-alt-{{ $product->id }}">Teks alternatif (opsional)</label>
+                            <input id="photos-alt-{{ $product->id }}" name="alt" maxlength="160" placeholder="Contoh: rangkaian putih di papan kayu">
+                            <span class="adm-help">Kosongkan untuk teks bawaan “Contoh {{ $product->name }} warna …”.</span>
+                        </div>
+                        <div class="adm-field">
+                            <label for="photos-new-name-{{ $product->id }}">Atau buat warna baru (opsional)</label>
+                            <input id="photos-new-name-{{ $product->id }}" name="new_variant_name" maxlength="60" placeholder="Contoh: Putih Gading">
+                            <span class="adm-help">Isi bila foto ini memperkenalkan warna yang belum ada. Warna dibuat sekaligus dengan fotonya; kosongkan bila memakai warna di daftar.</span>
+                        </div>
+                        <div class="adm-field">
+                            <label for="photos-new-color-{{ $product->id }}">Warna baru</label>
+                            <input id="photos-new-color-{{ $product->id }}" type="color" name="new_variant_color" value="#85092d" data-adm-swatch-input>
+                            <span class="adm-help adm-row adm-row--tight"><span class="bk-swatch" style="--bk-swatch:#85092d" data-adm-swatch aria-hidden="true"></span> Warna yang dipakai di katalog</span>
+                        </div>
+                        <div class="adm-field">
+                            <label for="photos-new-stock-{{ $product->id }}">Stok warna baru (unit)</label>
+                            <input id="photos-new-stock-{{ $product->id }}" type="number" inputmode="numeric" name="new_variant_stock" min="0" max="10000" value="0">
+                            <span class="adm-help">Boleh diubah lagi di bagian warna di atas.</span>
+                        </div>
+                    </div>
+                    <div><button class="btn secondary adm-btn--sm" type="submit">Unggah foto</button></div>
+                </form>
+            </details>
+
             <h3 class="adm-subhead">Paket durasi</h3>
             <p class="adm-help">Paket berlaku untuk jumlah hari yang tepat, termasuk hari penerimaan dan pengembalian.</p>
 

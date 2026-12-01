@@ -33,6 +33,8 @@
                 data-variant-color="{{ $variant->color }}"
                 data-variant-stock="{{ (int) $variant->stock }}"
                 data-variant-image="{{ $variant->image_path ? asset('storage/'.$variant->image_path) : '' }}"
+                data-variant-cover="{{ \App\Support\PublicMedia::url($product->coverPath($variant)) }}"
+                data-variant-alt="Contoh {{ $product->name }} warna {{ $variant->name }}"
                 aria-pressed="{{ $vkActive ? 'true' : 'false' }}"
                 @if($vkHabis) disabled aria-disabled="true" @endif
                 title="{{ $variant->name }}{{ $vkHabis ? ' — stok habis' : '' }}">

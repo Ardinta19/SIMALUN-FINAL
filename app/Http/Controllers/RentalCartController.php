@@ -14,7 +14,7 @@ class RentalCartController extends Controller
     public function index(Request $request)
     {
         $cart = $request->session()->get('rental_cart', []);
-        $products = RentalProduct::with(['category', 'variants'])->whereIn('id', array_column($cart, 'product_id'))->get()->keyBy('id');
+        $products = RentalProduct::with(['category', 'variants', 'images'])->whereIn('id', array_column($cart, 'product_id'))->get()->keyBy('id');
 
         $unavailableCount = collect($cart)->filter(function ($item) use ($products) {
             $product = $products->get($item['product_id']);
@@ -179,7 +179,7 @@ class RentalCartController extends Controller
         abort_unless(array_key_exists($item, $cart), 404);
         if (count($cart) >= 50) throw ValidationException::withMessages(['quantity' => 'Keranjang maksimal 50 unit.']);
         $entry = $cart[$item];
-        $product = RentalProduct::with(['category', 'variants'])->find($entry['product_id']);
+        $product = RentalProduct::with(['category', 'variants', 'images'])->find($entry['product_id']);
         if (! $product || ! $product->is_active || ! $product->category?->is_active) {
             throw ValidationException::withMessages(['quantity' => 'Papan ini tidak lagi tersedia.']);
         }

@@ -205,6 +205,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/katalog/kategori/{category}/status', [RentalCatalogController::class, 'categoryToggle'])->name('catalog.categories.toggle');
         Route::delete('/katalog/kategori/{category}', [RentalCatalogController::class, 'categoryDestroy'])->name('catalog.categories.destroy');
         // Varian warna: dikelola per papan, di halaman admin yang sama.
+        Route::post('/katalog/{product}/foto', [RentalCatalogController::class, 'photoStore'])->name('catalog.photos.store');
+        Route::put('/katalog/foto/{photo}', [RentalCatalogController::class, 'photoUpdate'])->name('catalog.photos.update');
+        Route::delete('/katalog/foto/{photo}', [RentalCatalogController::class, 'photoDestroy'])->name('catalog.photos.destroy');
         Route::post('/katalog/{product}/varian', [RentalCatalogController::class, 'variantStore'])->name('catalog.variants.store');
         Route::put('/katalog/varian/{variant}', [RentalCatalogController::class, 'variantUpdate'])->name('catalog.variants.update');
         Route::patch('/katalog/varian/{variant}/status', [RentalCatalogController::class, 'variantToggle'])->name('catalog.variants.toggle');

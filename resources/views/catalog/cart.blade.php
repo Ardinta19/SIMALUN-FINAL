@@ -59,8 +59,9 @@
             $datesExpired = $hasDates && $group['starts_on'] < now('Asia/Jakarta')->toDateString();
             $available = $product && $product->is_active && $product->category && $product->category->is_active
                 && ($variant ? $variant->stock > 0 : $product->stock > 0);
-            // Varian yang dipilih menentukan foto contoh yang tampil.
-            $imagePath = $variant?->image_path ?: $product?->image_path;
+            // Warna yang dipilih menentukan foto yang tampil: galeri warna itu
+            // lebih dulu, lalu foto varian lama, lalu foto papan.
+            $imagePath = $product ? $product->coverPath($variant) : null;
             $imageUrl = \App\Support\PublicMedia::url($imagePath);
             // Kelompok baru bisa ditambah bila stok varian (atau papan) masih ada
             // untuk satu unit lagi, meski tanggalnya belum dipilih.
