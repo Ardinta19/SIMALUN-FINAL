@@ -3061,3 +3061,35 @@ Keluaran yang diharapkan berakhir dengan baris `Aman: setiap rute admin memakai
 role:admin, …` dan kode keluar 0. Bila ingin memastikan pembatasan dari sisi
 pengguna: masuk sebagai `customer@test.com`, lalu buka `/admin/katalog` —
 halaman akan dialihkan ke `/customer/dashboard`.
+
+## 50. Kartu katalog yang tingginya tidak rata
+
+Setelah katalog terisi 14 produk, tiga kartu terlihat jauh lebih panjang:
+Mirror Standing Jumbo (2 warna), Flowerbox Gelombang (6), dan Gelombang Pita (6)
+berdampingan dengan Jumbo Tripod (11 warna) dan Akrilik Gantung (10).
+
+Penyebabnya dua hal yang saling menumpuk:
+
+1. **Swatch membawa nama warna.** Sebelas tombol bertuliskan "Merah Marun",
+   "Dusty Rose", "Champagne", … membungkus menjadi tiga-empat baris; kartu dua
+   warna hanya satu baris.
+2. **Isi kartu bukan flex.** `margin-top: auto` pada baris jumlah unit + Tambah
+   sudah ditulis sejak awal, tetapi tanpa induk flex nilainya tidak berpengaruh.
+   Karena kolom grid meregang ke kartu tertinggi, tombol Tambah kartu pendek
+   menggantung di tengah dengan ruang kosong di bawahnya.
+
+Perbaikan (CSS + satu kelas di partial):
+
+- `.bk-product-card` dan `.body` menjadi kolom flex dengan `.body { flex: 1 }`,
+  sehingga baris jumlah unit + tombol Tambah selalu menempel di dasar kartu dan
+  tinggi kartu dalam satu baris grid terlihat sejajar.
+- Bila jumlah warna lebih dari enam, partial menambahkan kelas
+  `bk-variants--many`. Di dalam kartu, kelas itu menyembunyikan **nama** warna
+  secara visual (bukan dari DOM), sehingga sebelas warna cukup dua baris
+  bulatan. Nama tetap terbaca oleh pembaca layar, atribut `title`, dan baris
+  "Warna: …" di bawah tombol — dan halaman detail tidak terpengaruh karena
+  selektornya dibatasi ke `.bk-product-card`.
+
+Bukti: `tests/Feature/CatalogCardLayoutTest.php` (4 asersi, jalan tanpa basis
+data) mengunci aturan flex, cakupan selektor, syarat `> 6` warna, dan keberadaan
+nama warna di DOM. `tools/lint-blade.php`: 90 view, 0 galat sintaks.

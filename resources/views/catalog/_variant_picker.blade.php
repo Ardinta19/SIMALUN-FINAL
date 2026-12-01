@@ -17,7 +17,12 @@
 @php
     $vkInitial = $variants->first(fn ($variant) => $variant->stock > 0) ?? $variants->first();
 @endphp
-<div class="bk-variants" data-bk-variants role="group" aria-label="Warna {{ $product->name }}">
+@php
+    // Lebih dari enam warna: kartu katalog menampilkan bulatan saja supaya
+    // semua kartu setinggi sama. Halaman detail tetap memakai nama warna.
+    $vkPadat = $variants->count() > 6;
+@endphp
+<div class="bk-variants{{ $vkPadat ? ' bk-variants--many' : '' }}" data-bk-variants role="group" aria-label="Warna {{ $product->name }}">
     @foreach($variants as $variant)
         @php
             // Nilai disiapkan di luar tag: `->id` di dalam tag terbaca sebagai
