@@ -1895,3 +1895,89 @@ menghentikan galat palsu di editor, keluarkan folder itu dari analisis
   `CatalogGalleryTest` 104/0.
 - `/tmp/uji-tampilan.php` **775/0**; jsdom galeri 32/0, tamu-async 17/0,
   pratinjau katalog 19/0; kurung CSS 1037/1037 dan 1030/1030.
+
+## 33. Audit halaman pelanggan (dasbor, daftar pesanan, detail pesanan, detail unit)
+
+Diminta sebelum menyentuh halaman pelanggan. Metodenya: membaca keempat view
+beserta pengendali, `berkah-experience.css`/`berkah-theme.css`, dan tata letak
+`catalog/layout.blade.php`; mengukur berat kiriman halaman; memeriksa kueri
+pengendali; lalu mencocokkannya dengan tes yang sudah ada supaya usulan tidak
+menabrak kontrak yang sudah dipatok.
+
+### 33.1 Yang sudah baik — jangan diutak-atik
+
+| Hal | Bukti |
+| --- | --- |
+| Sasaran sentuh ≥ 44 px di layar sentuh | blok `@media (pointer: coarse)` menaikkan `.bk-jump a`, `.bk-tracking-item__actions a`, `.bk-like`, `.bk-variant` ke `var(--bk-touch)` |
+| Pengumuman status untuk pembaca layar | `role="status"` pada sisa notifikasi, tautan salin, `aria-live` pada `data-cart-total-count` |
+| Keadaan kosong dibedakan | `/sewa` membedakan "tidak ada untuk kata kunci", "belum ada dengan status itu", dan "belum ada pesanan" |
+| Filter bertahan & bisa direset | formulir GET + `withQueryString()` + "Atur ulang filter" |
+| Tanpa N+1 di halaman berat | `show` memuat `references, units.previews, units.addons, units.payments`; `unit` memuat tujuh relasi; `index` memakai `withCount` + `select` terbatas |
+| Bahasa tanggal & jam seragam | `format('d/m/Y H:i')` + ` WIB`, sesuai penjaga `UiDefaultsTest` |
+| Isian larik tidak lagi mematikan halaman | `InputSanitizer::text()` (putaran 32) |
+
+Kesimpulan: yang dibutuhkan **bukan tulis ulang**. Empat masalah nyata ada di
+bawah ini.
+
+### 33.2 Temuan
+
+| # | Temuan | Bukti | Dampak |
+| --- | --- | --- | --- |
+| **T1** | Dasbor menghitung empat hal yang tidak pernah dicetak: lima pesanan terakhir, jumlah pesanan, jumlah unit aktif, jumlah notifikasi | `DashboardController::customer()` vs `roles/customer/dashboard.blade.php` — keempat variabel muncul 0 kali di view | 3 kueri `count()` + 1 `get()` per muat dasbor |
+| **T2** | Daftar `/sewa` tidak menandai pesanan yang **menunggu tindakan pelanggan**, padahal dasbor punya penandanya | `bk-tracking-item__actions` hanya ada di dasbor; `rental/index.blade.php` tidak menghitung ongkos/desain/pembayaran | Pelanggan harus membuka tiap pesanan untuk tahu "saya harus apa?" — keluhan yang sama dengan yang dulu diselesaikan di dasbor |
+| **T3** | Detail pesanan mencetak daftar unit **dua kali**: ringkasan `_ordered_items` lalu "Rincian dan tindakan tiap papan" | `rental/show.blade.php` baris include `_ordered_items` dan blok `div.items` tepat di bawahnya | Halaman panjang; pembaca mengira dua daftar itu isinya berbeda |
+| **T4** | Dua bahasa visual bercampur: 7 blok masih `class="card body"` (4 di `show`, 3 di `unit`) sementara sisanya `bk-*` | `grep -c 'class="card'` | Radius, padding, dan bayangan kartu tidak sama dengan kartu pesanan di `/sewa` |
+| **T5** | Berat kiriman: **±343 KB JS + ±277 KB CSS** per halaman pelanggan, tanpa kompresi | `berkah-controls.js` 100 KB, gsap 72 KB, ScrollTrigger 44 KB, `berkah-ui-kit.js` 28 KB, `berkah-motion.js` 28 KB, lenis 20 KB, `berkah-experience.js` 17 KB, varian 12 KB, pencarian 11 KB, ribbon 8 KB, cart-live 6 KB, price 6 KB, scramble 5 KB, page-transitions 1 KB, smart-back 1 KB; CSS: experience 130 + theme 62 + ui-kit 52 + controls 23 + motion 9 + fonts 2 + page-transitions 1 + blok `<style>` sebaris 7 KB | Inilah "terasa lambat" di ponsel: halaman pesanan memuat mesin form, animasi, dan varian warna yang tidak dipakai |
+| **T6** | Aturan bisnis ikut ditulis di Blade: batas tenggang rating dihitung ulang di `show`, dua kebijakan tenggat di-`app()` di `unit` | `$ratingGrace`, `app(RentalPaymentDeadline::class)` | Satu perubahan aturan harus diubah di dua tempat; tidak ada tes yang menjaga keduanya tetap sama |
+| **T7** | Sisa pembungkus `@foreach(collect([$unit]) as $unit)` dan `.items` lama di halaman unit | `rental/unit.blade.php` | Membingungkan saat dibaca, tanpa manfaat |
+| **T8** | `public/build/` berisi hasil Vite (88 KB JS + 61 KB CSS) yang tidak dirujuk satu view pun | `@vite` tidak dipakai di mana pun | Berat repo; menyesatkan ("apakah aset ini yang dipakai?") |
+
+### 33.3 Prioritas yang saya usulkan
+
+**P1 — sudah dikerjakan di putaran ini**
+
+- **T1**: empat kueri dihapus. Badge notifikasi tetap benar karena header
+  menghitungnya sendiri lewat `NavCounts`.
+- **T7**: pembungkus sisa dilepas (tampilan tidak berubah).
+
+**P1 berikutnya — paling terasa saat dipakai (T5, bertahap)**
+
+Ini yang paling besar dampaknya dan paling sesuai keluhan "berat", tetapi
+**menyentuh kontrak tes**: `ProductVariantTest` mematok
+`substr_count($layout, 'berkah-variants.js') === 1` dan `CatalogCardPriceTest`
+mematok `asset('js/berkah-price.js')` di layout. Rencana dua langkah:
+
+1. `berkah-variants.js`, `berkah-price.js`, `berkah-cart-live.js` dipindah dari
+   tata letak ke `@push('scripts')` di halaman yang memakainya (katalog,
+   detail papan, keranjang, checkout). Perkiraan hemat: 24 KB di luar halaman
+   katalog, plus 100 KB `berkah-controls.js` untuk halaman tanpa `<select>`.
+2. Tumpukan animasi (gsap + ScrollTrigger + lenis + `berkah-motion.js` = 164 KB)
+   hanya dimuat bila halaman memang punya `[data-bk-reveal]`/`[data-bk-parallax]`.
+
+Keduanya wajib disertai penyesuaian tes yang mematok lokasi skrip — bukan
+menghapus tesnya, tetapi memindahkan patokannya ("muncul tepat sekali di
+halaman yang membutuhkannya", "tidak muncul di halaman pesanan").
+
+**P2 — dampak tinggi, risiko rendah**
+
+- **T2**: chip tindakan di kartu `/sewa` (memakai perhitungan yang sama dengan
+  dasbor, dipindah ke satu `Support` agar tidak ada dua versi aturan).
+- **T4**: 7 blok `card body` → kelas `bk-*` supaya radius/padding/bayangan sama
+  dengan `/sewa`.
+- **T3**: ringkasan `_ordered_items` digabung ke judul bagian, bukan dua daftar.
+
+**P3 — kerapian**
+
+- **T6**: pindahkan aturan tenggat/rating ke `App\Support` yang sudah ada pola
+  (`RentalLabels`, `OrderedItems`), lalu rujuk dari Blade.
+- **T8**: hapus `public/build/` (atau pakai betulan lewat `@vite`); putuskan
+  salah satu, jangan dua-duanya.
+
+### 33.4 Bukti putaran ini
+
+- `tools/lint-blade.php` → 89 view, 0 galat sintaks.
+- `BladeDirectiveBalanceTest` 16/0; `/tmp/uji-tampilan.php` 775/0.
+- Perubahan T1 tidak menyentuh tes pemindai: `QueryColumnTest` dan
+  `AdminClarityTest` hanya memeriksa metode `admin()` pada pengendali yang sama
+  (`min('confirmation_deadline')`, `hariIniTerima`, `hariIniKembali`), bukan
+  `customer()`.

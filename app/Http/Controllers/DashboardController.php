@@ -26,10 +26,14 @@ class DashboardController extends Controller
     public function customer()
     {
         $user = Auth::user();
-        $orders = RentalOrder::where('customer_id', $user->id)->withCount('units')->latest()->take(5)->get();
-        $totalOrders = RentalOrder::where('customer_id', $user->id)->count();
-        $activeUnits = RentalOrderUnit::whereHas('order', fn ($query) => $query->where('customer_id', $user->id))
-            ->whereIn('status', ['pending', 'confirmed'])->where('progress', '!=', 'returned')->count();
+        /*
+         * Hanya data yang benar-benar dicetak. Dulu di sini ada empat kueri
+         * tambahan (lima pesanan terakhir, jumlah pesanan, jumlah unit aktif,
+         * jumlah notifikasi belum dibaca) yang tidak dipakai satu pun oleh
+         * `roles/customer/dashboard.blade.php` maupun tata letaknya: dua
+         * di antaranya `count()` penuh tabel per muat halaman. Badge notifikasi
+         * di header dihitung sendiri oleh NavCounts, jadi angkanya tetap benar.
+         */
         // Putaran 35: beranda pelanggan ikut menampilkan progres unit yang
         // sedang berjalan. Sebelumnya pelanggan harus membuka "Pesanan saya"
         // lalu satu per satu unit hanya untuk tahu papannya sudah dikerjakan
@@ -38,8 +42,7 @@ class DashboardController extends Controller
             ->whereHas('order', fn ($query) => $query->where('customer_id', $user->id))
             ->where('status', 'confirmed')->where('progress', '!=', 'returned')
             ->latest('id')->take(4)->get();
-        $unreadNotif = $user->unreadNotifications()->count();
-        return view('roles.customer.dashboard', compact('user', 'orders', 'totalOrders', 'activeUnits', 'trackedUnits', 'unreadNotif'));
+        return view('roles.customer.dashboard', compact('user', 'trackedUnits'));
     }
 
     public function admin()
