@@ -2855,3 +2855,59 @@ saat benar-benar dijalankan.
 
 Catatan: setelah vendor terindeks, sisa masalah yang tampil — bila ada — adalah
 temuan sungguhan, bukan lagi derau namespace palsu seperti di atas.
+
+## 47. Mengisi katalog dari folder foto — importer, seeder, dan dua jalur masuk
+
+### 47.1 Permintaan
+
+Pengguna ingin katalog diisi sesuai foto miliknya. Pemeriksaan workspace
+menunjukkan **tidak ada satu pun foto produk** di sini: 167 berkas di folder
+unggahan percakapan semuanya tangkapan layar aplikasi, ditambah logo dan tiga
+ilustrasi laundry lama (`public/images/slide1-3.png`) yang jelas bukan papan
+Bunga. Karena itu dibangun dulu jalan masuknya — bukan data karangan.
+
+### 47.2 Yang dibangun
+
+| Berkas | Peran |
+| --- | --- |
+| `app/Support/CatalogImport.php` | bagian murni: pindai folder, tafsir CSV, nama dari berkas, varian, harga, satuan, perkecil foto (GD). Tanpa basis data/Storage sehingga bisa diuji tanpa MySQL. |
+| `app/Support/CatalogImporter.php` | mesin impor: rencana + validasi, lalu tulis kategori/produk/varian/galeri dalam transaksi; idempoten. |
+| `app/Console/Commands/ImportCatalog.php` | `php artisan simalun:import-catalog <folder> [--template] [--dry-run] [--replace] …` |
+| `database/seeders/CatalogSeeder.php` | data contoh dari `database/seeders/foto/`; folder kosong = dilewati dengan pesan. |
+| `docs/IMPOR-KATALOG.md` | panduan dua jalur (push ke branch vs impor lokal), format CSV, pemecahan masalah. |
+
+### 47.3 Aturan yang dipegang
+
+1. **Harga tidak dikarang.** Baris tanpa harga ditolak dengan nomor barisnya;
+   `--harga=` hanya mengisi baris yang memang belum punya harga.
+2. **Idempoten.** Produk dicari berdasarkan (kategori, nama); path tujuan foto
+   diturunkan dari nama produk + nama berkas. Impor ulang tidak menggandakan
+   apa pun.
+3. **Stok tidak diturunkan diam-diam** bila masih ada pesanan yang menahan
+   tanggal — sama seperti aturan panel admin.
+4. **Foto dikelola aplikasi**, bukan ditautkan ke folder luar: dikecilkan ke
+   1600 px (JPEG 82) lalu disimpan di `catalog/photos/` pada disk `public`.
+5. **Foto produksi tidak wajib masuk Git.** Jalur B menjalankan importer di
+   mesin pengguna; hanya jalur A (foto contoh) yang di-commit.
+
+### 47.4 Bukti
+
+- `php -l` bersih untuk keenam berkas baru.
+- Uji murni via php-wasm — **31 lolos / 0 gagal**: tebakan nama berkas,
+  kategori dari subfolder, CSV ber-header maupun tanpa header, pemisah `;`,
+  harga `Rp 1.250.000` → `1250000`, varian `Merah:#c0392b;Biru:#1f6feb=foto.jpg`,
+  template CSV, dan pengecilan foto 2400 px → 1600 px JPEG.
+- Harness PHP `ALL` — **4553 lolos / 9 gagal (lingkungan) / 7 dilewati**; angka
+  9 dan 7 sama seperti §43/§45, sedangkan asersi bertambah 36 dari tes baru.
+- `tools/lint-blade.php` — 90 view, 0 galat sintaks.
+- Tes DB `CatalogImportTest` (7 kasus: produk/foto/varian, impor ulang tanpa
+  duplikat, dry-run tanpa tulisan, harga kosong ditolak, foto hilang dilaporkan,
+  mode tanpa manifest, `--replace`) menunggu dijalankan di mesin pengguna karena
+  sandbox tanpa MySQL.
+
+### 47.5 Koreksi tes yang menyertai
+
+- `EditorSetupTest` dulu justru **mewajibkan** `**/vendor/**` dikecualikan dari
+  Intelephense. Itu sumber 116 "Problems" palsu (§46), jadi asersinya dibalik:
+  vendor harus terindeks, tetapi tetap dikecualikan dari `files.watcherExclude`.
+- Teks perintah memakai sapaan "kamu", sesuai aturan `ViewCopyTest`.

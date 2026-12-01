@@ -35,8 +35,15 @@ class EditorSetupTest extends TestCase
 
         $kecuali = $setelan['intelephense.files.exclude'] ?? [];
         $this->assertContains('**/storage/framework/views/**', $kecuali, 'View terkompilasi harus dikeluarkan dari analisis.');
-        $this->assertContains('**/vendor/**', $kecuali);
         $this->assertContains('**/node_modules/**', $kecuali);
+
+        // `vendor/` justru HARUS terindeks: di situlah base_path(), assertSame(),
+        // dan facade Illuminate didefinisikan. Mengecualikannya membuat 116
+        // "Problems" palsu di berkas tes (AUDIT §46), jadi ia hanya dikeluarkan
+        // dari pemantauan berkas dan pencarian — bukan dari indeks simbol.
+        $this->assertFalse(in_array('**/vendor/**', $kecuali, true), 'Vendor tidak boleh dikecualikan dari indeks Intelephense.');
+        $this->assertTrue(in_array('vendor', $setelan['intelephense.environment.includePaths'] ?? [], true), 'Vendor harus masuk daftar indeks.');
+        $this->assertArrayHasKey('**/vendor/**', $setelan['files.watcherExclude'] ?? [], 'Watcher tetap boleh melewati vendor.');
 
         // Folder hasil kompilasi juga tidak perlu dipantau maupun ditelusuri.
         $this->assertArrayHasKey('**/storage/framework/views/**', $setelan['files.watcherExclude'] ?? []);

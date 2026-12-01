@@ -1,0 +1,203 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\RentalCategory;
+use App\Models\RentalProduct;
+use App\Models\RentalProductImage;
+use App\Models\RentalProductVariant;
+use App\Support\CatalogImporter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Impor katalog dari folder foto + manifest CSV.
+ *
+ * Berkas gambarnya PNG 1×1 yang ditanam di tes, jadi tes ini tidak butuh foto
+ * asli maupun GD. Disk `public` dipalsukan supaya tidak ada berkas yang
+ * tertinggal di storage sungguhan.
+ */
+class CatalogImportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $akar = '';
+
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+
+        $this->akar = sys_get_temp_dir().DIRECTORY_SEPARATOR.'impor-katalog-'.getmypid().'-'.uniqid();
+        mkdir($this->akar.DIRECTORY_SEPARATOR.'Wisuda', 0777, true);
+        mkdir($this->akar.DIRECTORY_SEPARATOR.'Acara', 0777, true);
+
+        file_put_contents($this->akar.'/Wisuda/papan-wisuda-01.png', base64_decode(self::PNG));
+        file_put_contents($this->akar.'/Wisuda/papan-wisuda-02.png', base64_decode(self::PNG));
+        file_put_contents($this->akar.'/Acara/papan-acara-01.png', base64_decode(self::PNG));
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (['Wisuda/papan-wisuda-01.png', 'Wisuda/papan-wisuda-02.png', 'Acara/papan-acara-01.png', 'katalog.csv'] as $berkas) {
+            @unlink($this->akar.DIRECTORY_SEPARATOR.$berkas);
+        }
+        @rmdir($this->akar.DIRECTORY_SEPARATOR.'Wisuda');
+        @rmdir($this->akar.DIRECTORY_SEPARATOR.'Acara');
+        @rmdir($this->akar);
+
+        parent::tearDown();
+    }
+
+    private function manifest(string $isi): string
+    {
+        $jalur = $this->akar.DIRECTORY_SEPARATOR.'katalog.csv';
+        file_put_contents($jalur, $isi);
+
+        return $jalur;
+    }
+
+    private function importer(?string $manifest = null, array $opsi = []): CatalogImporter
+    {
+        return new CatalogImporter($this->akar, $opsi + ['manifest' => $manifest, 'satuan' => 'day', 'stok' => 2]);
+    }
+
+    public function test_impor_membuat_kategori_produk_foto_dan_varian(): void
+    {
+        $manifest = $this->manifest(
+            "berkas,kategori,nama,ukuran,deskripsi,harga,satuan,stok,varian\n"
+            ."Wisuda/papan-wisuda-01.png,Wisuda,Papan Wisuda Akrilik,60x120,Contoh deskripsi,225000,day,3,Merah:#c0392b;Biru:#1f6feb\n"
+            ."Wisuda/papan-wisuda-02.png|Acara/papan-acara-01.png,Wisuda,Papan Wisuda Kertas,,,175000,hari,2,\n"
+        );
+
+        $hasil = $this->importer($manifest)->jalankan(false, function (string $baris) {});
+
+        $this->assertSame(2, $hasil['ringkasan']['baru']);
+        $this->assertSame(2, $hasil['ringkasan']['foto']);
+        $this->assertSame(2, $hasil['ringkasan']['varian']);
+        $this->assertSame([], $hasil['peringatan']);
+
+        $wisuda = RentalCategory::where('name', 'Wisuda')->firstOrFail();
+        $produk = RentalProduct::where('rental_category_id', $wisuda->id)->where('name', 'Papan Wisuda Akrilik')->firstOrFail();
+
+        $this->assertSame(225000, (int) $produk->base_price);
+        $this->assertSame('day', $produk->price_unit);
+        $this->assertSame(3, (int) $produk->stock);
+        $this->assertSame('60x120', $produk->size);
+        $this->assertSame(1, RentalProductImage::where('rental_product_id', $produk->id)->count());
+
+        $foto = RentalProductImage::where('rental_product_id', $produk->id)->firstOrFail();
+        Storage::disk('public')->assertExists($foto->path);
+        $this->assertStringStartsWith('catalog/photos/', $foto->path);
+
+        $this->assertSame(['Biru', 'Merah'], RentalProductVariant::where('rental_product_id', $produk->id)
+            ->orderBy('name')->pluck('name')->all(), 'Dua varian tersimpan untuk produk pertama.');
+
+        // Produk kedua memakai dua foto sekaligus dari dua subfolder berbeda.
+        $kedua = RentalProduct::where('name', 'Papan Wisuda Kertas')->firstOrFail();
+        $this->assertSame(2, RentalProductImage::where('rental_product_id', $kedua->id)->count());
+        $this->assertSame(175000, (int) $kedua->base_price);
+    }
+
+    public function test_impor_bisa_diulang_tanpa_menggandakan_apa_pun(): void
+    {
+        $manifest = $this->manifest(
+            "berkas,kategori,nama,harga,satuan,stok\n"
+            ."Wisuda/papan-wisuda-01.png,Wisuda,Papan Wisuda Akrilik,225000,day,3\n"
+        );
+
+        $this->importer($manifest)->jalankan(false, function (string $baris) {});
+        $kedua = $this->importer($manifest)->jalankan(false, function (string $baris) {});
+
+        $this->assertSame(1, $kedua['ringkasan']['diperbarui']);
+        $this->assertSame(0, $kedua['ringkasan']['baru']);
+        $this->assertSame(0, $kedua['ringkasan']['foto'], 'Path foto tujuan sama, jadi tidak disalin ulang.');
+        $this->assertSame(1, RentalCategory::count());
+        $this->assertSame(1, RentalProduct::count());
+        $this->assertSame(1, RentalProductImage::count());
+    }
+
+    public function test_dry_run_tidak_menulis_apa_pun(): void
+    {
+        $manifest = $this->manifest(
+            "berkas,kategori,nama,harga\n"
+            ."Wisuda/papan-wisuda-01.png,Wisuda,Papan Wisuda Akrilik,225000\n"
+        );
+
+        $catatan = [];
+        $hasil = $this->importer($manifest)->jalankan(true, function (string $teks) use (&$catatan) {
+            $catatan[] = $teks;
+        });
+
+        $this->assertSame(1, $hasil['ringkasan']['baru']);
+        $this->assertSame(0, RentalCategory::count());
+        $this->assertSame(0, RentalProduct::count());
+        $this->assertSame(0, RentalProductImage::count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertCount(1, $catatan);
+        $this->assertStringStartsWith('[baru] Papan Wisuda Akrilik', $catatan[0]);
+    }
+
+    public function test_baris_tanpa_harga_ditolak_dengan_nomor_baris(): void
+    {
+        $manifest = $this->manifest(
+            "berkas,kategori,nama,harga\n"
+            ."Wisuda/papan-wisuda-01.png,Wisuda,Papan Wisuda Akrilik,\n"
+        );
+
+        $rencana = $this->importer($manifest)->rencana($manifest);
+
+        $this->assertNotSame([], $rencana['galat']);
+        $this->assertStringContainsString('baris 2', $rencana['galat'][0]);
+        $this->assertStringContainsString('harga belum diisi', $rencana['galat'][0]);
+    }
+
+    public function test_foto_yang_hilang_dilaporkan_bukan_diam_diam(): void
+    {
+        $manifest = $this->manifest(
+            "berkas,kategori,nama,harga\n"
+            ."Wisuda/tidak-ada.png,Wisuda,Papan Hilang,100000\n"
+        );
+
+        $rencana = $this->importer($manifest)->rencana($manifest);
+
+        $this->assertStringContainsString('tidak ditemukan', implode(' ', $rencana['galat']));
+    }
+
+    public function test_tanpa_manifest_setiap_foto_menjadi_produk_dengan_kategori_dari_subfolder(): void
+    {
+        $importer = $this->importer(null, ['harga' => 150000]);
+        $hasil = $importer->jalankan(false, function (string $baris) {});
+
+        $this->assertSame(3, $hasil['ringkasan']['baru']);
+        $this->assertSame(3, RentalProduct::count());
+        $this->assertSame(2, RentalCategory::count(), 'Wisuda dan Acara.');
+        $this->assertTrue(RentalProduct::where('name', 'Papan Wisuda')->exists());
+    }
+
+    public function test_replace_membersihkan_galeri_lama(): void
+    {
+        $pertama = $this->manifest(
+            "berkas,kategori,nama,harga\n"
+            ."Wisuda/papan-wisuda-01.png,Wisuda,Papan Wisuda Akrilik,225000\n"
+        );
+        $this->importer($pertama)->jalankan(false, function (string $baris) {});
+
+        $produk = RentalProduct::firstOrFail();
+        $fotoLama = RentalProductImage::firstOrFail()->path;
+
+        $kedua = $this->manifest(
+            "berkas,kategori,nama,harga\n"
+            ."Wisuda/papan-wisuda-02.png,Wisuda,Papan Wisuda Akrilik,225000\n"
+        );
+        $this->importer($kedua, ['replace' => true])->jalankan(false, function (string $baris) {});
+
+        $this->assertSame(1, RentalProductImage::where('rental_product_id', $produk->id)->count());
+        Storage::disk('public')->assertMissing($fotoLama);
+        $this->assertTrue(RentalProductImage::where('rental_product_id', $produk->id)->first()->path !== $fotoLama);
+    }
+}
