@@ -1560,3 +1560,79 @@ tidak berubah — dan tes memastikan angka dasarnya tetap 34/40/40/36.
 - Pemeriksaan markup tamu: 0 kelas tanpa aturan CSS, 0 id ganda, 0
   `aria-describedby` ganda, 0 rujukan putus, 0 formulir POST tanpa CSRF, 0
   tombol tanpa `type`, 0 `href="#"`.
+
+## 28. Sintaks Blade: 88 view diperiksa, 0 blok menggantung
+
+### 28.1 Masalah yang hendak dijawab
+
+Galat `ParseError: unexpected token "endif"` (atau `"endforeach"`) tidak
+muncul saat berkas ditulis, melainkan saat halaman dirender: Blade mengubah
+`@if … @endif` menjadi `if (…): … endif;`, dan bila satu penutup hilang, PHP
+baru mengeluh ketika view itu dikompilasi. Akibatnya satu berkas rusak bisa
+lolos berhari-hari sampai ada yang membuka halamannya.
+
+### 28.2 Hitungan mentah menyesatkan — kesalahan pertama saya
+
+Pemeriksa cepat berbasis regex (hitung `@if` vs `@endif`, `@foreach` vs
+`@endforeach`) melaporkan **25 dari 88 view bermasalah**. Semuanya palsu:
+
+- `@section('judul', route('admin.rental.orders', ['status' => 'pending']))`
+  adalah bentuk satu baris yang **tidak** punya `@endsection`; hitungan
+  mentah menagihnya.
+- `@empty` di tengah `@forelse` adalah penanda tengah, bukan pembuka blok
+  yang butuh `@endempty`.
+- `@enderror`, `@endauth`, `@endguest`, `@endisset` tidak dikenali sebagai
+  penutup sehingga setiap `@error(...)` tampak menggantung.
+
+Kesimpulan: keseimbangan direktif hanya bisa diperiksa oleh pengurai kecil
+yang tahu bentuk-bentuk di atas, bukan oleh pencacah kata.
+
+### 28.3 Yang dibuat
+
+`tests/Feature/BladeDirectiveBalanceTest.php` (5 tes):
+
+1. **Pengurai** membaca tiap view, membuang lebih dulu bagian yang bukan
+   direktif — komentar `{{-- --}}`, isi `@verbatim … @endverbatim`, dan isi
+   blok `@php … @endphp` — sambil mempertahankan jumlah barisnya agar nomor
+   baris pada pesan galat tetap tepat. `@@if` diperlakukan sebagai teks
+   biasa. `@empty` polos dibedakan dari `@empty($x)`; `@php(...)` satu
+   ekspresi tidak dianggap membuka blok. Pembuka ditumpuk, penutup dicocokkan,
+   dan pesan galat menyebut baris pembuka sekaligus penutup yang diharapkan.
+2. **Uji mutu pemeriksa** (agar tidak "selalu hijau"): teks rusak
+   `@if → @foreach → @endif` harus dilaporkan sebagai blok tertukar,
+   `@if` tanpa penutup sebagai "tidak pernah ditutup", `@endif` sendirian
+   sebagai "tanpa blok yang dibuka", dan teks seimbang (termasuk
+   `@forelse/@empty/@endforelse`) tidak boleh dilaporkan.
+3. **Direktif di dalam komentar, `@php`, dan `@verbatim` diabaikan.**
+4. **`@@if` bukan direktif.**
+5. **Seluruh view** (`resources/views/**/*.blade.php`) diperiksa sekaligus,
+   dengan syarat minimal 80 berkas agar tes tidak lolos diam-diam ketika
+   penelusuran direktori salah. Ditambah pemeriksaan khusus
+   `rental/daily-sheet.blade.php` dan `rental/vouchers.blade.php`.
+
+### 28.4 Hasil
+
+- **88 view diperiksa, 0 blok menggantung, 0 penutup berlebih.**
+- `rental/daily-sheet.blade.php`: 5 `@if`/5 `@endif`, 2 `@foreach`/
+  2 `@endforeach`, 2 `@else` — seimbang.
+- `rental/vouchers.blade.php`: 6 `@if`/6 `@endif`, 7 `@error`/7 `@enderror`,
+  2 `@php`/2 `@endphp`, 2 `@foreach`/2 `@endforeach`, 1 `@forelse`/
+  1 `@endforelse` dengan 1 `@empty` di dalamnya — seimbang.
+- Bukti silang: seluruh view juga diurai menjadi PHP lalu dilinting
+  (`php -l`): **88/88 tanpa galat sintaks**.
+- Gabungan `/tmp/uji-tampilan.php`: **663 pernyataan lolos, 0 gagal**
+  (sebelumnya 651; +12 dari kelas baru).
+
+### 28.5 Bila galat masih muncul di server
+
+Karena view di repo ini seimbang, `ParseError` yang tersisa hampir pasti
+berasal dari **view terkompilasi lama** di `storage/framework/views/` —
+Laravel memuat berkas hasil kompilasi itu, bukan `.blade.php` aslinya.
+Urutan yang disarankan:
+
+1. `php artisan view:clear`
+2. buka ulang halaman; bila masih galat: `php artisan optimize:clear`
+3. kirim jejak galat lengkap. Baris pertama jejak menyebut berkas seperti
+   `storage/framework/views/ab12cd….php`; nama hash itu bisa dicocokkan
+   dengan view sumbernya, dan nomor barisnya menunjuk baris di view sumber.
+   Tanpa jejak itu, perbaikan hanya menebak.
