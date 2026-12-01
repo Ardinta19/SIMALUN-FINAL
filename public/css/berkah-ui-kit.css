@@ -1985,6 +1985,24 @@ h1, h2, h3 {
     font-weight: 700;
 }
 
+/* Harga sewa satu papan di dalam kartu detail pesanan. Dulu angka ini hidup di
+   daftar ringkas terpisah di atas kartu; setelah daftar itu digabung ke kartu,
+   harga ikut pindah ke sini — satu baris, angka dulu, satuan kecil di kanan. */
+.bk-unit-price {
+    margin: 6px 0 2px;
+    color: #4b1f2d;
+    font-size: var(--bk-fs-sm);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-unit-price small {
+    margin-left: 4px;
+    color: #6b4b55;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 700;
+}
+
 /* Semua label harga memakai digit tabular — satu aturan untuk kartu katalog,
    halaman detail, checkout, dan halaman pesanan. Lebar "1" dan "8" sama, jadi
    baris tidak bergeser saat angka mendarat atau saat jumlah unit berubah. */
@@ -2030,3 +2048,7 @@ html[data-theme="dark"] .bk-items__num {
 html[data-theme="dark"] .bk-items__addons { color: var(--theme-ink, #eadfe3); }
 
 html[data-theme="dark"] .bk-items__price { color: var(--theme-accent-text, #ffc0d0); }
+
+html[data-theme="dark"] .bk-unit-price { color: var(--theme-accent-text, #ffc0d0); }
+
+html[data-theme="dark"] .bk-unit-price small { color: var(--theme-ink-mid, #c2aab3); }

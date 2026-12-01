@@ -65,6 +65,27 @@ class FrontendAssetsTest extends TestCase
         }
     }
 
+    /**
+     * Sisa hasil `npm run build` tidak boleh ikut terkomit.
+     *
+     * `public/build/` berisi manifest dan bundel Vite yang tidak dirujuk satu view
+     * pun (`@vite` tidak dipakai di mana pun, lihat tes di atas). Direktori itu
+     * hanya sisa percobaan build di komputer pengembang: 156 KB yang membuat
+     * orang bertanya "apakah aset ini yang dipakai?". Sudah diabaikan git dan
+     * aman dihapus kapan saja.
+     */
+    public function test_hasil_build_vite_tidak_pernah_ikut_terkomit(): void
+    {
+        $ignore = (string) file_get_contents(base_path('.gitignore'));
+
+        $this->assertStringContainsString('/public/build', $ignore);
+        $this->assertStringContainsString('/public/hot', $ignore);
+
+        // Tidak ada satu view pun yang memakai @vite, jadi hasil build tidak
+        // pernah dirujuk saat halaman dirender.
+        $this->assertStringNotContainsString('@vite(', implode("\n", array_values($this->views())));
+    }
+
     public function test_semua_berkas_aset_public_dipakai(): void
     {
         $sumber = implode("\n", array_values($this->views()));

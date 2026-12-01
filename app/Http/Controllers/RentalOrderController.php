@@ -16,6 +16,7 @@ use App\Services\RentalVouchers;
 use App\Services\RentalPaymentDeadline;
 use App\Services\RentalNotifications;
 use App\Support\SearchText;
+use App\Support\UnitPaymentState;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -383,7 +384,12 @@ class RentalOrderController extends Controller
         $paymentSettings = RentalPaymentSetting::find(1);
         $unitNumber = $order->units()->where('id', '<=', $unit->id)->count();
         $productRating = DB::table('rental_product_reviews')->where('rental_order_unit_id', $unit->id)->value('rating');
-        return view('rental.unit', compact('order', 'unit', 'paymentSettings', 'unitNumber', 'productRating'));
+        // Aturan pembayaran dan tenggat dihitung di sini, bukan di Blade:
+        // tampilan hanya membaca hasilnya, sehingga aturan yang sama dapat diuji
+        // tanpa merender halaman dan tidak bisa berbeda dari penjaga server.
+        $bayar = UnitPaymentState::for($unit);
+        $latestPreview = $unit->previews->first();
+        return view('rental.unit', compact('order', 'unit', 'paymentSettings', 'unitNumber', 'productRating', 'bayar', 'latestPreview'));
     }
 
     public function index(Request $request)

@@ -2342,3 +2342,118 @@ saat perlu (`$trackedUnits = $trackingTampil ? RentalOrderUnit::with(` …
 - Harness `ALL` → **4454 lolos / 12 gagal** (semua kegagalan lingkungan);
   `CustomerTrackingPlacementTest` 7/0.
 - Yang menunggu mesin pengguna: `RentalCustomerSearchTest` (butuh basis data).
+
+## 39. T3 — satu daftar unit di detail pesanan
+
+### 39.1 Masalahnya
+
+`rental/show.blade.php` mencetak **dua** daftar unit:
+
+1. `@include('rental._ordered_items')` — ringkasan: nomor, nama, warna, status,
+   tanggal, item tambahan, harga;
+2. `.items` — kartu tiap papan: nama, warna, status, langkah progres, tanggal,
+   penerima, item tambahan, tombol tindakan.
+
+Isinya nyaris sama. Yang benar-benar hanya ada di daftar pertama adalah
+**harga**; sisanya pengulangan. Akibatnya halaman pesanan dua kali lebih panjang
+dari yang perlu, dan pembaca mengira dua daftar itu menyajikan hal berbeda.
+
+### 39.2 Perbaikan
+
+- `_ordered_items` **tidak lagi** dipakai di halaman pelanggan. Partial itu tetap
+  dipakai `checkout` dan `admin-detail` (di admin hanya untuk pesanan multi-unit
+  — pola yang sudah ada di sana).
+- Data tetap dinormalkan lewat `App\Support\OrderedItems::fromUnits()`, dihitung
+  **sekali** di awal halaman, lalu kartu membaca barisnya lewat
+  `$items[$loop->index]`.
+- Ke dalam kartu dipindah: **harga sewa** (`bk-unit-price`, `Rp X / hari` atau
+  `Rp X / paket N hari`) dan **contoh warna** varian (`bk-swatch`).
+- Di kepala pesanan ditambah satu baris: `Sewa N papan: Rp X`, dengan catatan
+  kecil bahwa unit yang dibatalkan tidak dihitung. Labelnya sengaja "Sewa",
+  bukan "Total": ongkos antar tidak termasuk dan disetujui terpisah per papan.
+- Aturan penamaan harga mengikuti putaran 36: satu angka + satuan, tidak diulang.
+
+### 39.3 Penjaga
+
+`OrderedItemsTest::test_detail_pesanan_pelanggan_tidak_mengulang_daftar_unit`
+memaku: tidak ada include `_ordered_items`, tepat satu
+`data-bk-reveal-group="units"`, `OrderedItems::fromUnits`, `bk-unit-price`,
+`$item['price_amount']`, `bk-swatch`, dan pengecualian unit batal pada total.
+`test_partial_dipakai_checkout_dan_admin` menggantikan daftar tiga berkas lama
+(show dikeluarkan dengan alasan yang ditulis di tes).
+
+## 40. T6 — aturan tenggat dan rating keluar dari Blade
+
+### 40.1 Rating: satu aturan, dua salinan
+
+Syarat "pesanan boleh dinilai" ditulis dua kali: di
+`RentalFeedbackController::orderRating()` (penjaga kiriman) dan di
+`rental/show.blade.php` (`$ratingGrace`, `$ratingSettled`). Satu perubahan di
+sisi server bisa meninggalkan formulir yang tetap tampil padahal kirimannya
+pasti ditolak.
+
+Sekarang keduanya memakai `App\Support\OrderRating`:
+`graceCutoff()`, `unitSettled()`, `eligible()`, `rejectionMessage()`.
+Formulir: `@elseif(\App\Support\OrderRating::eligible($order->units))`.
+Controller: `if (! OrderRating::eligible($units)) throw … rejectionMessage()`.
+
+### 40.2 Pembayaran: `app()` di dalam tampilan
+
+`rental/unit.blade.php` membuat dua layanan langsung dari Blade
+(`RentalPaymentDeadline`, `RentalDesignDeadline`) lalu memakai hasilnya di
+belasan tempat — termasuk `$deadlinePolicy->graceDeadline($unit)` di tengah
+paragraf. Aturan bisnis yang hidup di tampilan tidak bisa diuji tanpa merender
+halaman.
+
+Sekarang `App\Support\UnitPaymentState::for($unit)` menghitung semuanya sekali
+(`netPaid`, `pendingAmount`, `payable`, `lateEligible`, `canSubmit`,
+`graceDeadlineBatas`, `graceDeadline`, `designDeadline`, `designOverridden`)
+dan pengendali `customerUnit()` mengirimkannya sebagai `$bayar`. Tampilan
+tinggal membaca `$bayar->…` — 53 rujukan, tanpa satu pun `app()`.
+
+Dua batas tenggang tetap dipisah dengan sengaja: `graceDeadlineBatas` (batas
+kirim bukti, selalu ada) dan `graceDeadline` (hanya diisi bila unit batal karena
+`payment_timeout`). Menggabungkannya akan membuat kalimat pembatalan muncul di
+unit yang tidak batal.
+
+### 40.3 Bukti
+
+- `OrderRatingTest` — 4 tes perilaku (dilewati di harness tanpa Carbon/Eloquent,
+  berjalan di mesin pengguna) + 1 tes paritas sumber.
+- Verifikasi logika di sandbox lewat `/tmp/cek/cek-rating.php` dengan stub
+  Carbon/Eloquent: **10 lulus / 0 gagal** (batal, kembali, produksi, pending,
+  acara 30 hari lalu, acara 2 hari lalu, campuran, ada yang belum, semua batal,
+  tanpa unit).
+- `UnitPaymentRuleTest` — 4 tes: tampilan tanpa `app()`, pengendali menghitung
+  sekali, kelas memuat semua aturan lama, dua batas tenggang tetap terpisah.
+
+## 41. T8 — `public/build/` dan keputusan T5
+
+### 41.1 `public/build/` bukan beban repo
+
+Audit awal menyebut "berat repo". Setelah diperiksa: direktori itu **tidak
+terlacak** (`git ls-files public/build` kosong) dan sudah diabaikan lewat baris
+`/public/build` + `/public/hot` di `.gitignore`. Yang tersisa hanyalah 156 KB di
+komputer pengembang setelah percobaan `npm run build`, dan tidak satu view pun
+memakai `@vite`, jadi hasil build itu tidak pernah dirujuk saat halaman dirender.
+
+Karena itulah **tidak ada yang dihapus dari git** — tidak ada yang bisa dihapus.
+Yang ditambahkan hanya penjaga agar hasil build tidak pernah ikut terkomit:
+`FrontendAssetsTest::test_hasil_build_vite_tidak_pernah_ikut_terkomit`.
+Bila ingin membersihkan cakram: `rm -rf public/build` (aman, tidak dirujuk).
+
+### 41.2 T5 ditolak atas keputusan pengguna
+
+Rencana memindahkan `berkah-variants.js`, `berkah-price.js`,
+`berkah-cart-live.js`, `berkah-scramble.js`, `berkah-search.js` ke `@push('scripts')`
+dan memuat `berkah-controls.js` (100 KB) hanya di halaman ber-`<select>`/`date`/
+`number` **tidak dikerjakan**. Pengguna memilih keduanya tetap global:
+
+- kontrol form tetap di semua halaman — tidak ada kotak pilihan yang tampil beda
+  antarhalaman;
+- skrip katalog/keranjang tetap dimuat di semua halaman.
+
+Konsekuensi yang diterima: dasbor, notifikasi, keranjang, profil, alamat, dan
+bantuan tetap memuat ±129 KB skrip yang tidak dipakainya. **Jangan tawarkan
+pemindahan ini lagi** kecuali pengguna memintanya sendiri. Animasi (GSAP,
+ScrollTrigger, Lenis, reveal) tetap utuh seperti sebelumnya.

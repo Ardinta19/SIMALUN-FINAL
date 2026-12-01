@@ -28,11 +28,12 @@ class OrderedItemsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_partial_dipakai_checkout_pesanan_pelanggan_dan_admin(): void
+    public function test_partial_dipakai_checkout_dan_admin(): void
     {
+        // Detail pesanan pelanggan sengaja tidak lagi memakai partial ini: kartu
+        // tiap papan sudah memuat semua isinya (lihat tes di bawah).
         foreach ([
             'resources/views/rental/checkout.blade.php',
-            'resources/views/rental/show.blade.php',
             'resources/views/rental/admin-detail.blade.php',
         ] as $berkas) {
             $view = (string) file_get_contents(base_path($berkas));
@@ -40,6 +41,38 @@ class OrderedItemsTest extends TestCase
             $this->assertStringContainsString("@include('rental._ordered_items'", $view, $berkas.' harus memakai partial daftar item.');
             $this->assertStringContainsString('App\\Support\\OrderedItems::', $view, $berkas.' harus memakai data hasil normalisasi.');
         }
+    }
+
+    /**
+     * Detail pesanan pelanggan hanya boleh punya SATU daftar unit.
+     *
+     * Dulu `_ordered_items` mencetak ringkasan (nomor, nama, warna, status,
+     * tanggal, harga) lalu tepat di bawahnya kartu tiap papan mencetak hal yang
+     * sama. Pembaca mengira dua daftar itu berisi hal berbeda, dan halamannya
+     * jadi dua kali lebih panjang dari yang perlu. Sekarang hanya kartu yang
+     * tersisa; harga dan contoh warna dipindah ke dalamnya, dan total sewa
+     * dicetak sekali di kepala pesanan.
+     */
+    public function test_detail_pesanan_pelanggan_tidak_mengulang_daftar_unit(): void
+    {
+        $show = (string) file_get_contents(resource_path('views/rental/show.blade.php'));
+
+        $this->assertStringNotContainsString("@include('rental._ordered_items'", $show);
+        $this->assertSame(1, substr_count($show, 'data-bk-reveal-group="units"'), 'Hanya boleh ada satu daftar unit.');
+
+        // Data tetap dinormalkan lewat satu sumber.
+        $this->assertStringContainsString('App\\Support\\OrderedItems::fromUnits', $show);
+
+        // Barang bawaan daftar ringkas yang dipindah ke kartu, bukan dihapus.
+        $this->assertStringContainsString("\$item = \$items[\$loop->index] ?? null;", $show);
+        $this->assertStringContainsString('bk-unit-price', $show);
+        $this->assertStringContainsString("\$item['price_amount']", $show);
+        $this->assertStringContainsString("\$item['price_note'] ?? (\$item['price_unit'] === 'day' ? 'hari' : 'acara')", $show);
+        $this->assertStringContainsString('bk-swatch', $show);
+
+        // Total sewa: unit yang dibatalkan tidak ikut dihitung.
+        $this->assertStringContainsString("reject(fn (\$unit) => \$unit->status === 'cancelled')", $show);
+        $this->assertStringContainsString('Sewa {{ $unitDitagih->count() }} papan', $show);
     }
 
     public function test_partial_menampilkan_nomor_nama_warna_tanggal_item_tambahan_dan_harga(): void
