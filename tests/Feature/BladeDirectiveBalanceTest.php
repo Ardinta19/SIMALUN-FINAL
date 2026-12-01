@@ -107,6 +107,23 @@ class BladeDirectiveBalanceTest extends TestCase
             $baris = substr_count(substr($isi, 0, $i), "\n") + 1;
             $i += strlen($cocok[0]);
 
+            /*
+             * Blade hanya mengenali direktif yang didahului batas kata
+             * (`/\B@/` pada parseToken()). Akibatnya `WIB@if($x) … @endif`
+             * TIDAK dikompilasi menjadi `if (…)`: bagian `@if` tampil apa
+             * adanya sebagai teks, sedangkan `@endif` tetap jadi `endif;`
+             * sehingga render melempar `ParseError: unexpected token "endif"`.
+             * Dulu pemeriksa ini menghitung keduanya sebagai sepasang, jadi
+             * berkasnya dinyatakan seimbang padahal halamannya pasti 500.
+             */
+            $sebelum = $i - strlen($cocok[0]) - 1;
+            $kata_sebelum = $sebelum >= 0 && preg_match('/[A-Za-z0-9_]/', $isi[$sebelum]) === 1;
+            if ($kata_sebelum && (isset(self::PASANGAN[$nama]) || in_array($nama, self::TENGAH, true))) {
+                $galat[] = "baris {$baris}: @{$nama} menempel langsung pada kata sebelumnya, jadi tidak dibaca Blade sebagai direktif (beri spasi)";
+
+                continue;
+            }
+
             // Apakah direktif ini langsung diikuti tanda kurung?
             $j = $i;
             while ($j < $panjang && ($isi[$j] === ' ' || $isi[$j] === "\t")) {
@@ -183,6 +200,16 @@ class BladeDirectiveBalanceTest extends TestCase
         $this->assertSame([], $this->periksa($contoh), 'direktif di dalam komentar/@php/@verbatim tidak dihitung');
     }
 
+    public function test_direktif_menempel_pada_kata_dilaporkan(): void
+    {
+        // Kasus nyata: `WIB@if(...)` di lembar cetak dan `sewa@if($sisa)` di voucher.
+        $galat = $this->periksa("<p>Dicetak 22/11/2026 WIB@if(\$u) · oleh {{\$u->name}}@endif</p>\n");
+        $this->assertStringContainsString('menempel', implode(' | ', $galat));
+
+        $rapi = "<p>Dicetak 22/11/2026 WIB @if(\$u) · oleh {{\$u->name}} @endif</p>\n";
+        $this->assertSame([], $this->periksa($rapi), 'versi berspasi tidak boleh dilaporkan');
+    }
+
     public function test_at_ganda_bukan_direktif(): void
     {
         $this->assertSame([], $this->periksa("Tulis @@if(\$a) untuk menampilkan contoh.\n"));
@@ -210,7 +237,7 @@ class BladeDirectiveBalanceTest extends TestCase
 
     public function test_halaman_pesanan_harian_dan_voucher_ikut_diperiksa(): void
     {
-        foreach (['rental/daily-sheet.blade.php', 'rental/vouchers.blade.php'] as $relatif) {
+        foreach (['rental/daily-sheet.blade.php', 'rental/return-sheet.blade.php', 'rental/vouchers.blade.php'] as $relatif) {
             $jalur = base_path('resources/views/'.$relatif);
             $this->assertTrue(is_file($jalur), $relatif.' harus ada');
             $this->assertSame([], $this->periksa((string) file_get_contents($jalur)), $relatif.' harus seimbang');

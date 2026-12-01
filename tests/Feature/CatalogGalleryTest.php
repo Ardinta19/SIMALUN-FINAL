@@ -76,7 +76,7 @@ class CatalogGalleryTest extends TestCase
         // Warna baru bisa dibuat sekaligus dengan fotonya, tanpa pindah bagian.
         $this->assertStringContainsString("'new_variant_name' => ['nullable', 'string', 'max:60']", $controller);
         $this->assertStringContainsString('$product->variants()->create([', $controller);
-        $this->assertStringContainsString("'name' => $namaWarnaBaru", $controller);
+        $this->assertStringContainsString("'name' => \$namaWarnaBaru", $controller);
         $this->assertStringContainsString("Pilih warna yang sudah ada, atau isi warna baru — tidak keduanya.", $controller);
         $this->assertStringContainsString("Papan ini sudah punya warna bernama ", $controller);
     }
@@ -146,7 +146,7 @@ class CatalogGalleryTest extends TestCase
         $kartu = $this->baca('resources/views/catalog/index.blade.php');
         $controller = $this->baca('app/Http/Controllers/RentalCatalogController.php');
 
-        $this->assertStringContainsString('@if($mulaiDari)<span class="bk-hero-price">Mulai <b>Rp {{ number_format($mulaiDari[\'harga\'], 0, \',\', \'.\') }}</b> per {{ $mulaiDari[\'unit\'] }}', $kartu);
+        $this->assertStringContainsString('@if($mulaiDari)<span class="bk-hero-price">Mulai <b>Rp {{ number_format($mulaiDari[\'harga\'], 0, \',\', \'.\') }}</b> per {{ $mulaiDari[\'unit\'] }}</span>@endif', $kartu);
         $this->assertStringContainsString('@if($mulaiDari)', $kartu);
         // Angka tidak boleh ditulis tangan di hero.
         $this->assertStringNotContainsString('Rp 150.000', $kartu);
@@ -155,8 +155,14 @@ class CatalogGalleryTest extends TestCase
         // Katalog kosong → tidak ada angka sama sekali (null), bukan nol.
         $this->assertStringContainsString('$mulaiDari = $termurah ? [', $controller);
         $this->assertStringContainsString('] : null;', $controller);
-        // Nama papan termurah ikut tampil supaya angkanya bisa diperiksa.
-        $this->assertStringContainsString("{{ \$mulaiDari['nama'] }}", $kartu);
+        /*
+         * Nama papan termurah TIDAK boleh tampil di hero: daftar di bawahnya
+         * sudah disaring per tanggal, sedangkan hero berada di luar penyaringan
+         * itu. Dulu nama papan yang penuh pada tanggal terpilih bocor lewat
+         * baris ini dan menggagalkan RentalDateFilteringTest.
+         */
+        $this->assertStringNotContainsString("\$mulaiDari['nama']", $kartu);
+        $this->assertStringNotContainsString("'nama' => \$termurah->name", $controller);
     }
 
     public function test_css_galeri_dan_pratinjau_menjaga_kerapatan(): void

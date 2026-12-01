@@ -2,7 +2,7 @@
 @section('title', 'Katalog papan bunga')
 @section('hero')
 <div class="intro bk-atelier-hero">
-    <div class="bk-atelier-content" data-bk-reveal="hero"><span class="bk-atelier-label">Papan bunga · Berkah Kreatif</span><h1>Setiap momen punya cerita.</h1><p>Papan bunga yang dirangkai ulang untuk ceritamu. Pilih bentuknya, tentukan tanggal, lalu ceritakan desainnya.</p><a href="#koleksi" class="bk-hero-link">Jelajahi koleksi <span aria-hidden="true">↗</span></a>@if($mulaiDari)<span class="bk-hero-price">Mulai <b>Rp {{ number_format($mulaiDari['harga'], 0, ',', '.') }}</b> per {{ $mulaiDari['unit'] }} <span>{{ $mulaiDari['nama'] }}</span></span>@endif
+    <div class="bk-atelier-content" data-bk-reveal="hero"><span class="bk-atelier-label">Papan bunga · Berkah Kreatif</span><h1>Setiap momen punya cerita.</h1><p>Papan bunga yang dirangkai ulang untuk ceritamu. Pilih bentuknya, tentukan tanggal, lalu ceritakan desainnya.</p><a href="#koleksi" class="bk-hero-link">Jelajahi koleksi <span aria-hidden="true">↗</span></a>@if($mulaiDari)<span class="bk-hero-price">Mulai <b>Rp {{ number_format($mulaiDari['harga'], 0, ',', '.') }}</b> per {{ $mulaiDari['unit'] }}</span>@endif
     <span class="bk-hero-note">Dirangkai tangan · Tanggal ditahan 24 jam · Admin mengonfirmasi</span></div>
 </div>
 @endsection

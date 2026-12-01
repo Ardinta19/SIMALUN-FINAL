@@ -109,7 +109,7 @@
     <h1>Berkah Kreatif · Lembar serah terima</h1>
     <p class="sheet__date"><strong>{{ $date->locale('id')->translatedFormat('l, d F Y') }}</strong> · WIB</p>
     <p class="sheet__meta">
-        Dicetak {{ now('Asia/Jakarta')->format('d/m/Y H:i') }} WIB@if(auth()->user()) · oleh {{ auth()->user()->name }}@endif
+        Dicetak {{ now('Asia/Jakarta')->format('d/m/Y H:i') }} WIB @if(auth()->user()) · oleh {{ auth()->user()->name }}@endif
     </p>
 </header>
 

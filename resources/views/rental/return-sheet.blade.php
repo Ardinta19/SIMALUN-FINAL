@@ -118,7 +118,7 @@
     <h1>Berkah Kreatif · Lembar pengembalian</h1>
     <p class="sheet__date"><strong>{{ $hariIni->locale('id')->translatedFormat('l, d F Y') }}</strong> · WIB</p>
     <p class="sheet__meta">
-        Dicetak {{ now('Asia/Jakarta')->format('d/m/Y H:i') }} WIB@if(auth()->user()) · oleh {{ auth()->user()->name }}@endif
+        Dicetak {{ now('Asia/Jakarta')->format('d/m/Y H:i') }} WIB @if(auth()->user()) · oleh {{ auth()->user()->name }}@endif
     </p>
 </header>
 

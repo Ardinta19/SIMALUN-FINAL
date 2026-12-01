@@ -269,7 +269,7 @@
             <div>
                 <span class="adm-help">Masa berlaku</span>
                 <p class="adm-note-line adm-strong">{{ $voucher->valid_from?->format('d/m/Y') ?? 'sekarang' }} – {{ $voucher->valid_until?->format('d/m/Y') ?? 'tanpa batas' }}</p>
-                <p class="muted adm-flat">Dipakai pada {{ (int) $voucher->rental_usages_count }} pesanan sewa@if($sisa) · {{ $sisa }}@endif</p>
+                <p class="muted adm-flat">Dipakai pada {{ (int) $voucher->rental_usages_count }} pesanan sewa @if($sisa) · {{ $sisa }}@endif</p>
             </div>
         </div>
 

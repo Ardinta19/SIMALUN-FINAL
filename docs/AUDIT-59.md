@@ -1772,3 +1772,76 @@ Hasil akhir harness: **4335 pernyataan lolos**, sisa 12 kegagalan semuanya
   `php artisan test` masih merah di mesin pengguna, **kirim daftar nama tes
   yang gagal** — tujuh yang terbaca sudah ditutup, sisanya perlu nama tesnya
   untuk ditelusuri tanpa menebak.
+
+## 31. Putaran kedua: tiga `ParseError` dan kebocoran nama papan di hero
+
+Laporan pengguna setelah `a2e1277`: **8 gagal / 858 lulus (6979 pernyataan)**.
+Tiga nama tes terbaca di ekor keluaran; lima sisanya tidak tersalin.
+
+Akar masalahnya bukan tiga, melainkan **dua sebab** yang tersebar:
+
+### 31.1 Direktif Blade yang menempel pada kata sebelumnya
+
+| View | Baris | Teks |
+| --- | --- | --- |
+| `rental/daily-sheet.blade.php` | 112 | `… WIB@if(auth()->user()) … @endif` |
+| `rental/return-sheet.blade.php` | 121 | `… WIB@if(auth()->user()) … @endif` |
+| `rental/vouchers.blade.php` | 272 | `… pesanan sewa@if($sisa) … @endif` |
+
+Blade hanya membaca direktif yang didahului batas kata
+(`preg_match('/\B@(@?\w+…)/')` di `BladeCompiler::parseToken()`). Karena `B`
+pada `WIB` adalah karakter kata, `@if` dianggap teks biasa dan **tidak**
+dikompilasi menjadi `if (…)`; `@endif` di ujung baris tetap dikompilasi
+menjadi `endif;`. Hasilnya `ParseError: unexpected token "endif"` — persis
+galat yang muncul di mesin pengguna, termasuk `daily-sheet` dan `vouchers`.
+
+Perbaikan: satu spasi sebelum `@if` di ketiga tempat.
+
+Kenapa tes penjaga tidak menangkapnya: `BladeDirectiveBalanceTest` dulu
+menghitung **setiap** `@nama` tanpa peduli karakter sebelumnya, jadi pasangan
+`@if … @endif` yang menempel tetap dianggap seimbang. Sekarang pemeriksa itu
+melaporkan direktif yang menempel pada kata (`… menempel langsung pada kata
+sebelumnya, jadi tidak dibaca Blade sebagai direktif (beri spasi)`) dan punya
+tes khusus untuk kasus `WIB@if(...)`. `return-sheet` ikut dipatok di daftar
+berkas yang wajib seimbang.
+
+### 31.2 Nama papan bocor lewat harga hero
+
+`RentalDateFilteringTest` mewajibkan papan yang penuh pada tanggal terpilih
+tidak muncul di halaman (`assertDontSee('Papan Penuh')`). Daftar produk sudah
+disaring per tanggal, tetapi hero di luar penyaringan itu mencetak
+`Mulai Rp 100 per hari <span>Papan Penuh</span>` — nama papan yang justru
+sedang disembunyikan. Baris harga sekarang berhenti di satuan
+(`Mulai Rp 100 per hari`), dan `RentalCatalogController` tidak lagi mengirim
+kunci `'nama'`. `CatalogGalleryTest` diperbarui: ia sekarang menegaskan nama
+papan **tidak boleh** ada di markup hero maupun di larik `$mulaiDari`.
+
+### 31.3 Alat baru: `tools/lint-blade.php`
+
+Pemeriksa regex hanya meniru cara Blade membaca direktif; kasus 31.1 lolos
+karena tiruan itu terlalu longgar. Karena itu ada alat yang memakai
+**BladeCompiler asli** aplikasi:
+
+```bash
+php tools/lint-blade.php
+```
+
+Alat ini mengompilasi semua `resources/views/**/*.blade.php` (komponen
+`<x-…>` dilewati karena butuh container), lalu menjalankan `php -l` pada hasil
+kompilasi — tahap yang persis menghasilkan `ParseError` saat render. Keluar
+dengan kode 1 bila ada berkas bermasalah. Sudah diuji: dengan view rusak
+buatan (`<p>Dicetak WIB@if($u) … @endif</p>`) alat ini menunjuk berkas, baris,
+dan token `endif`-nya.
+
+Bukti untuk seluruh repo: **89 view dikompilasi, 0 bermasalah** (0 → 3 sebelum
+perbaikan; `daily-sheet`, `return-sheet`, `vouchers`).
+
+### 31.4 Bukti ulang
+
+- `php tools/lint-blade.php` (autoload harness) → 89 view, 0 galat.
+- Harness `/tmp/uji-laravel.php`: `BladeDirectiveBalanceTest` **16/0**
+  (termasuk tes baru), `CatalogGalleryTest` **104/0**, `ALL` **4340 lolos /
+  12 gagal** — keduabelasnya kegagalan lingkungan (`Illuminate\…` tidak ada,
+  `config()`, permintaan HTTP), sama seperti putaran sebelumnya.
+- Tes yang masih menunggu dijalankan di mesin pengguna (butuh DB/HTTP):
+  `RentalDateFilteringTest`, `RentalScheduleTest`, `RentalVoucherTest`.

@@ -98,12 +98,17 @@ class RentalCatalogController extends Controller
             ->where('base_price', '>', 0)
             ->whereHas('category', fn ($q) => $q->where('is_active', true))
             ->orderBy('base_price')->orderBy('id')
-            ->first(['id', 'name', 'base_price', 'price_unit']);
+            ->first(['id', 'base_price', 'price_unit']);
 
+        /*
+         * Nama papan sengaja TIDAK ikut dikirim: hero tampil sebelum filter
+         * tanggal/kategori diterapkan pada daftar, dan pengujian ketersediaan
+         * (`RentalDateFilteringTest`) mewajibkan papan yang penuh pada tanggal
+         * terpilih tidak muncul sama sekali di halaman — termasuk di hero.
+         */
         $mulaiDari = $termurah ? [
             'harga' => (int) $termurah->base_price,
             'unit' => $termurah->price_unit === 'day' ? 'hari' : 'acara',
-            'nama' => $termurah->name,
         ] : null;
 
         return view('catalog.index', compact('products', 'categories', 'dates', 'blockedDates', 'queryQ', 'koreksi', 'mulaiDari'));
