@@ -2683,6 +2683,19 @@ php artisan test --filter=LegacyReference
 - Harness `ALL` → **4516 lolos / 9 gagal (lingkungan) / 7 dilewati**.
 - `tools/lint-blade.php` → 90 view, 0 galat sintaks.
 
+**Terverifikasi di mesin pengguna** (Windows, MySQL):
+
+```
+2026_11_22_000029_migrate_uuid_order_references …… 70.66ms DONE
+simalun:migrate-references --dry-run → Semua pesanan sudah memakai nomor
+                                       yang bisa dibaca. Tidak ada yang perlu diubah.
+php artisan test --filter=LegacyReference → 8 passed (35 assertions)
+```
+
+Artinya migrasi mengubah seluruh nomor lama pada sekali jalan, `--dry-run`
+sesudahnya menemukan nol sisa, dan keenam tes perilaku yang tidak bisa berjalan
+di sandbox (tanpa basis data) lulus di basis data nyata.
+
 ### 44.6 Keputusan yang menyertainya
 
 Pada putaran yang sama pengguna memutuskan **tidak membuka PR ke `main`** untuk
