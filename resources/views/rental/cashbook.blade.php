@@ -8,23 +8,102 @@
     $currentExpense = (int) ($current['expense'] ?? 0);
     $previousIncome = (int) ($previous['income'] ?? 0);
     $previousExpense = (int) ($previous['expense'] ?? 0);
+    $currentNet = $currentIncome - $currentExpense;
+    $previousNet = $previousIncome - $previousExpense;
+
+    /* Rupiah dengan tanda minus di depan "Rp", bukan "Rp -150.000". Nilai
+       negatif muncul di baris selisih ketika pengeluaran lebih besar dari
+       pemasukan — kalimat "Rp -150.000" terbaca seperti salah ketik. */
+    $rp = function (int $nilai): string {
+        return ($nilai < 0 ? '−Rp ' : 'Rp ').number_format(abs($nilai), 0, ',', '.');
+    };
 
     /* Perbandingan dengan periode sebelumnya: angka mentah sudah ada di kartu
-       sebelah, tetapi admin tetap harus menghitung sendiri selisihnya. Satu
-       kalimat di bawah statistik menjawab "naik atau turun?" tanpa aritmetika. */
-    $banding = function (int $sekarang, int $sebelum): ?string {
+       sebelah, tetapi admin tetap harus menghitung sendiri selisihnya. Di sini
+       selisihnya diubah menjadi satu penanda arah (naik / turun / tetap) plus
+       persentase, dan angka lengkapnya diucapkan pembaca layar. */
+    $banding = function (int $sekarang, int $sebelum): ?array {
         if ($sebelum === 0) {
-            return $sekarang === 0 ? null : 'baru ada';
+            return $sekarang === 0 ? null : ['arah' => 'baru', 'label' => 'baru', 'persen' => null];
         }
         $persen = (int) round((($sekarang - $sebelum) / $sebelum) * 100);
         if ($persen === 0) {
-            return 'tetap';
+            return ['arah' => 'tetap', 'label' => 'tetap', 'persen' => 0];
         }
 
-        return ($persen > 0 ? 'naik ' : 'turun ').abs($persen).'%';
+        return [
+            'arah' => $persen > 0 ? 'naik' : 'turun',
+            'label' => ($persen > 0 ? '+' : '−').abs($persen).'%',
+            'persen' => $persen,
+        ];
     };
     $bandingMasuk = $banding($currentIncome, $previousIncome);
     $bandingKeluar = $banding($currentExpense, $previousExpense);
+
+    /* Kalimat pembanding untuk pembaca layar: penanda persentase saja tidak
+       cukup, angka aslinya ikut disebut supaya tidak perlu menghitung. Kata
+       "tetap" dan "baru ada" tidak diberi embel-embel "0 persen". */
+    $kataBanding = function (array $b): string {
+        if ($b['arah'] === 'baru') {
+            return 'baru ada';
+        }
+        if ($b['arah'] === 'tetap' || $b['persen'] === 0) {
+            return 'tetap';
+        }
+
+        return $b['arah'].' '.abs((int) $b['persen']).' persen';
+    };
+    $kalimatBanding = [];
+    if ($bandingMasuk) {
+        $kalimatBanding[] = 'pemasukan '.$kataBanding($bandingMasuk).' ('.
+            $rp($previousIncome).' menjadi '.$rp($currentIncome).')';
+    }
+    if ($bandingKeluar) {
+        $kalimatBanding[] = 'pengeluaran '.$kataBanding($bandingKeluar).' ('.
+            $rp($previousExpense).' menjadi '.$rp($currentExpense).')';
+    }
+
+    $labelPeriode = ['day' => 'Harian', 'week' => 'Mingguan', 'month' => 'Bulanan', 'year' => 'Tahunan'][$period] ?? $period;
+
+    /* Tautan ke periode sebelumnya: periode tetap, tanggal acuan digeser ke
+       awal periode sebelumnya. Tanpa ini, "periode kosong" hanya memberi tahu
+       bahwa tidak ada data, bukan cara melihat data terdekat. */
+    $tautanSebelum = route('admin.rental.cashbook.index', [
+        'period' => $period,
+        'date' => $previousStart->toDateString(),
+    ]);
+
+    // Melepas satu filter tidak boleh ikut menghapus yang lain: tanggal acuan
+    // tetap dibawa saat yang dilepas adalah periode.
+    $hapusKas = fn (string $kunci) => route('admin.rental.cashbook.index', array_filter(array_merge(
+        ['period' => $period, 'date' => $date->toDateString()],
+        [$kunci => null]
+    )));
+    $chipKas = [
+        ['label' => 'Periode: '.$labelPeriode, 'remove' => $hapusKas('period')],
+        ['label' => 'Tanggal acuan '.$date->format('d/m/Y'), 'remove' => null],
+    ];
+
+    /* Penanda arah: "naik" dan "turun" sengaja tanpa warna (kartu statistik
+       bukan tempat menghakimi), hanya "baru ada" yang diberi nada informasi. */
+    $kelasDelta = fn (array $b): string => 'adm-delta'.($b['arah'] === 'baru'
+        ? ' adm-delta--baru'
+        : ($b['arah'] === 'tetap' ? ' adm-delta--tetap' : ''));
+
+    /* Sumber catatan ditulis dalam bahasa manusia. Sebelumnya kolom ini
+       menampilkan nilai mentah basis data ("rental_payment", "manual"), yang
+       tidak berarti apa pun bagi admin baru. */
+    $sumberKas = [
+        'rental_payment' => ['Pembayaran sewa', 'otomatis'],
+        'rental_refund' => ['Pengembalian dana', 'otomatis'],
+        'manual' => ['Catatan manual', 'manual'],
+    ];
+
+    /* Dua kategori ditulis mesin ('income', 'pengembalian'), sisanya diketik
+       admin apa adanya. Yang mesin diterjemahkan; yang manusia dibiarkan utuh
+       supaya tidak terasa "diperbaiki" tanpa izin. */
+    $kategoriMesin = ['income' => 'Pemasukan sewa', 'pengembalian' => 'Pengembalian dana'];
+    $labelKategori = fn ($kategori) => $kategoriMesin[$kategori] ?? ($kategori ?: '-');
 @endphp
 
 <div class="adm-page-head" data-adm-reveal="head">
@@ -32,10 +111,10 @@
         <span class="adm-kicker">Keuangan</span>
         <h1>Buku kas</h1>
         <p class="adm-page-sub">Pembayaran sewa tercatat otomatis; di sini kamu hanya menambah transaksi manual.</p>
-                <details class="adm-page-note">
-                    <summary>Selengkapnya</summary>
-                    <p>Pembayaran sewa masuk otomatis pada tanggal verifikasi. Jangan catat pembayaran itu lagi secara manual. Pengembalian dana dicatat dari pembayaran terkait, begitu pula koreksi nominal.</p>
-                </details>
+        <details class="adm-page-note">
+            <summary>Selengkapnya</summary>
+            <p>Pembayaran sewa masuk otomatis pada tanggal verifikasi. Jangan catat pembayaran itu lagi secara manual. Pengembalian dana dicatat dari pembayaran terkait, begitu pula koreksi nominal.</p>
+        </details>
     </div>
     <div class="adm-actions">
         <a class="btn secondary" href="{{ route('admin.rental.cashbook.export', ['period' => $period, 'date' => $date->toDateString()]) }}">Unduh CSV periode ini</a>
@@ -65,19 +144,6 @@
     <p class="adm-toolbar__hint">Periode dan tanggal langsung berlaku saat diubah.</p>
 </form>
 
-@php
-    $labelPeriode = ['day' => 'Harian', 'week' => 'Mingguan', 'month' => 'Bulanan', 'year' => 'Tahunan'][$period] ?? $period;
-    // Melepas satu filter tidak boleh ikut menghapus yang lain: tanggal acuan
-    // tetap dibawa saat yang dilepas adalah periode.
-    $hapusKas = fn (string $kunci) => route('admin.rental.cashbook.index', array_filter(array_merge(
-        ['period' => $period, 'date' => $date->toDateString()],
-        [$kunci => null]
-    )));
-    $chipKas = [
-        ['label' => 'Periode: '.$labelPeriode, 'remove' => $hapusKas('period')],
-        ['label' => 'Tanggal acuan '.$date->format('d/m/Y'), 'remove' => null],
-    ];
-@endphp
 @include('layouts.component.admin._filter_state', ['chips' => $chipKas])
 
 <div class="adm-grid adm-grid--2">
@@ -88,52 +154,78 @@
         </div>
         <div class="adm-stats">
             <div class="adm-stat">
-                <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--green" aria-hidden="true">↓</span></div>
-                <div class="adm-stat__value" data-adm-count data-to="{{ $currentIncome }}" data-prefix="Rp ">Rp {{ number_format($currentIncome, 0, ',', '.') }}</div>
+                <div class="adm-stat__top">
+                    <span class="adm-stat__icon adm-stat__icon--green" aria-hidden="true">@include('layouts.component._icon', ['name' => 'dollar-sign', 'size' => 20])</span>
+                    @if($bandingMasuk)
+                        <span class="{{ $kelasDelta($bandingMasuk) }}" aria-hidden="true">
+                            @include('layouts.component._icon', ['name' => $bandingMasuk['arah'] === 'naik' ? 'chevron-up' : ($bandingMasuk['arah'] === 'turun' ? 'chevron-down' : ($bandingMasuk['arah'] === 'baru' ? 'sparkles' : 'minus')), 'size' => 14])
+                            <span>{{ $bandingMasuk['label'] }}</span>
+                        </span>
+                    @endif
+                </div>
+                <div class="adm-stat__value" data-adm-count data-to="{{ $currentIncome }}" data-prefix="Rp ">{{ $rp($currentIncome) }}</div>
                 <div class="adm-stat__label">Pemasukan</div>
+                @if($bandingMasuk)
+                    <div class="adm-stat__hint">Periode lalu {{ $rp($previousIncome) }}</div>
+                @endif
             </div>
             <div class="adm-stat">
-                <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true">↑</span></div>
-                <div class="adm-stat__value" data-adm-count data-to="{{ $currentExpense }}" data-prefix="Rp ">Rp {{ number_format($currentExpense, 0, ',', '.') }}</div>
+                <div class="adm-stat__top">
+                    <span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true">@include('layouts.component._icon', ['name' => 'receipt', 'size' => 20])</span>
+                    @if($bandingKeluar)
+                        <span class="{{ $kelasDelta($bandingKeluar) }}" aria-hidden="true">
+                            @include('layouts.component._icon', ['name' => $bandingKeluar['arah'] === 'naik' ? 'chevron-up' : ($bandingKeluar['arah'] === 'turun' ? 'chevron-down' : ($bandingKeluar['arah'] === 'baru' ? 'sparkles' : 'minus')), 'size' => 14])
+                            <span>{{ $bandingKeluar['label'] }}</span>
+                        </span>
+                    @endif
+                </div>
+                <div class="adm-stat__value" data-adm-count data-to="{{ $currentExpense }}" data-prefix="Rp ">{{ $rp($currentExpense) }}</div>
                 <div class="adm-stat__label">Pengeluaran</div>
+                @if($bandingKeluar)
+                    <div class="adm-stat__hint">Periode lalu {{ $rp($previousExpense) }}</div>
+                @endif
             </div>
-            <div class="adm-stat">
-                <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true">=</span></div>
-                <div class="adm-stat__value" data-adm-count data-to="{{ $currentIncome - $currentExpense }}" data-prefix="Rp ">Rp {{ number_format($currentIncome - $currentExpense, 0, ',', '.') }}</div>
+            <div class="adm-stat {{ $currentNet < 0 ? 'adm-stat--minus' : '' }}">
+                <div class="adm-stat__top">
+                    <span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true">@include('layouts.component._icon', ['name' => 'bar-chart', 'size' => 20])</span>
+                </div>
+                <div class="adm-stat__value" data-adm-count data-to="{{ $currentNet }}" data-prefix="Rp " data-prefix-negative="−Rp ">{{ $rp($currentNet) }}</div>
                 <div class="adm-stat__label">Selisih</div>
+                <div class="adm-stat__hint">{{ $currentNet < 0 ? 'Pengeluaran lebih besar dari pemasukan.' : 'Sisa setelah pengeluaran.' }}</div>
             </div>
         </div>
-        @if($bandingMasuk || $bandingKeluar)
-            <p class="adm-help adm-flat adm-mt-3">
-                Dibanding {{ $previousStart->format('d/m/Y') }}–{{ $previousEnd->format('d/m/Y') }}:
-                pemasukan {{ $bandingMasuk ?? 'tetap' }}@if($bandingKeluar), pengeluaran {{ $bandingKeluar }}@endif.
-            </p>
+        @if($kalimatBanding)
+            <p class="bk-sr-only">Dibanding {{ $previousStart->format('d/m/Y') }}–{{ $previousEnd->format('d/m/Y') }}: {{ implode(', ', $kalimatBanding) }}.</p>
         @endif
     </section>
 
-    <section class="adm-card" data-adm-reveal="summary">
+    <section class="adm-card adm-cash-prev" data-adm-reveal="summary">
         <div class="adm-card__head">
             <h2>Periode sebelumnya</h2>
             <span class="adm-chip">{{ $previousStart->format('d/m/Y') }} – {{ $previousEnd->format('d/m/Y') }}</span>
         </div>
-        <div class="adm-stats">
-            <div class="adm-stat adm-card--flat">
-                <div class="adm-stat__value" data-adm-count data-to="{{ $previousIncome }}" data-prefix="Rp ">Rp {{ number_format($previousIncome, 0, ',', '.') }}</div>
-                <div class="adm-stat__label">Pemasukan</div>
+        <dl class="adm-prev-list">
+            <div class="adm-prev-list__row">
+                <dt>Pemasukan</dt>
+                <dd>{{ $rp($previousIncome) }}</dd>
             </div>
-            <div class="adm-stat adm-card--flat">
-                <div class="adm-stat__value" data-adm-count data-to="{{ $previousExpense }}" data-prefix="Rp ">Rp {{ number_format($previousExpense, 0, ',', '.') }}</div>
-                <div class="adm-stat__label">Pengeluaran</div>
+            <div class="adm-prev-list__row">
+                <dt>Pengeluaran</dt>
+                <dd>{{ $rp($previousExpense) }}</dd>
             </div>
-            <div class="adm-stat adm-card--flat">
-                <div class="adm-stat__value" data-adm-count data-to="{{ $previousIncome - $previousExpense }}" data-prefix="Rp ">Rp {{ number_format($previousIncome - $previousExpense, 0, ',', '.') }}</div>
-                <div class="adm-stat__label">Selisih</div>
+            <div class="adm-prev-list__row {{ $previousNet < 0 ? 'is-minus' : '' }}">
+                <dt>Selisih</dt>
+                <dd>{{ $rp($previousNet) }}</dd>
             </div>
+        </dl>
+        <p class="adm-help adm-flat adm-mt-3">Angka pembanding, bukan bagian dari periode yang sedang dipilih.</p>
+        <div class="adm-row adm-mt-3">
+            <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ $tautanSebelum }}">Buka periode ini</a>
         </div>
     </section>
 </div>
 
-<section class="adm-card adm-mt-gap" data-adm-reveal="form">
+<section class="adm-card adm-mt-gap adm-cash-entry" id="tambah-catatan" data-adm-reveal="form">
     <div class="adm-card__head">
         <h2>Tambah catatan manual</h2>
         <span class="adm-chip">Bukan pembayaran sewa</span>
@@ -141,17 +233,29 @@
     <form class="adm-stack" method="post" action="{{ route('admin.rental.cashbook.store') }}">
         @csrf
         @include('rental.cashbook-fields', ['entry' => null])
-        <div><button class="btn" type="submit">Simpan catatan</button></div>
+        <div class="adm-row adm-row--between adm-row--top">
+            <button class="btn" type="submit">Simpan catatan</button>
+            <p class="adm-help adm-flat">Catatan yang tersimpan langsung muncul di daftar transaksi di bawah.</p>
+        </div>
     </form>
 </section>
 
-<h2 class="adm-section-title" data-adm-reveal="table-title">Daftar transaksi</h2>
+<div class="adm-section-row" data-adm-reveal="table-title">
+    <h2 class="adm-section-title">Daftar transaksi</h2>
+    @if(!$entries->isEmpty())
+        <span class="adm-help">{{ $entries->total() }} catatan · {{ $entries->currentPage() }}/{{ $entries->lastPage() }} halaman</span>
+    @endif
+</div>
 
 @if($entries->isEmpty())
     <div class="adm-empty" data-adm-reveal="empty">
         <span class="adm-empty__icon" aria-hidden="true"><span class="bk-i">@include('layouts.component._icon', ['name' => 'book-open', 'size' => 24])</span></span>
         <span class="adm-empty__title">Belum ada catatan pada periode ini</span>
         <p>Ubah periode di atas, atau tambahkan catatan manual lewat formulir.</p>
+        <div class="adm-empty__actions">
+            <a class="btn secondary" href="{{ $tautanSebelum }}">Lihat periode sebelumnya</a>
+            <a class="btn" href="#tambah-catatan">Tambah catatan</a>
+        </div>
     </div>
 @else
     <div class="adm-card adm-card--pad-0" data-adm-reveal="table">
@@ -180,9 +284,12 @@
                                     {{ $entry->entry_type === 'income' ? 'Pemasukan' : 'Pengeluaran' }}
                                 </span>
                             </td>
-                            <td data-label="Kategori">{{ $entry->category ?: '-' }}</td>
-                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp {{ number_format($entry->amount, 0, ',', '.') }}</strong></td>
-                            <td data-label="Sumber">{{ $entry->source_type ?: 'Tidak diketahui' }}</td>
+                            <td data-label="Kategori">{{ $labelKategori($entry->category) }}</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>{{ $rp((int) $entry->amount) }}</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">{{ $sumberKas[$entry->source_type][0] ?? 'Catatan lama' }}</span>
+                                <span class="adm-table__tag">{{ $sumberKas[$entry->source_type][1] ?? 'manual' }}</span>
+                            </td>
                             <td data-label="Catatan">
                                 <span>{{ $entry->notes }}</span>
                                 @if($entry->source_type === 'manual' && !$entry->source_id)

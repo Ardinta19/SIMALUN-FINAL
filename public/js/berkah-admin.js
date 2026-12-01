@@ -91,6 +91,16 @@
             var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
             var prefix = el.getAttribute('data-prefix') || '';
             var suffix = el.getAttribute('data-suffix') || '';
+
+            // Nilai negatif (mis. selisih kas yang defisit) ditulis
+            // "−Rp 150.000", bukan "Rp -150.000": tandanya pindah ke depan
+            // awalan rupiah, dan yang dihitung naik adalah nilai mutlaknya —
+            // tanpa ini angka sempat tampil "Rp -0" saat animasi dimulai.
+            var prefixNegative = el.getAttribute('data-prefix-negative');
+            if (prefixNegative !== null && to < 0) {
+                prefix = prefixNegative;
+                to = Math.abs(to);
+            }
             var duration = parseFloat(el.getAttribute('data-duration') || '1.1');
 
             var write = function (value) {
@@ -754,6 +764,58 @@
     }
 
     /* ---------------------------------------------------------------------
+       11. Buku kas: nominal terbaca + sakelar yang relevan
+       ------------------------------------------------------------------
+       Dua hal kecil yang mencegah salah catat sebelum disimpan:
+
+       a) Kolom nominal memantulkan "Rp 150.000" di bawahnya. Angka panjang
+          paling sering salah pada jumlah nolnya, dan kolom `type=number`
+          menampilkannya tanpa pemisah ribuan.
+       b) Sakelar "bukan pembayaran sewa" hanya bermakna untuk pemasukan;
+          menyembunyikannya saat jenisnya pengeluaran menghilangkan satu
+          pertanyaan yang jawabannya tidak dipakai. Tanpa JavaScript sakelar
+          tetap tampil dan validasi server yang menjaga. */
+    function cash(scope) {
+        var area = scope || document;
+        var fmt = new Intl.NumberFormat('id-ID');
+
+        each('[data-adm-money]', area, function (input) {
+            var field = input.closest ? input.closest('.adm-field') : null;
+            var wadah = field ? field.querySelector('.adm-money-echo') : null;
+            var out = field ? field.querySelector('[data-adm-money-out]') : null;
+            if (!wadah || !out) return;
+
+            var tulis = function () {
+                var angka = parseInt(String(input.value || '').replace(/[^0-9]/g, ''), 10);
+                if (!isFinite(angka) || angka <= 0) {
+                    wadah.hidden = true;
+                    out.textContent = '';
+                    return;
+                }
+                wadah.hidden = false;
+                out.textContent = 'Rp ' + fmt.format(angka);
+            };
+
+            on(input, 'input', tulis);
+            on(input, 'change', tulis);
+            tulis();
+        });
+
+        each('[data-adm-needs-income]', area, function (wadah) {
+            var form = wadah.closest ? wadah.closest('form') : null;
+            var select = form ? form.querySelector('select[name="entry_type"]') : null;
+            if (!select) return;
+
+            var sinkron = function () {
+                wadah.hidden = select.value !== 'income';
+            };
+
+            on(select, 'change', sinkron);
+            sinkron();
+        });
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -763,6 +825,7 @@
             reveal(area);
             countUp(area);
             bars(area);
+            cash(area);
             toasts(area);
         } catch (error) {
             // Jangan pernah membiarkan konten tersembunyi karena satu galat.

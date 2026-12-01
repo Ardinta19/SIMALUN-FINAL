@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isi pratinjau buku kas</title>
+<script>
+    (function () {
+        var root = document.documentElement;
+        root.classList.add('adm-js');
+        try {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                root.classList.add('adm-reduced');
+            }
+        } catch (e) {}
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-admin.css">
+<link rel="stylesheet" href="../../public/css/page-transitions.css">
+<link rel="stylesheet" href="../../public/css/berkah-fonts.css">
+<script>
+    (function () {
+        var paksa = /(^|[?&])dark=1/.test(location.search) ? 'dark' : null;
+        var tersimpan = null;
+        try { tersimpan = localStorage.getItem('bk-theme'); } catch (e) {}
+        document.documentElement.setAttribute('data-theme', paksa || tersimpan || 'light');
+    })();
+</script>
+<link rel="stylesheet" href="../../public/css/berkah-theme.css">
+<link rel="stylesheet" href="../../public/css/berkah-ui-kit.css">
+</head>
+<body class="adm-app">
+<a class="adm-skip" href="#main-content">Langsung ke isi</a>
+
+<aside class="adm-sidebar" id="adm-sidebar" aria-label="Menu admin" data-open="false">
+    <div class="adm-sidebar__head">
+        <a class="adm-brand" href="#">
+            <span class="adm-brand__logo"><img src="../../public/images/logo-104.png" width="104" height="57" alt="Logo Berkah Kreatif"></span>
+            <span class="adm-brand__text">
+                <span class="adm-brand__name">Berkah Kreatif</span>
+                <span class="adm-brand__tag">Panel admin</span>
+            </span>
+        </a>
+        <button type="button" class="adm-side-close" aria-label="Tutup menu"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></svg></button>
+    </div>
+    <nav class="adm-nav" aria-label="Navigasi panel admin">
+        <span class="adm-nav__group">Operasional</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Dasbor</span></a>
+        <a href="#" aria-current="page"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg></span><span>Pesanan sewa</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg></span><span>Jadwal sewa</span></a>
+        <span class="adm-nav__group">Keuangan</span>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Buku kas</span></a>
+        <a href="#"><span class="adm-nav__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-help-circle" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/> <path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/> <path d="M12 17h.01"/></svg></span><span>Panduan admin</span></a>
+    </nav>
+    <div class="adm-side-card">
+        <span class="adm-side-card__label">Mode uji coba</span>
+        <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
+        <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit.</span>
+    </div>
+    <div class="adm-user">
+        <span class="adm-avatar" aria-hidden="true">S</span>
+        <span class="adm-user__meta">
+            <a class="adm-user__name" href="#">Sari</a>
+            <span class="adm-user__role"><a class="adm-user__edit" href="#">Ubah profil</a></span>
+        </span>
+        <button type="submit" class="adm-user__out" aria-label="Keluar dari akun" title="Keluar"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
+    </div>
+</aside>
+<div class="adm-backdrop" data-open="false" aria-hidden="true"></div>
+
+<div class="adm-main">
+    <header class="adm-topbar">
+        <button type="button" class="adm-topbar__menu" aria-controls="adm-sidebar" aria-expanded="false" aria-label="Buka menu admin"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg></button>
+        <a class="adm-iconbtn adm-topbar__back" href="#" aria-label="Kembali" title="Kembali"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left" aria-hidden="true" focusable="false"><path d="m12 19-7-7 7-7"/> <path d="M19 12H5"/></svg></a>
+        <nav class="adm-crumbs" aria-label="Remah roti">
+            <a class="adm-crumbs__home" href="#">Dasbor</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <a href="#">Pesanan sewa</a>
+            <span class="adm-crumbs__sep" aria-hidden="true">/</span>
+            <strong>Detail pesanan</strong>
+        </nav>
+        <div class="adm-topbar__tools">
+            <a class="adm-iconbtn" href="#" aria-label="Notifikasi admin" title="Notifikasi"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true" focusable="false"><path d="M10.268 21a2 2 0 0 0 3.464 0"/> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></a>
+            <a class="adm-iconbtn" href="#" aria-label="Profil admin" title="Profil"><span class="adm-avatar" aria-hidden="true">S</span></a>
+        </div>
+    </header>
+
+    <main class="adm-content" id="main-content" tabindex="-1">
+
+<div class="adm-page-head" data-adm-reveal="head">
+    <div class="adm-page-head__text">
+        <span class="adm-kicker">Keuangan</span>
+        <h1>Buku kas</h1>
+        <p class="adm-page-sub">Pembayaran sewa tercatat otomatis; di sini kamu hanya menambah transaksi manual.</p>
+        <details class="adm-page-note">
+            <summary>Selengkapnya</summary>
+            <p>Pembayaran sewa masuk otomatis pada tanggal verifikasi. Jangan catat pembayaran itu lagi secara manual. Pengembalian dana dicatat dari pembayaran terkait, begitu pula koreksi nominal.</p>
+        </details>
+    </div>
+    <div class="adm-actions">
+        <a class="btn secondary" href="#">Unduh CSV periode ini</a>
+    </div>
+</div>
+
+<form class="adm-toolbar" data-adm-reveal="filter">
+    <div class="adm-field-grid">
+        <div class="adm-field">
+            <label for="adm-cash-period">Periode</label>
+            <select id="adm-cash-period" name="period">
+                <option value="day">Harian</option>
+                <option value="week">Mingguan</option>
+                <option value="month" selected>Bulanan</option>
+                <option value="year">Tahunan</option>
+            </select>
+        </div>
+        <div class="adm-field">
+            <label for="adm-cash-date">Tanggal acuan</label>
+            <input id="adm-cash-date" type="date" name="date" value="2026-11-20" required>
+        </div>
+    </div>
+    <div class="adm-row">
+        <button class="btn" type="submit">Tampilkan</button>
+        <a class="btn secondary" href="#">Atur ulang filter</a>
+    </div>
+    <p class="adm-toolbar__hint">Periode dan tanggal langsung berlaku saat diubah.</p>
+</form>
+
+<div class="adm-filterstate" data-adm-reveal="filterstate" role="group" aria-label="Filter yang sedang berlaku">
+    <span class="adm-filterstate__label">Filter aktif</span>
+    <span class="adm-filterstate__chip">Periode: Bulanan
+        <a class="adm-filterstate__x" href="#" aria-label="Hapus filter Periode: Bulanan">&times;</a>
+    </span>
+    <span class="adm-filterstate__chip">Tanggal acuan 20/11/2026</span>
+</div>
+
+<div class="adm-grid adm-grid--2">
+    <section class="adm-card" data-adm-reveal="summary">
+        <div class="adm-card__head">
+            <h2>Periode dipilih</h2>
+            <span class="adm-chip">01/11/2026 – 30/11/2026</span>
+        </div>
+        <div class="adm-stats">
+            <div class="adm-stat">
+                <div class="adm-stat__top">
+                    <span class="adm-stat__icon adm-stat__icon--green" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-dollar-sign" aria-hidden="true" focusable="false"><path d="M12 3v18"/> <path d="M17 5H9.5a1 1 0 000 7h5a1 1 0 010 7H6"/></svg></span>
+                    <span class="adm-delta" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg><span>−14%</span></span>
+                </div>
+                <div class="adm-stat__value" data-adm-count data-to="300000" data-prefix="Rp ">Rp 300.000</div>
+                <div class="adm-stat__label">Pemasukan</div>
+                <div class="adm-stat__hint">Periode lalu Rp 350.000</div>
+            </div>
+            <div class="adm-stat">
+                <div class="adm-stat__top">
+                    <span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-receipt" aria-hidden="true" focusable="false"><path d="M12 17V7"/> <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg></span>
+                    <span class="adm-delta" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-up" aria-hidden="true" focusable="false"><path d="m18 15-6-6-6 6"/></svg><span>+41%</span></span>
+                </div>
+                <div class="adm-stat__value" data-adm-count data-to="565000" data-prefix="Rp ">Rp 565.000</div>
+                <div class="adm-stat__label">Pengeluaran</div>
+                <div class="adm-stat__hint">Periode lalu Rp 400.000</div>
+            </div>
+            <div class="adm-stat adm-stat--minus">
+                <div class="adm-stat__top">
+                    <span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart" aria-hidden="true" focusable="false"><path d="M5 21v-6"/> <path d="M12 21V9"/> <path d="M19 21V3"/></svg></span>
+                </div>
+                <div class="adm-stat__value" data-adm-count data-to="-265000" data-prefix="Rp " data-prefix-negative="−Rp ">−Rp 265.000</div>
+                <div class="adm-stat__label">Selisih</div>
+                <div class="adm-stat__hint">Pengeluaran lebih besar dari pemasukan.</div>
+            </div>
+        </div>
+        <p class="bk-sr-only">Dibanding 01/10/2026–31/10/2026: pemasukan turun 14 persen (Rp 350.000 menjadi Rp 300.000), pengeluaran naik 41 persen (Rp 400.000 menjadi Rp 565.000).</p>
+    </section>
+
+    <section class="adm-card adm-cash-prev" data-adm-reveal="summary">
+        <div class="adm-card__head">
+            <h2>Periode sebelumnya</h2>
+            <span class="adm-chip">01/10/2026 – 31/10/2026</span>
+        </div>
+        <dl class="adm-prev-list">
+            <div class="adm-prev-list__row">
+                <dt>Pemasukan</dt>
+                <dd>Rp 350.000</dd>
+            </div>
+            <div class="adm-prev-list__row">
+                <dt>Pengeluaran</dt>
+                <dd>Rp 400.000</dd>
+            </div>
+            <div class="adm-prev-list__row is-minus">
+                <dt>Selisih</dt>
+                <dd>−Rp 50.000</dd>
+            </div>
+        </dl>
+        <p class="adm-help adm-flat adm-mt-3">Angka pembanding, bukan bagian dari periode yang sedang dipilih.</p>
+        <div class="adm-row adm-mt-3">
+            <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#">Buka periode ini</a>
+        </div>
+    </section>
+</div>
+
+<section class="adm-card adm-mt-gap adm-cash-entry" id="tambah-catatan" data-adm-reveal="form">
+    <div class="adm-card__head">
+        <h2>Tambah catatan manual</h2>
+        <span class="adm-chip">Bukan pembayaran sewa</span>
+    </div>
+    <form class="adm-stack" data-adm-no-loading>
+        <div class="adm-field-grid">
+            <div class="adm-field">
+                <label for="cash-date-new">Tanggal</label>
+                <input id="cash-date-new" type="date" value="2026-11-20" required>
+            </div>
+            <div class="adm-field">
+                <label for="cash-type-new">Jenis</label>
+                <select id="cash-type-new" name="entry_type">
+                    <option value="expense" selected>Pengeluaran</option>
+                    <option value="income">Pemasukan lain</option>
+                </select>
+            </div>
+            <div class="adm-field">
+                <label for="cash-cat-new">Kategori bebas</label>
+                <input id="cash-cat-new" placeholder="Contoh: Bensin dan tol" maxlength="50" required>
+            </div>
+            <div class="adm-field">
+                <label for="cash-amount-new">Nominal (Rp)</label>
+                <input id="cash-amount-new" placeholder="Contoh: 150000" type="number" inputmode="numeric" min="1" max="1000000000" required data-adm-money>
+                <p class="adm-money-echo" aria-hidden="true" hidden>
+                    <span class="adm-money-echo__label">Terbaca</span>
+                    <span data-adm-money-out></span>
+                </p>
+            </div>
+        </div>
+        <div class="adm-field">
+            <label for="cash-notes-new">Catatan</label>
+            <textarea id="cash-notes-new" placeholder="Contoh: Bensin 100.000 dan tol 50.000 untuk antar unit." maxlength="1000" required autocomplete="off" rows="4"></textarea>
+        </div>
+        <label class="adm-switch" data-adm-needs-income hidden>
+            <input type="checkbox" name="not_rental_payment" value="1">
+            <span class="adm-switch__track" aria-hidden="true"></span>
+            <span>Jika pemasukan: saya memastikan ini bukan pembayaran sewa yang sudah/akan dicatat melalui verifikasi.</span>
+        </label>
+        <div class="adm-row adm-row--between adm-row--top">
+            <button class="btn" type="submit">Simpan catatan</button>
+            <p class="adm-help adm-flat">Catatan yang tersimpan langsung muncul di daftar transaksi di bawah.</p>
+        </div>
+    </form>
+</section>
+
+<div class="adm-section-row" data-adm-reveal="table-title">
+    <h2 class="adm-section-title">Daftar transaksi</h2>
+    <span class="adm-help">6 catatan · 1/3 halaman</span>
+</div>
+
+<div class="adm-card adm-card--pad-0" data-adm-reveal="table">
+    <div class="adm-scroll-x" tabindex="0" role="region" aria-label="Tabel rincian kas">
+        <table class="adm-table adm-table--stack">
+            <caption class="bk-sr-only">Rincian kas: tanggal, jenis, kategori, nominal, sumber, dan catatan</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Jenis</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col" class="adm-table__amount">Nominal</th>
+                    <th scope="col">Sumber</th>
+                    <th scope="col">Catatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                        <tr>
+                            <td data-label="Tanggal" class="adm-table__num">20/11/2026</td>
+                            <td data-label="Jenis"><span class="adm-badge adm-badge--confirmed">Pemasukan</span></td>
+                            <td data-label="Kategori">Pemasukan sewa</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp 210.000</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">Pembayaran sewa</span>
+                                <span class="adm-table__tag">otomatis</span>
+                            </td>
+                            <td data-label="Catatan">
+                                <span>Pembayaran unit sewa #12</span>
+                                <p class="adm-help adm-table__help">Catatan terkait transaksi tidak dapat diubah dari buku kas.</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td data-label="Tanggal" class="adm-table__num">19/11/2026</td>
+                            <td data-label="Jenis"><span class="adm-badge adm-badge--cancelled">Pengeluaran</span></td>
+                            <td data-label="Kategori">Pengembalian dana</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp 50.000</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">Pengembalian dana</span>
+                                <span class="adm-table__tag">otomatis</span>
+                            </td>
+                            <td data-label="Catatan">
+                                <span>Pengembalian pembayaran #8: acara dibatalkan</span>
+                                <p class="adm-help adm-table__help">Catatan terkait transaksi tidak dapat diubah dari buku kas.</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td data-label="Tanggal" class="adm-table__num">18/11/2026</td>
+                            <td data-label="Jenis"><span class="adm-badge adm-badge--cancelled">Pengeluaran</span></td>
+                            <td data-label="Kategori">Bensin dan tol</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp 150.000</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">Catatan manual</span>
+                                <span class="adm-table__tag">manual</span>
+                            </td>
+                            <td data-label="Catatan">
+                                <span>Bensin 100.000 dan tol 50.000 untuk antar unit.</span>
+                                <details class="adm-table__details">
+                                    <summary class="bk-disclosure">Ubah catatan manual</summary>
+                                    <form class="adm-stack adm-table__form">
+                                        <div class="adm-field-grid">
+                                            <div class="adm-field">
+                                                <label for="cash-date-3">Tanggal</label>
+                                                <input id="cash-date-3" type="date" value="2026-11-18" required>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-type-3">Jenis</label>
+                                                <select id="cash-type-3" name="entry_type">
+                                                    <option value="expense" selected>Pengeluaran</option>
+                                                    <option value="income">Pemasukan lain</option>
+                                                </select>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-cat-3">Kategori bebas</label>
+                                                <input id="cash-cat-3" value="Bensin dan tol" maxlength="50" required>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-amount-3">Nominal (Rp)</label>
+                                                <input id="cash-amount-3" type="number" inputmode="numeric" min="1" value="150000" required data-adm-money>
+                                                <p class="adm-money-echo" aria-hidden="true" hidden>
+                                                    <span class="adm-money-echo__label">Terbaca</span>
+                                                    <span data-adm-money-out></span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="adm-field">
+                                            <label for="cash-notes-3">Catatan</label>
+                                            <textarea id="cash-notes-3" maxlength="1000" required rows="4">Bensin 100.000 dan tol 50.000 untuk antar unit.</textarea>
+                                        </div>
+                                        <div><button class="btn secondary adm-btn--sm" type="submit">Simpan perubahan</button></div>
+                                    </form>
+                                    <div class="adm-row adm-mt-2">
+                                        <button type="button" class="adm-btn adm-btn--danger adm-btn--sm">Hapus catatan</button>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td data-label="Tanggal" class="adm-table__num">17/11/2026</td>
+                            <td data-label="Jenis"><span class="adm-badge adm-badge--confirmed">Pemasukan</span></td>
+                            <td data-label="Kategori">Pemasukan lain</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp 75.000</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">Catatan manual</span>
+                                <span class="adm-table__tag">manual</span>
+                            </td>
+                            <td data-label="Catatan">
+                                <span>Penjualan pita bunga sisa acara.</span>
+                                <details class="adm-table__details">
+                                    <summary class="bk-disclosure">Ubah catatan manual</summary>
+                                    <form class="adm-stack adm-table__form">
+                                        <div class="adm-field-grid">
+                                            <div class="adm-field">
+                                                <label for="cash-date-4">Tanggal</label>
+                                                <input id="cash-date-4" type="date" value="2026-11-17" required>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-type-4">Jenis</label>
+                                                <select id="cash-type-4" name="entry_type">
+                                                    <option value="expense" selected>Pengeluaran</option>
+                                                    <option value="income">Pemasukan lain</option>
+                                                </select>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-cat-4">Kategori bebas</label>
+                                                <input id="cash-cat-4" value="Pemasukan lain" maxlength="50" required>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-amount-4">Nominal (Rp)</label>
+                                                <input id="cash-amount-4" type="number" inputmode="numeric" min="1" value="75000" required data-adm-money>
+                                                <p class="adm-money-echo" aria-hidden="true" hidden>
+                                                    <span class="adm-money-echo__label">Terbaca</span>
+                                                    <span data-adm-money-out></span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="adm-field">
+                                            <label for="cash-notes-4">Catatan</label>
+                                            <textarea id="cash-notes-4" maxlength="1000" required rows="4">Penjualan pita bunga sisa acara.</textarea>
+                                        </div>
+                                        <div><button class="btn secondary adm-btn--sm" type="submit">Simpan perubahan</button></div>
+                                    </form>
+                                    <div class="adm-row adm-mt-2">
+                                        <button type="button" class="adm-btn adm-btn--danger adm-btn--sm">Hapus catatan</button>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td data-label="Tanggal" class="adm-table__num">15/11/2026</td>
+                            <td data-label="Jenis"><span class="adm-badge adm-badge--cancelled">Pengeluaran</span></td>
+                            <td data-label="Kategori">Bahan bunga</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp 320.000</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">Catatan manual</span>
+                                <span class="adm-table__tag">manual</span>
+                            </td>
+                            <td data-label="Catatan">
+                                <span>Beli 4 ikat mawar putih untuk papan ucapan.</span>
+                                <details class="adm-table__details">
+                                    <summary class="bk-disclosure">Ubah catatan manual</summary>
+                                    <form class="adm-stack adm-table__form">
+                                        <div class="adm-field-grid">
+                                            <div class="adm-field">
+                                                <label for="cash-date-5">Tanggal</label>
+                                                <input id="cash-date-5" type="date" value="2026-11-15" required>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-type-5">Jenis</label>
+                                                <select id="cash-type-5" name="entry_type">
+                                                    <option value="expense" selected>Pengeluaran</option>
+                                                    <option value="income">Pemasukan lain</option>
+                                                </select>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-cat-5">Kategori bebas</label>
+                                                <input id="cash-cat-5" value="Bahan bunga" maxlength="50" required>
+                                            </div>
+                                            <div class="adm-field">
+                                                <label for="cash-amount-5">Nominal (Rp)</label>
+                                                <input id="cash-amount-5" type="number" inputmode="numeric" min="1" value="320000" required data-adm-money>
+                                                <p class="adm-money-echo" aria-hidden="true" hidden>
+                                                    <span class="adm-money-echo__label">Terbaca</span>
+                                                    <span data-adm-money-out></span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="adm-field">
+                                            <label for="cash-notes-5">Catatan</label>
+                                            <textarea id="cash-notes-5" maxlength="1000" required rows="4">Beli 4 ikat mawar putih untuk papan ucapan.</textarea>
+                                        </div>
+                                        <div><button class="btn secondary adm-btn--sm" type="submit">Simpan perubahan</button></div>
+                                    </form>
+                                    <div class="adm-row adm-mt-2">
+                                        <button type="button" class="adm-btn adm-btn--danger adm-btn--sm">Hapus catatan</button>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td data-label="Tanggal" class="adm-table__num">12/11/2026</td>
+                            <td data-label="Jenis"><span class="adm-badge adm-badge--cancelled">Pengeluaran</span></td>
+                            <td data-label="Kategori">Cetak kartu ucapan</td>
+                            <td data-label="Nominal" class="adm-table__num adm-table__amount"><strong>Rp 45.000</strong></td>
+                            <td data-label="Sumber" class="adm-table__source">
+                                <span class="adm-table__source-label">Catatan lama</span>
+                                <span class="adm-table__tag">manual</span>
+                            </td>
+                            <td data-label="Catatan">
+                                <span>Catatan sebelum pembaruan sistem.</span>
+                                <p class="adm-help adm-table__help">Catatan terkait transaksi tidak dapat diubah dari buku kas.</p>
+                            </td>
+                        </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="pagination"><nav role="navigation" aria-label="Navigasi halaman"><ul><li><span class="current">1</span></li><li><a href="#">2</a></li><li><a href="#">3</a></li></ul></nav></div>
+
+    </main>
+</div>
+
+<nav class="adm-bottomnav" aria-label="Navigasi cepat admin">
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-home" aria-hidden="true" focusable="false"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/> <path d="M12 11h4"/> <path d="M12 16h4"/> <path d="M8 11h.01"/> <path d="M8 16h.01"/></svg><span>Pesanan</span></a>
+    <a href="#"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar" aria-hidden="true" focusable="false"><path d="M8 2v3"/> <path d="M16 2v3"/> <rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M3 9h18"/></svg><span>Jadwal</span></a>
+    <a href="#" aria-current="page"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Buku kas</span></a>
+    <button type="button" aria-controls="adm-sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></svg><span>Lainnya</span></button>
+</nav>
+
+<script src="../../public/js/berkah-admin.js" defer></script>
+</body>
+</html>

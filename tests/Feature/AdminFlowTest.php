@@ -191,12 +191,17 @@ class AdminFlowTest extends TestCase
     {
         $view = (string) file_get_contents(resource_path('views/rental/cashbook.blade.php'));
 
-        $this->assertStringContainsString('$banding = function (int $sekarang, int $sebelum): ?string', $view);
+        // Sejak putaran buku kas, pembanding mengembalikan array (arah, label,
+        // persen) supaya penandanya bisa digambar sebagai chip; angka lengkapnya
+        // diucapkan pembaca layar lewat satu kalimat.
+        $this->assertStringContainsString('$banding = function (int $sekarang, int $sebelum): ?array', $view);
         // Pembagi nol dicegat sebelum dibagi.
         $this->assertStringContainsString('if ($sebelum === 0)', $view);
         $this->assertStringContainsString('Dibanding {{ $previousStart->format', $view);
         // Kutip tunggal: dengan kutip ganda, `$bandingMasuk` disisipkan PHP.
-        $this->assertStringContainsString('pemasukan {{ $bandingMasuk', $view);
+        $this->assertStringContainsString("'pemasukan '.\$kataBanding(\$bandingMasuk)", $view);
+        // Angka asli ikut diucapkan, bukan hanya persentasenya.
+        $this->assertStringContainsString("' menjadi '", $view);
     }
 
     public function test_chip_tugas_menjadi_44_px_di_perangkat_sentuh(): void

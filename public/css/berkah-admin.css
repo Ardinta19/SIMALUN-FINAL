@@ -1115,6 +1115,113 @@ html.adm-js .adm-app tbody tr[data-adm-reveal] { opacity: 0; transform: translat
     .adm-card, .adm-stat, .adm-table th { border-width: 2px; }
 }
 
+/* --------------------------------------------------------------------------
+   20. Buku kas
+
+   Halaman kas adalah halaman "membaca angka": tiga angka utama, pembanding
+   periode sebelumnya, lalu daftar transaksi. Tiga hal dirapikan di sini.
+
+   1. Selisih negatif ditulis "−Rp 150.000", bukan "Rp -150.000" — bentuk
+      kedua terbaca seperti salah ketik. Tandanya di depan "Rp" karena mata
+      memindai awal baris, bukan angka.
+   2. Pembanding periode sebelumnya turun derajat: dulu kartu statistik kedua
+      dengan bobot visual yang sama, padahal isinya hanya angka pembanding.
+      Sekarang daftar ringkas dengan satu tautan untuk membuka periode itu.
+   3. Penanda arah (naik/turun) sengaja TIDAK diberi warna hijau/merah:
+      "pengeluaran naik" bukan kabar baik dan "pemasukan turun" bukan kabar
+      buruk, jadi warna netral lebih jujur daripada hijau-merah otomatis.
+   -------------------------------------------------------------------------- */
+.adm-delta {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: var(--adm-r-pill);
+    background: var(--adm-surface-3); border: 1px solid var(--adm-line);
+    font-size: var(--adm-fs-2xs); font-weight: 800; letter-spacing: .01em;
+    color: var(--adm-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.adm-delta svg { color: var(--adm-ink-3); }
+/* Hanya "baru ada" yang diberi nada: itu keadaan yang perlu dilihat sekali.
+   "naik"/"turun" tetap netral — lihat catatan di atas. */
+.adm-delta--baru { background: var(--adm-info-soft); border-color: transparent; color: var(--adm-info); }
+.adm-delta--baru svg { color: var(--adm-info); }
+.adm-delta--tetap { color: var(--adm-ink-3); }
+
+/* Kartu pembanding turun derajat: latar sewarna halaman dan tanpa bayangan,
+   supaya mata membaca "ini lampiran", bukan kartu kedua yang setara. */
+.adm-cash-prev { background: var(--adm-surface); box-shadow: none; }
+.adm-cash-prev .adm-prev-list dd { color: var(--adm-ink-2); }
+.adm-cash-prev .adm-prev-list__row.is-minus dd { color: var(--adm-danger); }
+
+/* Defisit: satu-satunya tempat warna dipakai, karena angkanya memang kabar
+   buruk dan perlu terlihat tanpa membaca tanda minus. */
+.adm-stat--minus .adm-stat__value { color: var(--adm-danger); }
+
+.adm-prev-list { display: grid; margin: 0; }
+.adm-prev-list__row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: var(--adm-space-3); padding: 8px 0;
+    border-bottom: 1px solid var(--adm-line);
+}
+.adm-prev-list__row:first-child { padding-top: 0; }
+.adm-prev-list__row:last-child { padding-bottom: 0; border-bottom: 0; }
+.adm-prev-list dt { font-size: var(--adm-fs-xs); font-weight: 700; color: var(--adm-ink-2); }
+.adm-prev-list dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.adm-prev-list__row.is-minus dd { color: var(--adm-danger); }
+
+/* Judul daftar + jumlah catatan pada satu baris, rata dasar. */
+.adm-section-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: var(--adm-space-2); flex-wrap: wrap;
+    margin: var(--adm-space-6) 0 var(--adm-space-3);
+}
+.adm-section-row .adm-section-title { margin: 0; }
+
+/* Kolom sumber: label manusia + penanda otomatis/manual. */
+.adm-table__source { white-space: nowrap; }
+.adm-table__source-label { font-weight: 700; }
+.adm-table__tag {
+    display: inline-block; margin-left: 6px; padding: 1px 7px;
+    border-radius: var(--adm-r-pill); background: var(--adm-surface-3);
+    border: 1px solid var(--adm-line);
+    font-size: var(--adm-fs-2xs); font-weight: 700; color: var(--adm-ink-3);
+    vertical-align: 1px;
+}
+@media (max-width: 760px) {
+    .adm-table--stack .adm-table__source { white-space: normal; }
+}
+
+/* Sasaran lompat "Tambah catatan" dari keadaan kosong. Ditulis terpisah dari
+   daftar sasaran lompat lain karena id ini hanya ada di halaman kas. */
+.adm-app #tambah-catatan { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+
+/* Pantulan nominal: "150000" jadi "Rp 150.000" di bawah kolom. Angka panjang
+   mudah salah dihitung nolnya; ini mencegah salah catat sebelum disimpan. */
+.adm-money-echo {
+    display: flex; align-items: center; gap: 6px;
+    margin: 0; min-height: 18px;
+    font-size: var(--adm-fs-xs); font-weight: 800; color: var(--adm-ink);
+    font-variant-numeric: tabular-nums;
+}
+.adm-money-echo[hidden] { display: none; }
+.adm-money-echo__label { font-weight: 600; color: var(--adm-ink-3); }
+
+/* Sakelar "bukan pembayaran sewa" hanya relevan untuk pemasukan; skrip
+   menyembunyikannya saat jenis = pengeluaran. Tanpa JavaScript sakelar tetap
+   tampil dan validasi server yang menjaga, jadi tidak ada yang hilang. */
+.adm-switch[hidden] { display: none !important; }
+
+/* Tabel kas saat dicetak: tanpa filter, formulir, dan paginasi. */
+@media print {
+    .adm-app .adm-toolbar,
+    .adm-app .adm-cash-entry,
+    .pagination,
+    .adm-app .adm-chipbar,
+    .adm-app .adm-filterstate,
+    .adm-app .adm-empty__actions { display: none !important; }
+    .adm-table th { position: static; }
+    .adm-table td, .adm-table th { padding: 6px 8px; }
+    .adm-table__tag { display: none; }
+}
+
 @media print {
     .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer,
     .adm-bottomnav { display: none !important; }

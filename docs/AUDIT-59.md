@@ -465,3 +465,101 @@ menang tanpa `!important`, dan alasannya ditulis sebagai komentar agar tidak
 
 Dijaga `AdminChromeTest` (2 tes): token cetak + bilah bawah, dan spesifisitas
 cincin fokus. Sandbox: **400 lulus, 0 gagal, 355 dilewati**.
+
+## 16. Buku kas: angka dibaca, bukan ditebak
+
+Halaman kas bukan halaman tindakan seperti daftar pesanan — isinya angka. Jadi
+yang dirapikan adalah **cara membacanya**, bukan menambah tombol.
+
+### 16.1 Selisih negatif
+
+Dulu nilai negatif dicetak `number_format()`, hasilnya **"Rp -150.000"**: tanda
+minus nyempil di antara "Rp" dan angka, terbaca seperti salah ketik. Sekarang
+seluruh halaman memakai satu pembantu rupiah yang menaruh tanda di depan
+awalan — **"−Rp 150.000"** — dan baris selisih memakai warna
+`--adm-danger` karena defisit memang kabar buruk, bukan sekadar angka.
+
+Animasi hitung-naik ikut disesuaikan: `data-prefix-negative="−Rp "` membuat
+skrip memakai prefiks itu dan menghitung **nilai mutlak**. Tanpa ini, angka
+sempat melintas "Rp -0" di awal animasi lalu mendarat di bentuk yang berbeda
+dari hasil server.
+
+### 16.2 Dua kartu, satu bobot
+
+Dulu "Periode dipilih" dan "Periode sebelumnya" adalah dua kartu statistik
+setara, masing-masing tiga kotak besar. Enam angka besar di layar, padahal
+tiga di antaranya hanya pembanding. Sekarang:
+
+- kartu **Periode dipilih** memuat tiga angka utama dengan ikon Lucide
+  (`dollar-sign`, `receipt`, `bar-chart`), penanda arah, dan baris kecil
+  "Periode lalu Rp …";
+- kartu **Periode sebelumnya** turun derajat: latar sewarna halaman, tanpa
+  bayangan, isinya daftar tiga baris (`<dl>`), plus tautan **Buka periode ini**
+  yang membawa periode yang sama dengan tanggal acuan digeser ke awal periode
+  sebelumnya.
+
+Penanda arah (`+12%`, `−4%`, `tetap`, `baru`) **tidak** diberi warna hijau atau
+merah. "Pengeluaran naik" bukan kabar baik dan "pemasukan turun" bukan kabar
+buruk, jadi hijau–merah otomatis di sini justru menyesatkan; hanya keadaan
+"baru ada" yang diberi nada informasi. Persentasenya untuk mata; satu kalimat
+`.bk-sr-only` menyebut angka aslinya ("pemasukan naik 12 persen (Rp 1.150.000
+menjadi Rp 1.285.000)") supaya pembaca layar tidak perlu menghitung.
+
+### 16.3 Kolom yang tadinya berbahasa mesin
+
+Kolom **Sumber** menampilkan `rental_payment`, `rental_refund`, `manual` — nilai
+basis data. Sekarang label manusia plus penanda asal:
+
+| Nilai | Label | Penanda |
+| --- | --- | --- |
+| `rental_payment` | Pembayaran sewa | otomatis |
+| `rental_refund` | Pengembalian dana | otomatis |
+| `manual` | Catatan manual | manual |
+| kosong | Catatan lama | manual |
+
+Kategori yang ditulis mesin ikut diterjemahkan (`income` → "Pemasukan sewa",
+`pengembalian` → "Pengembalian dana"); kategori yang diketik admin dibiarkan
+apa adanya.
+
+### 16.4 Mencegah salah catat sebelum menyimpan
+
+- Kolom **Nominal** memantulkan "Rp 150.000" di bawahnya selagi diketik. Kolom
+  `type=number` menampilkan `150000` tanpa pemisah ribuan — di sinilah nol
+  sering kelebihan atau kurang. Pantulan ini `aria-hidden`, karena nilai kolom
+  aslinya sudah diumumkan saat diketik.
+- Sakelar **"bukan pembayaran sewa"** hanya bermakna untuk pemasukan (validasi
+  server pun hanya memintanya pada jenis itu). Skrip menyembunyikannya saat
+  jenisnya pengeluaran; tanpa JavaScript sakelar tetap tampil, jadi tidak ada
+  kolom yang hilang.
+- Tombol simpan diberi penjelasan "Catatan yang tersimpan langsung muncul di
+  daftar transaksi di bawah."
+
+### 16.5 Keadaan kosong punya jalan keluar
+
+Dulu keadaan kosong hanya memberi tahu tidak ada catatan. Sekarang ada dua
+tombol: **Lihat periode sebelumnya** (periode sama, tanggal digeser) dan
+**Tambah catatan** (lompat ke formulir; `#tambah-catatan` diberi
+`scroll-margin-top` yang sama dengan sasaran lompat lain agar judulnya tidak
+tertutup topbar).
+
+### 16.6 Cetak
+
+Lembar kas sering dicetak untuk arsip. Blok cetak kini menyembunyikan toolbar
+filter, formulir tambah catatan, ringkasan filter aktif, paginasi, dan penanda
+"otomatis/manual" — yang tersisa: ringkasan periode dan tabelnya. Header tabel
+tidak lagi `sticky` saat dicetak.
+
+### 16.7 Bukti
+
+- jsdom memuat `public/js/berkah-admin.js` yang sebenarnya: **9 pemeriksaan
+  lolos** (tanda minus di depan "Rp", prefiks negatif tidak bocor ke angka
+  positif, pantulan nominal, nol tidak dipantulkan, sakelar mengikuti jenis,
+  dan markup awal tanpa `hidden`).
+- Pratinjau `docs/preview/admin-kas.html` memuat **berkas CSS dan JS asli**:
+  **7 pemeriksaan lolos**, termasuk tanpa galat konsol, semua bagian terlihat,
+  dan angka statis sudah benar sebelum skrip berjalan.
+- `CashBookViewTest` (7 tes) mengunci kaitan Blade ↔ CSS ↔ JS dan kelima
+  keadaan pratinjau. `AdminFlowTest` diperbarui mengikuti kontrak pembanding
+  yang baru (array, bukan string).
+
+Sandbox: **407 lulus, 0 gagal, 355 dilewati**.
