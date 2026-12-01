@@ -2637,8 +2637,36 @@ migrasi dijalankan, hanya nomor lama belum bisa dicari.
 
 ### 44.4 Yang perlu dijalankan pengguna
 
+**Nol: pastikan checkout sudah memuat komit terbaru.** Ketiga berkas baru
+(migrasi, perintah artisan, tes) hanya ada di branch
+`arena/abd2ecb2-simalun-final`, tidak di `main`. Gejala bila langkah ini
+terlewat — dan ketiganya muncul bersamaan:
+
+| Perintah | Pesan yang muncul | Sebab |
+| --- | --- | --- |
+| `php artisan migrate` | `Nothing to migrate` | berkas migrasi belum ada di checkout |
+| `php artisan simalun:migrate-references --dry-run` | `Command … is not defined` | kelas perintah belum ada di checkout |
+| `php artisan test --filter=LegacyReference` | `No tests found` | berkas tes belum ada di checkout |
+
+```powershell
+cd "D:\Berkah kreatif\berkah-preview"
+git fetch origin
+git branch --show-current                       # harus arena/abd2ecb2-simalun-final
+git pull --ff-only origin arena/abd2ecb2-simalun-final
+git log --oneline -3                            # 44d32d7, 608994b, 5a9a0c0
+Test-Path .\database\migrations\2026_11_22_000029_migrate_uuid_order_references.php
+Test-Path .\app\Console\Commands\MigrateOrderReferences.php
+```
+
+Bila `git branch --show-current` bukan branch itu, pindah dulu
+(`git switch arena/abd2ecb2-simalun-final`) setelah memastikan tidak ada
+perubahan lokal yang belum disimpan (`git status`).
+
+Sesudah itu baru:
+
 ```bash
-php artisan migrate                          # menjalankan migrasi 000029
+php artisan migrate                                # menjalankan migrasi 000029
+php artisan simalun:check-migrations               # harus melaporkan tidak ada yang tertinggal
 php artisan simalun:migrate-references --dry-run   # harus melaporkan 0 pesanan lagi
 php artisan test --filter=LegacyReference
 ```
