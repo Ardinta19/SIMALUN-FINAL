@@ -1116,11 +1116,44 @@ html.adm-js .adm-app tbody tr[data-adm-reveal] { opacity: 0; transform: translat
 }
 
 @media print {
-    .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer { display: none !important; }
+    .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer,
+    .adm-bottomnav { display: none !important; }
     .adm-main { margin: 0; }
     .adm-app { background: #fff; color: #000; }
     .adm-card, .adm-stat { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
     [data-adm-reveal] { opacity: 1 !important; transform: none !important; }
+
+    /* `berkah-theme.css` mengembalikan token `--theme-*` ke nilai terang saat
+       dicetak, tetapi panel admin memakai `--adm-*` miliknya sendiri. Tanpa
+       blok ini, mencetak dari tema gelap menghasilkan kartu gelap bertinta
+       tebal (atau teks terang di atas kertas putih). */
+    html[data-theme="dark"] {
+        color-scheme: light;
+        --adm-cream: #ffffff;
+        --adm-surface: #ffffff;
+        --adm-surface-2: #ffffff;
+        --adm-surface-3: #f7eef1;
+        --adm-line: #d9c7cc;
+        --adm-line-strong: #b9a2aa;
+        --adm-ink: #1d1116;
+        --adm-ink-2: #4a3a40;
+        --adm-ink-3: #6b5760;
+        --adm-wine: #85092d;
+        --adm-wine-deep: #54051f;
+        --adm-wine-soft: #f7e7ec;
+        --adm-rose: #b63050;
+        --adm-rose-soft: #fbeaef;
+        --adm-solid: #85092d;
+        --adm-danger-solid: #b3261e;
+        --adm-ok: #0b7a55;
+        --adm-ok-soft: #e4f4ec;
+        --adm-warn: #8a5606;
+        --adm-warn-soft: #fdf1dc;
+        --adm-danger: #b3261e;
+        --adm-danger-soft: #fdecea;
+        --adm-info: #26608f;
+        --adm-info-soft: #e7f0f8;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -2297,7 +2330,11 @@ html[data-theme="dark"] .adm-app {
     /* Wadah bergulir memotong cincin fokus 3 px di tepi atas/bawah; cincin
        dipindah ke dalam chip supaya pilihan yang sedang difokuskan tetap
        terlihat saat digeser dengan papan ketik. */
-    .adm-chipbar :is(a, button):focus-visible { outline-offset: -3px; }
+    /* `berkah-ui-kit.css` dimuat sesudah berkas ini dan memasang cincin fokus
+       global dengan spesifisitas (0,3,1) + `outline-offset: 2px`. Aturan di
+       bawah sengaja lebih kuat supaya cincinnya tetap di dalam chip yang
+       berada dibuat bergulir — kalau kalah, cincin terpotong tepi wadah. */
+    html body .adm-app .adm-chipbar :is(a, button):focus-visible { outline-offset: -3px; }
 }
 
 /* ==========================================================================

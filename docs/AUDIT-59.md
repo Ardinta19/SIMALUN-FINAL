@@ -440,3 +440,28 @@ konfirmasi. Bagian ongkos dan pembayaran dibuka supaya baris total dan kartu
 bukti bayar terlihat.
 
 Sandbox: **398 lulus, 0 gagal, 355 dilewati**.
+
+## 15. Cetak panel admin dan cincin fokus antrean
+
+**Mencetak dari tema gelap.** `berkah-theme.css` sudah punya blok `@media print`
+yang mengembalikan token `--theme-*` ke nilai terang. Masalahnya panel admin
+tidak memakai token itu — ia punya `--adm-*` sendiri di `berkah-admin.css`.
+Akibatnya mencetak halaman admin dari tema gelap menghasilkan kartu gelap
+(tinta tebal) di atas kertas putih, dan sebagian teks terang nyaris hilang.
+Kini blok `@media print` admin juga mengembalikan seluruh token `--adm-*`
+(permukaan, garis, tinta, wine, serta lima pasangan status) ke nilai terang.
+Bilah bawah ponsel (`.adm-bottomnav`) ikut disembunyikan — sebelumnya hanya
+sidebar, topbar, toast, aksi, paginasi, latar, dan laci.
+
+**Cincin fokus chip antrean.** `berkah-ui-kit.css` dimuat **sesudah**
+`berkah-admin.css` dan memasang cincin fokus global
+`html body :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible`
+dengan spesifisitas (0,3,1) dan `outline-offset: 2px`. Aturan admin untuk chip
+antrean hanya (0,2,1), jadi kalah — padahal `.adm-chipbar` di ponsel menjadi
+wadah bergulir yang memotong cincin. Aturan itu dinaikkan menjadi
+`html body .adm-app .adm-chipbar :is(a, button):focus-visible` (0,3,3) sehingga
+menang tanpa `!important`, dan alasannya ditulis sebagai komentar agar tidak
+"dirapikan" kembali oleh penyunting berikutnya.
+
+Dijaga `AdminChromeTest` (2 tes): token cetak + bilah bawah, dan spesifisitas
+cincin fokus. Sandbox: **400 lulus, 0 gagal, 355 dilewati**.
