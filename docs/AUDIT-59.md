@@ -1274,3 +1274,85 @@ yang tidak pernah terjadi di aplikasi, karena halaman-halaman itu dibuka dari
 Pratinjau: `docs/preview/admin-notif.html` — 375 px, 1280 px, tema gelap 1280 px,
 dan keadaan "kotak masuk kosong" 375 px (`admin-notif-isi.html` /
 `admin-notif-kosong-isi.html`).
+
+---
+
+## 24. Profil admin: tiga lapis, tanpa kalimat pengisi
+
+Halaman `/admin/profile` adalah halaman yang paling sering dibuka untuk
+memastikan "saya masuk sebagai siapa", tetapi isinya masih tersusun dari
+potongan lama: kartu identitas di kiri, dua kartu angka bertumpuk di kanan, dan
+satu kotak peringatan berisi **"Optimalkan operasi — Cek performa usaha dan
+kelola semua pesanan dari panel ini"**. Kalimat itu tidak memberi tahu apa pun
+yang belum terlihat di layar. Kotak itu dihapus, bukan diganti kalimat lain.
+
+### 24.1 Susunan baru
+
+1. **Identitas & fakta akun** satu kartu selebar isi: avatar 72 px, nama,
+   "Administrator · Berkah Kreatif", lencana mode pengujian, lalu empat fakta
+   berlabel — email, WhatsApp, **bergabung** (`d M Y`), **terakhir diubah**
+   (`d M Y · H:i` WIB). Dua fakta terakhir sebelumnya tidak ada sama sekali,
+   padahal keduanya bisa dibaca langsung dari model tanpa kueri tambahan.
+2. **Tiga angka** yang benar-benar dihitung: menunggu konfirmasi
+   (`RentalOrderUnit::pending`), unit aktif (`confirmed` dan belum kembali), dan
+   notifikasi belum dibaca (`NavCounts::unreadNotifications()`). Angka ketiga
+   baru: sebelumnya jumlah yang sama hanya muncul sebagai lencana di tombol.
+   Ketiganya tautan ke halaman yang menjelaskannya.
+3. **Pintasan harian** berupa daftar bergaris delapan baris (bukan delapan kartu
+   di dalam kartu). Seluruh baris 44 px dapat diklik, keterangannya satu baris,
+   panah bergeser 3 px saat ditunjuk, baris turun 1 px saat ditekan.
+4. **Keamanan akun** menggantikan ruang kosong di kanan: status verifikasi email
+   yang nyata (`$user->email_verified_at`), jalan ke ganti kata sandi, dan tombol
+   keluar yang tetap memakai modal konfirmasi bersama.
+
+### 24.2 Detail yang mudah terlewat
+
+- Tanggal memakai `Carbon::parse($waktu)->timezone('Asia/Jakarta')`, **bukan**
+  `$waktu->timezone(...)`; yang kedua memutasi atribut Carbon pada model dan
+  membuat `updated_at` "berpindah zona" untuk sisa permintaan.
+- Email panjang dan nama tanpa spasi tidak mendorong avatar keluar kartu:
+  `overflow-wrap: anywhere` pada `dd` dan `h2` di dalam `.adm-min0`.
+- Di bawah 560 px label fakta pindah ke atas nilainya; di bawah 1000 px kedua
+  kolom (pintasan + keamanan) menumpuk.
+- Ikon pintasan diperbaiki: katalog memakai `package` (dulu `user-plus`),
+  jadwal memakai `calendar` (dulu `report`), jejak audit memakai `file-text`
+  (dulu `audit`, yang sebenarnya jatuh ke glyph cadangan `circle-dot`).
+- Gerak dimatikan total di `prefers-reduced-motion: reduce`; sorotan baris di
+  tema gelap memakai `--adm-surface-2`, bukan merah muda terang.
+
+### 24.3 Skill desain baru
+
+`design-taste-frontend` (tasteskill 2.5.1, `Leonxlnx/taste-skill`) dipasang
+proyek-level lewat `npx skills add … --skill design-taste-frontend -a claude-code`
+dan `-a codex`; hasilnya `.claude/skills/design-taste-frontend`,
+`.agents/skills/design-taste-frontend`, dan entri `skills-lock.json`
+(`952435f6…`). Ketiganya sudah masuk `.gitignore`, jadi aset skill tidak ikut
+komit. Catatan jujur: skill itu ditujukan untuk **situs perusahaan** (hero,
+babak foto, shader), dan gerbang otomatisnya (`scripts/gate.mjs`) tidak ikut
+terpasang serta butuh Chrome — jadi yang dipakai di halaman ini adalah bagian
+yang memang berlaku untuk panel admin: satu aksi utama per layar, tepi kiri-kanan
+yang sama, ikon nyata (bukan gambar buatan), mikro-interaksi hover/tekan, dan
+larangan kalimat pengisi.
+
+### 24.4 Bukti
+
+- **jsdom atas pratinjau** (`docs/preview/admin-profile-isi.html`, skrip admin
+  asli): **33 pemeriksaan lolos, 0 gagal** — empat fakta berurutan, email dan
+  nomor apa adanya, `12 Feb 2025`, `22 Nov 2026 · 09:41 WIB`, tiga angka `3,5,4`,
+  delapan pintasan bertautan dengan ikon dan keterangan, panah `aria-hidden`,
+  status email, formulir keluar bertoken, keadaan akun baru (`0,0,0`, "Semua
+  kabar sudah dibaca", "Belum diverifikasi", "Belum diisi").
+- **`AdminProfileViewTest`** (9 tes, 72 pernyataan) mengunci susunan, sumber
+  angka, ketiadaan kalimat pengisi, aturan gaya (44 px, panah 3 px, reduced
+  motion, sorotan gelap), dan seluruh `var(--adm-*)` di blok 27 benar-benar
+  didefinisikan. Gabungan `/tmp/uji-tampilan.php`: **439 pernyataan lolos,
+  0 gagal**.
+- 45 kelas di view semuanya punya aturan CSS; 962 kurung kurawal CSS seimbang;
+  blok `@php` lolos uji urai; tiga berkas pratinjau balas **200**; 0 kesalahan
+  HTML; 0 placeholder tersisa.
+- Regresi: notifikasi 28/0, audit 24/0. Suite Laravel penuh tetap dijalankan
+  pemilik repo (`git pull && php artisan test`).
+
+Pratinjau: `docs/preview/admin-profile.html` — 375 px, 1280 px, tema gelap
+1280 px, dan keadaan "akun baru, angka nol" 375 px
+(`admin-profile-isi.html` / `admin-profile-kosong-isi.html`).

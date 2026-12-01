@@ -3805,3 +3805,173 @@ body.adm-gsap .adm-gauge__value {
         align-items: center;
     }
 }
+
+/* --------------------------------------------------------------------------
+   27. Profil admin: identitas, fakta akun, pintasan harian
+   --------------------------------------------------------------------------
+   Halaman profil dulu memakai dua kartu bertumpuk dengan satu kotak peringatan
+   berisi kalimat umum ("Optimalkan operasi"). Sekarang identitas dan fakta akun
+   berdiri sebaris, angka operasional tampil utuh, dan pintasan menjadi daftar
+   bergaris yang dapat diklik di seluruh barisnya (sasaran ≥44 px).
+   Interaksi ditutup dengan lift 2 px dan panah yang bergeser 3 px — sama dengan
+   bahasa gerak kartu lain; semuanya berhenti saat `prefers-reduced-motion`. */
+
+.adm-profile-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: var(--adm-gap);
+    align-items: start;
+}
+
+.adm-profile-lead__person {
+    display: flex;
+    align-items: center;
+    gap: var(--adm-space-4);
+    flex-wrap: wrap;
+}
+
+.adm-profile-lead__person h2 {
+    margin: 0 0 2px;
+    font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    /* Nama panjang tanpa spasi (atau nama dengan gelar) tidak boleh
+       mendorong avatar keluar kartu. */
+    overflow-wrap: anywhere;
+}
+
+/* Daftar fakta akun: label kecil di kiri, nilai tebal di kanan, garis rambut
+   pemisah. `overflow-wrap` menjaga email panjang tidak melewati tepi kartu. */
+.adm-facts {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.adm-facts > div {
+    display: grid;
+    grid-template-columns: minmax(0, 108px) minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: baseline;
+    padding: 9px 0;
+    border-top: 1px solid var(--adm-line);
+}
+
+.adm-facts > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.adm-facts dt {
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--adm-ink-3);
+}
+
+.adm-facts dd {
+    margin: 0;
+    min-width: 0;
+    font-weight: 650;
+    color: var(--adm-ink);
+    overflow-wrap: anywhere;
+}
+
+.adm-facts dd .adm-help {
+    font-weight: 500;
+}
+
+/* Pintasan (kiri, lebar) bersebelahan dengan keamanan akun (kanan, sempit).
+   Di bawah 1000 px keduanya menumpuk satu kolom agar tidak ada kartu sempit. */
+.adm-profile-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: var(--adm-gap);
+    align-items: start;
+}
+
+.adm-links {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-links > li {
+    border-top: 1px solid var(--adm-line);
+}
+
+.adm-links > li:first-child {
+    border-top: 0;
+}
+
+.adm-links__row {
+    display: flex;
+    align-items: center;
+    gap: var(--adm-space-3);
+    min-height: var(--adm-touch);
+    margin: 0 -10px;
+    padding: 10px;
+    border-radius: var(--adm-r-sm);
+    color: inherit;
+    text-decoration: none;
+    transition: background var(--adm-dur-3) var(--adm-ease),
+                transform var(--adm-dur-2) var(--adm-ease);
+}
+
+.adm-links__row:hover {
+    background: var(--adm-surface-3);
+}
+
+.adm-links__row:active {
+    transform: translateY(1px);
+}
+
+.adm-links__row:focus-visible {
+    outline: 2px solid var(--adm-wine);
+    outline-offset: 2px;
+}
+
+.adm-links__row .adm-push-icon {
+    transition: transform var(--adm-dur-3) var(--adm-ease),
+                color var(--adm-dur-3) var(--adm-ease);
+}
+
+.adm-links__row:hover .adm-push-icon {
+    transform: translateX(3px);
+    color: var(--adm-wine);
+}
+
+@media (max-width: 1000px) {
+    .adm-profile-lead,
+    .adm-profile-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .adm-facts > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .adm-facts dt {
+        font-size: var(--adm-fs-2xs);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adm-links__row,
+    .adm-links__row:active,
+    .adm-links__row .adm-push-icon,
+    .adm-links__row:hover .adm-push-icon {
+        transition: none;
+        transform: none;
+    }
+}
+
+/* Mode gelap: garis pemisah daftar sedikit lebih terang daripada latar kartu,
+   dan sorotan baris memakai permukaan gelap — bukan merah muda terang. */
+html[data-theme="dark"] .adm-app .adm-links__row:hover {
+    background: var(--adm-surface-2);
+}
