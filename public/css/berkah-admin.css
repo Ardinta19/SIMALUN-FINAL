@@ -252,9 +252,12 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
         linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .04) 26%, rgba(0, 0, 0, .12) 100%),
         radial-gradient(120% 55% at 6% -8%, rgba(255, 190, 210, .34), transparent 62%),
         radial-gradient(90% 50% at 108% 34%, rgba(255, 150, 180, .18), transparent 66%),
-        linear-gradient(168deg, rgba(126, 10, 43, .88) 0%, rgba(84, 5, 31, .92) 58%, rgba(48, 2, 17, .95) 100%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+        linear-gradient(168deg, #7e0a2b 0%, #54051f 58%, #300211 100%);
+    /* Tanpa `backdrop-filter`: bilah sisi menutup penuh area di belakangnya,
+       jadi efek kaca hanya menambah satu pembacaan ulang latar setiap bingkai.
+       Inilah penyebab panel terasa "24 fps" saat digulir. */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     border-right: 1px solid rgba(255, 255, 255, .16);
     box-shadow:
         22px 0 64px -44px rgba(40, 4, 16, .95),
@@ -285,7 +288,9 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     background:
         radial-gradient(46% 42% at 30% 30%, rgba(255, 226, 234, .34), transparent 70%),
         radial-gradient(38% 34% at 72% 22%, rgba(255, 168, 195, .26), transparent 72%);
-    filter: blur(18px);
+    /* Tanpa `filter: blur`: gradien radial sudah lembut, sedangkan blur pada
+       lapisan yang beranimasi terus-menerus membuat ulang seluruh permukaan
+       tiap bingkai. Animasi transform/opacity tetap ada — itu murah. */
     animation: adm-glass-aura 18s var(--adm-ease) infinite alternate;
 }
 
@@ -316,9 +321,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     position: sticky; top: -14px; z-index: 3;
     display: flex; align-items: center; gap: 8px;
     margin: -14px -12px 0; padding: 14px 12px 12px;
-    background: linear-gradient(180deg, rgba(74, 4, 28, .82) 0%, rgba(74, 4, 28, .48) 62%, rgba(74, 4, 28, 0) 100%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+    background: linear-gradient(180deg, #4a041c 0%, rgba(74, 4, 28, .92) 62%, rgba(74, 4, 28, 0) 100%);
 }
 .adm-sidebar__head .adm-brand { flex: 1 1 auto; min-width: 0; }
 
@@ -380,8 +383,6 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
         inset 0 1px 0 rgba(255, 255, 255, .55),
         inset 0 0 0 1px rgba(255, 255, 255, .2),
         0 12px 26px -18px rgba(255, 170, 195, .95);
-    -webkit-backdrop-filter: blur(10px) saturate(150%);
-    backdrop-filter: blur(10px) saturate(150%);
 }
 .adm-nav a[aria-current="page"]::before {
     content: ""; position: absolute; left: -6px; top: 50%; width: 3px; height: 20px;
@@ -419,13 +420,11 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-side-card {
     margin-top: auto; padding: 14px; border-radius: var(--adm-r-lg);
     display: grid; gap: 9px;
-    background: linear-gradient(150deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .06) 100%);
+    background: linear-gradient(150deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .12) 100%);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, .4),
         inset 0 0 0 1px rgba(255, 255, 255, .16),
         0 20px 40px -32px rgba(0, 0, 0, .95);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
 }
 .adm-side-card__label {
     font-size: var(--adm-fs-2xs); letter-spacing: .1em; text-transform: uppercase;
@@ -439,9 +438,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     position: sticky; bottom: 0; z-index: 3;
     display: flex; align-items: center; gap: 10px;
     margin: 6px -12px 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(0deg, rgba(48, 2, 17, .9) 0%, rgba(48, 2, 17, .55) 66%, rgba(48, 2, 17, 0) 100%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    backdrop-filter: blur(16px) saturate(150%);
+    background: linear-gradient(0deg, #300211 0%, rgba(48, 2, 17, .94) 66%, rgba(48, 2, 17, 0) 100%);
     border-top: 1px solid rgba(255, 255, 255, .1);
 }
 .adm-avatar {
@@ -520,10 +517,12 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     display: flex; align-items: center; gap: 14px;
     min-height: var(--adm-topbar);
     padding: 10px clamp(16px, 2.4vw, 30px);
-    background: color-mix(in srgb, var(--adm-surface) 82%, transparent);
+    /* Permukaan padat, bukan kaca: topbar menempel di atas konten yang bergulir,
+       jadi `backdrop-filter` di sini memaksa latar dihitung ulang tiap bingkai. */
+    background: var(--adm-surface);
     border-bottom: 1px solid transparent;
-    backdrop-filter: blur(14px) saturate(1.15);
-    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     transition: border-color var(--adm-dur-3) var(--adm-ease), box-shadow var(--adm-dur-3) var(--adm-ease), background var(--adm-dur-3) var(--adm-ease);
 }
 .adm-topbar.is-scrolled {
@@ -1133,7 +1132,9 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 html.adm-js [data-adm-reveal] {
     opacity: 0;
     transform: translateY(var(--adm-rise));
-    will-change: opacity, transform;
+    /* `will-change` dulu dipasang di semua elemen reveal. Dengan puluhan kartu
+       per halaman itu berarti puluhan lapisan komposit yang harus dijaga —
+       justru memperlambat gulir. Animasi opacity/transform tidak memerlukannya. */
 }
 html.adm-js [data-adm-reveal].is-in {
     opacity: 1; transform: none;
@@ -2045,10 +2046,7 @@ body.adm-layer-open { overflow: hidden; }
         padding-bottom: env(safe-area-inset-bottom, 0px);
         /* Warna solid lebih dulu: browser lama tanpa color-mix tetap dapat latar. */
         background: var(--adm-surface);
-        background: color-mix(in srgb, var(--adm-surface) 93%, transparent);
         border-top: 1px solid var(--adm-line);
-        backdrop-filter: blur(16px) saturate(1.1);
-        -webkit-backdrop-filter: blur(16px) saturate(1.1);
         box-shadow: 0 -12px 30px -26px rgba(60, 10, 25, .8);
     }
     .adm-bottomnav a,

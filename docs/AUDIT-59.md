@@ -3204,3 +3204,40 @@ Perubahan:
 Bukti: `tests/Feature/AppreciationAndAdminFlowTest.php` (8 kasus, tanpa basis
 data) dan `tests/Feature/PublicAppreciationTest.php` (5 kasus, dengan basis
 data).
+
+## 53. "Panel admin terasa 24 fps" dan stepper pelanggan yang terpotong
+
+### 53.1 Penyebab gulir tersendat
+
+Bukan JavaScript. Yang mahal adalah **efek kaca yang dipasang di area yang
+selalu terlihat**:
+
+| Bagian | Sebelum | Biaya |
+|---|---|---|
+| `.adm-sidebar` | `backdrop-filter: blur(18px) saturate(150%)` | peramban membaca ulang latar di belakang panel tetap setiap bingkai |
+| `.adm-sidebar__head` (sticky) | `blur(18px)` | dihitung ulang setiap kali menu digulir |
+| `.adm-topbar` (sticky) | `blur(14px)` | konten di bawahnya bergulir → blur dihitung ulang tiap bingkai |
+| `.adm-sidebar::before` | `filter: blur(18px)` + animasi 18 detik tanpa henti | permukaan blur besar dibuat ulang terus-menerus |
+| `.adm-nav a[aria-current]`, `.adm-side-card`, `.adm-user`, nav bawah | `blur(10–16px)` | empat lapisan kaca tambahan yang menumpuk |
+| `[data-adm-reveal]` | `will-change: opacity, transform` di **semua** kartu | puluhan lapisan komposit yang harus dijaga |
+
+Perbaikan: kaca diganti gradien opak pada semua permukaan yang selalu terlihat
+(rupa tetap sama), `filter: blur()` pada aura dihapus (gradien radialnya sudah
+lembut), dan `will-change` dicabut dari elemen reveal. `backdrop-filter` kini
+hanya tersisa pada lapisan modal (`blur 2–3 px`) yang muncul sebentar.
+
+Dijaga `AdminSidebarGlassTest::test_permukaan_yang_selalu_terlihat_tidak_memakai_kaca`
+dan `test_reveal_tidak_memaksa_lapisan_komposit_per_elemen`; tes kontras
+diperbarui karena latar bilah sisi sekarang opak (#7e0a2b → #300211).
+
+### 53.2 Stepper pelanggan: kata terpotong di ponsel
+
+`.bk-progress__label` memakai `overflow-wrap: anywhere`, sehingga pada lima kolom
+selebar ±80 px kata dipatahkan di tengah: "Menungg-u / pengerjaa-n",
+"Siap / diserahkan" hingga "Sudah dikembalika-n". Sekarang:
+
+- `overflow-wrap: break-word` + `hyphens: none` — kata hanya dipotong bila
+  benar-benar tidak muat;
+- di layar ≤ 520 px lima label disembunyikan, diganti satu baris
+  **"Tahap 2 dari 5 · Dalam pengerjaan"** (`.bk-progress__now`) yang dirender
+  dari data yang sama, diikuti kalimat arahan yang sudah ada.

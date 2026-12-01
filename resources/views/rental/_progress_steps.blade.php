@@ -32,6 +32,12 @@
         </li>
     @endforeach
 </ol>
+{{-- Di layar sempit label per titik tidak muat dan dulu dipatahkan di tengah
+     kata ("Menungg u pengerjaa n"). Sekarang label per titik disembunyikan dan
+     tahap berjalan disebut utuh dalam satu baris di bawah titik-titik. --}}
+@unless($progressCancelled)
+    <p class="bk-progress__now">Tahap {{ $progressIndex + 1 }} dari {{ count(\App\Support\RentalLabels::PROGRESS_STEPS) }} · {{ \App\Support\RentalLabels::progress(\App\Support\RentalLabels::PROGRESS_STEPS[$progressIndex] ?? 'waiting') }}</p>
+@endunless
 <p class="bk-progress__hint">
     @if($progressCancelled)
         Unit ini dibatalkan; alur pengerjaan berhenti di langkah tersebut.
