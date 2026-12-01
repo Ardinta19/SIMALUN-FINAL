@@ -2555,3 +2555,37 @@ mata. Yang sudah pasti: penanda `data-bk-no-smooth` dibaca sebelum Lenis dibuat,
 Lenis tidak lagi berjalan di panel admin, dan nilai kontras sudah dihitung.
 Bila masih ada satu perangkat yang terasa aneh, ada jalan keluar tanpa mengubah
 kode: buka halaman dengan `?gerak=mati` (pilihan diingat).
+
+## 43. Sembilan asersi merah di harness jsdom — semuanya usang, bukan bug
+
+Sebelum putaran ini ada 9 asersi merah yang tercatat "belum diselidiki" di
+`header-state.cjs` (4) dan `filter-sheet.cjs` (3), ditambah dua harness lain
+yang ikut merah saat disapu ulang (`booked-dates.cjs` 4, `ui-kit.cjs` 6).
+Setelah ditelusuri satu per satu, **tidak ada satu pun yang berasal dari
+aplikasi**. Penyebabnya tiga pola yang berulang, dan semuanya ada di berkas uji
+sendiri (harness tidak disimpan di repo, jadi tidak ada perubahan kode produk
+di putaran ini).
+
+| Harness | Asersi | Sebab sebenarnya |
+| --- | --- | --- |
+| `filter-sheet.cjs` | 3 (isi tanggal, label, layer tertutup) | Selector `.fc-cal__day:not(:disabled)` juga mengenai `<div class="fc-cal__day is-empty">` — sel pembantu tata letak tanpa `data-date`. Diperbaiki menjadi `button.fc-cal__day:not(:disabled):not(.is-empty)`; sesudah itu ketiga asersi lolos dan pemilih tanggal terbukti bekerja |
+| `header-state.cjs` | 4 (ringkas/melebar) | (1) `syncHeader` dijadwalkan lewat `requestAnimationFrame` + tween morph, sedangkan asersi berjalan seketika; (2) setelah klik "kembali ke atas" ada `headerHold` 1200 ms yang memang menahan sinkronisasi; (3) jsdom tidak punya tinggi tata letak, jadi ambang melebar 16 px, bukan ±62 px seperti di peramban. Ditambah jeda yang sesuai dan digulir ke 0 |
+| `booked-dates.cjs` | 4 + crash | Fixture memakai tanggal tetap November 2026, sementara jam sandbox sudah Desember 2026 → kalender membuka bulan yang salah dan `[data-date="2026-11-28"]` tidak pernah dirender. Fixture dibekukan ke Maret 2027 lewat `value` (kalender membuka bulan dari nilai terpilih) |
+| `ui-kit.cjs` | 6 | (1) Penandaan "Menambahkan…" sengaja ditunda satu tick (`setTimeout`) supaya validasi `berkah-controls.js` di fase yang sama bisa membatalkannya; (2) jsdom memancarkan `pageshow` sesudah skrip dievaluasi, dan handler `pageshow` melepas status memuat — harness harus menunggu; (3) jumlah suka sekarang hidup di `<span data-bk-like-count>` di dalam `[data-bk-like-total]` (agar ikon hati tidak ikut terhapus saat angka diperbarui), sedangkan harness masih membaca teks `♡ 1 suka` langsung; (4) teks pembaca layar tombol suka kini `Disukai`/`Suka`, tanpa glyph hati |
+
+### 43.1 Hasil
+
+- Sapuan seluruh harness jsdom: **60 dari 60 hijau**, tidak ada yang merah.
+- Yang ikut terbukti bekerja setelah harnessnya dibetulkan (bukan diasumsikan):
+  pemilihan tanggal di sheet filter, penonaktifan tanggal yang sudah dibooking
+  beserta label/title-nya, penolakan isian manual atas tanggal terblokir,
+  penandaan status memuat tombol keranjang, dan pembaruan angka suka tanpa
+  menghapus ikon.
+
+### 43.2 Pelajaran untuk putaran berikutnya
+
+Harness jsdom yang menulis markup sendiri harus dianggap **kode uji**, bukan
+kebenaran: setiap kali markup atau kontrak Blade berubah (atribut, span
+tambahan, teks), harness ikut usang. Tiga tanda paling sering: selector yang
+juga mengenai elemen tata letak, tanggal tetap yang dibandingkan dengan jam
+sekarang, dan asersi sinkron atas perilaku yang sengaja ditunda satu tick.
