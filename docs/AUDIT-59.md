@@ -1342,7 +1342,7 @@ larangan kalimat pengisi.
   delapan pintasan bertautan dengan ikon dan keterangan, panah `aria-hidden`,
   status email, formulir keluar bertoken, keadaan akun baru (`0,0,0`, "Semua
   kabar sudah dibaca", "Belum diverifikasi", "Belum diisi").
-- **`AdminProfileViewTest`** (9 tes, 72 pernyataan) mengunci susunan, sumber
+- **`AdminProfileViewTest`** (9 tes, 79 pernyataan) mengunci susunan, sumber
   angka, ketiadaan kalimat pengisi, aturan gaya (44 px, panah 3 px, reduced
   motion, sorotan gelap), dan seluruh `var(--adm-*)` di blok 27 benar-benar
   didefinisikan. Gabungan `/tmp/uji-tampilan.php`: **439 pernyataan lolos,
@@ -1356,3 +1356,77 @@ larangan kalimat pengisi.
 Pratinjau: `docs/preview/admin-profile.html` — 375 px, 1280 px, tema gelap
 1280 px, dan keadaan "akun baru, angka nol" 375 px
 (`admin-profile-isi.html` / `admin-profile-kosong-isi.html`).
+
+---
+
+## 25. Ubah profil admin: pratinjau langsung, dan empat ketidakcocokan yang ditutup
+
+Halaman `/profile/edit` versi admin sudah memakai shell admin, tetapi isinya
+masih satu kartu panjang: tombol "Simpan perubahan" di ujung kiri bawah, kolom
+kanan kosong, dan tidak ada tanda apa pun bahwa isian sudah berubah. Sekarang
+dua kolom: **formulir di kiri, pratinjau + ringkasan akun di kanan**.
+
+### 25.1 Empat ketidakcocokan yang ditemukan saat membaca ulang
+
+1. **Batas unggah foto.** Teks bantuan menulis "maksimal 5 MB", sedangkan
+   validasi server `'avatar' => [... 'max:2048']` menolak di atas 2 MB. Orang
+   memilih foto 3 MB, membaca "maksimal 5 MB", lalu ditolak tanpa mengerti
+   sebabnya. Teks kini "maksimal 2 MB" dan tesnya membandingkan kedua angka.
+2. **Nomor WA tanpa awalan.** Kolom `users.phone` menyimpan `81234567890`;
+   halaman profil mencetaknya apa adanya, dan formulir membukanya sebagai
+   `81234567890` padahal contoh di bawahnya `0812 3456 7890`. Tambah
+   `WhatsApp::display()` — satu bentuk baku untuk masukan `0…`, `62…`, `+62…`,
+   dengan spasi/titik/tanda hubung → `0812 3456 7890`; nomor yang tidak masuk
+   akal menghasilkan string kosong, bukan tebakan.
+3. **Nomor wajib, label tidak.** Validasi server menuntut `phone` (`required`
+   + regex `^8[0-9]{8,12}$`), tetapi labelnya "Nomor WhatsApp" tanpa penanda
+   wajib. Ditambah `(wajib)` dan keterangan "Boleh diawali 0 atau +62".
+4. **Kata sandi berhasil diganti tanpa kabar.** `PasswordController` mengirim
+   `status = password-updated`, tetapi halaman admin ini hanya menangani
+   `profile-updated`. Halaman pelanggan sudah menampilkannya; admin tidak.
+   Sekarang ada kabar "Kata sandi diperbarui — sesi di perangkat lain ikut
+   berakhir" (akurat: `remember_token` memang dirotasi).
+
+### 25.2 Yang membuat halaman terasa hidup
+
+- **Pratinjau langsung** di kolom kanan: nama, email, dan nomor mengikuti
+  ketikan sebelum disimpan, dengan lencana "Belum disimpan". Nomor kosong
+  ditulis "Belum diisi", nama kosong "Nama belum diisi" — pratinjau tidak
+  pernah menampilkan kotak kosong tanpa keterangan.
+- **Penanda perubahan** di kaki formulir (`aria-live="polite"`): "Semua
+  perubahan tersimpan." → "2 perubahan belum disimpan." Tombol "Batalkan
+  perubahan" hanya muncul saat ada yang perlu dibatalkan, dan memulihkan nilai
+  awal tanpa memuat ulang halaman.
+- **Penjaga halaman ditutup**: `beforeunload` hanya aktif saat ada perubahan
+  dan tidak aktif lagi setelah formulir dikirim.
+- **Tampilkan / Sembunyikan** pada ketiga isian kata sandi, `aria-pressed`
+  ikut berubah. Tombolnya mulai `hidden` dan dibuka skrip — tanpa JavaScript
+  halaman tetap utuh.
+- **Dua syarat kata sandi** yang benar-benar dicek server (`min(8)` dan
+  `confirmed`): penanda kosong → bercentang hijau, ringkasan "1 dari 2 syarat
+  terpenuhi" → "Siap disimpan: 2 dari 2 syarat terpenuhi". Tidak ada aturan
+  karangan (tanpa "harus ada angka/simbol").
+- Cincin tipis pada tombol simpan saat formulir `is-dirty` — isyarat tenang
+  tanpa mengubah ukuran tombol.
+
+### 25.3 Bukti
+
+- **jsdom atas pratinjau** (`admin-profile-edit-isi.html` +
+  `-kotor-isi.html`, memakai **skrip halaman yang sama**, bukan tiruan):
+  **42 pemeriksaan lolos, 0 gagal** — status 1→2→1 perubahan, pemulihan nilai
+  lewat "Batalkan", `beforeunload` menahan hanya saat kotor, tiga tombol
+  tampilkan, syarat 0/2 → 1/2 → 2/2, pratinjau kotor menampilkan nama baru.
+- **`AdminProfileEditViewTest`** (11 tes, 95 pernyataan) mengunci id isian,
+  kewajiban nomor, bantuan 2 MB ↔ `max:2048`, kabar `password-updated`, hook
+  pratinjau, kaki formulir, syarat sandi, larangan atribut `aria-describedby`
+  ganda, dan aturan gaya baru. Gabungan `/tmp/uji-tampilan.php`: **541
+  pernyataan lolos, 0 gagal**.
+- **`WhatsAppDisplayTest`** (6 tes) mengunci bentuk tampilan nomor; perilakunya
+  juga dijalankan langsung di sandbox (`/tmp/cek_wa.php`, 10/10).
+- Regresi jsdom: notifikasi 28/0, audit 24/0, profil 33/0, katalog 19/0,
+  voucher 24/0, voucher-live 12/0, universitas 24/0, buku kas 7/0.
+- 41 kelas di view ini punya aturan CSS; 987 kurung kurawal CSS seimbang;
+  pratinjau 0 kesalahan HTML, 0 placeholder, empat berkas balas **200**.
+
+Pratinjau: `docs/preview/admin-profile-edit.html` — 375 px, 1280 px, tema gelap
+1280 px, dan keadaan "sedang diubah" 1280 px.

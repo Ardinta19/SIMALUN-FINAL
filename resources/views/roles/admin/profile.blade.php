@@ -10,7 +10,9 @@
 @section('content')
 @php
     $adminUnread = \App\Support\NavCounts::unreadNotifications();
-    $adminPhone = trim((string) ($user->phone ?? ''));
+    // Nomor tersimpan tanpa awalan ("81234567890"); yang dibaca pengguna
+    // harus bentuk yang ia kenali ("0812 3456 7890").
+    $adminPhone = \App\Support\WhatsApp::display($user->phone);
     $tanggalAkun = static function ($waktu, string $pola): string {
         // `Carbon::parse` menerima objek maupun teks tanggal dan tidak
         // mengubah nilai asli pada model (berbeda dari `->timezone()` yang

@@ -75,4 +75,38 @@ class WhatsApp
         return $digits;
     }
 
+    /**
+     * Nomor untuk DIBACA manusia, bukan untuk tautan.
+     *
+     * Nilai yang tersimpan di kolom `users.phone` sengaja tanpa awalan
+     * ("81234567890") supaya mudah divalidasi dan dicari. Kalau angka itu
+     * dicetak apa adanya di halaman profil, pemiliknya membaca nomor yang tidak
+     * pernah ia ketik. Metode ini mengembalikannya ke bentuk yang dikenali
+     * orang: "0812 3456 7890".
+     *
+     * Nomor kosong atau tidak masuk akal menghasilkan string kosong, sehingga
+     * pemanggil bisa memutuskan sendiri teks penggantinya ("Belum diisi").
+     */
+    public static function display(?string $phone, string $separator = ' '): string
+    {
+        $normalized = static::normalize($phone);
+
+        if (! $normalized || ! str_starts_with($normalized, '62')) {
+            return '';
+        }
+
+        $lokal = '0'.substr($normalized, 2);
+
+        if (! preg_match('/^0\d{8,13}$/', $lokal)) {
+            return '';
+        }
+
+        $awal = substr($lokal, 0, 4);
+        $tengah = substr($lokal, 4, 4);
+        $sisa = substr($lokal, 8);
+
+        return $sisa === ''
+            ? $awal.$separator.$tengah
+            : $awal.$separator.$tengah.$separator.$sisa;
+    }
 }

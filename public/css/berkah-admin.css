@@ -3975,3 +3975,185 @@ body.adm-gsap .adm-gauge__value {
 html[data-theme="dark"] .adm-app .adm-links__row:hover {
     background: var(--adm-surface-2);
 }
+
+/* --------------------------------------------------------------------------
+   28. Ubah profil admin: pratinjau langsung, penanda perubahan, syarat sandi
+   --------------------------------------------------------------------------
+   Formulir identitas dulu satu kartu penuh dengan tombol simpan di ujung kiri
+   bawah; tidak ada tanda bahwa isian sudah berubah, dan kolom kanan kosong.
+   Sekarang: kolom kiri berisi formulir, kolom kanan berisi pratinjau yang
+   mengikuti isian + ringkasan akun. Kakinya menyebut berapa perubahan yang
+   belum disimpan, dan tombol "Batalkan perubahan" hanya muncul saat ada yang
+   perlu dibatalkan. */
+
+.adm-edit-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--adm-gap);
+    align-items: start;
+}
+
+.adm-edit-aside {
+    display: grid;
+    gap: var(--adm-gap);
+}
+
+.adm-avatar-edit {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--adm-space-4);
+    flex-wrap: wrap;
+}
+
+.adm-formfoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--adm-line);
+}
+
+.adm-formfoot__state {
+    margin: 0;
+    font-size: var(--adm-fs-xs);
+    font-weight: 600;
+    color: var(--adm-ink-3);
+    transition: color var(--adm-dur-2) var(--adm-ease);
+}
+
+.adm-formfoot__state.is-dirty {
+    color: var(--adm-warn);
+    font-weight: 700;
+}
+
+/* Isian kata sandi + tombol "Tampilkan" dalam satu baris; tombol tidak boleh
+   menyusut saat isian panjang. */
+.adm-pw {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.adm-pw > input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.adm-pw__toggle {
+    flex: none;
+}
+
+/* Daftar syarat kata sandi. Penanda kosong = belum lulus; bercentang hijau =
+   lulus. Warnanya satu-satunya hal yang berubah, jadi tetap terbaca saat
+   dicetak atau di mode kontras tinggi. */
+.adm-pw-check {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-pw-check > li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--adm-fs-xs);
+    font-weight: 600;
+    color: var(--adm-ink-3);
+    transition: color var(--adm-dur-2) var(--adm-ease);
+}
+
+.adm-pw-check__mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid var(--adm-line-strong);
+    color: transparent;
+    transition: background var(--adm-dur-2) var(--adm-ease),
+                border-color var(--adm-dur-2) var(--adm-ease),
+                color var(--adm-dur-2) var(--adm-ease);
+}
+
+.adm-pw-check > li.is-ok {
+    color: var(--adm-ok);
+}
+
+.adm-pw-check > li.is-ok .adm-pw-check__mark {
+    background: var(--adm-ok-soft);
+    border-color: var(--adm-ok);
+    color: var(--adm-ok);
+}
+
+/* Pratinjau identitas di kolom kanan. */
+.adm-preview {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    margin-bottom: var(--adm-space-3);
+}
+
+.adm-preview__name {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+    .adm-edit-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Di ponsel tombol kaki formulir memenuhi lebar kartu supaya sasaran jempol
+   tidak berebut ruang dengan teks status. */
+@media (max-width: 560px) {
+    .adm-formfoot {
+        align-items: stretch;
+    }
+
+    .adm-formfoot .adm-actions {
+        width: 100%;
+    }
+
+    .adm-formfoot .adm-actions > * {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adm-formfoot__state,
+    .adm-pw-check > li,
+    .adm-pw-check__mark {
+        transition: none;
+    }
+}
+
+/* Mode gelap: lencana syarat lulus memakai warna hijau redup yang sama dengan
+   lencana status lain, bukan hijau terang. */
+html[data-theme="dark"] .adm-app .adm-pw-check > li.is-ok .adm-pw-check__mark {
+    background: var(--adm-ok-soft);
+    border-color: var(--adm-ok);
+}
+
+/* Saat ada perubahan yang belum disimpan, tombol simpan diberi cincin tipis —
+   isyarat tenang bahwa tindakan berikutnya ada di situ. Tidak ada perubahan
+   ukuran, jadi tombol tidak "melompat" saat diklik. */
+.adm-app form.is-dirty [data-adm-save] {
+    box-shadow: 0 0 0 3px var(--adm-wine-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adm-app form.is-dirty [data-adm-save] {
+        transition: none;
+    }
+}

@@ -54,6 +54,7 @@ class AdminProfileViewTest extends TestCase
         }
         $this->assertStringContainsString("->timezone('Asia/Jakarta')", $html);
         $this->assertStringContainsString('>WIB<', $html);
+        $this->assertStringContainsString("\\App\\Support\\WhatsApp::display(\$user->phone)", $html);
         $this->assertStringContainsString('$adminPhone'." !== '' ? ".'$adminPhone'." : 'Belum diisi'", $html);
         $this->assertStringContainsString("'d M Y · H:i'", $html);
     }
