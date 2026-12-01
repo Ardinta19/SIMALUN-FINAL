@@ -35,6 +35,17 @@
         Array.prototype.forEach.call(list, fn);
     }
 
+    /* Rupiah tanpa `toLocaleString`: hasilnya sama di setiap peramban,
+       termasuk yang tidak punya data locale Indonesia. Nol menjadi "Gratis"
+       karena di halaman tarif angka 0 berarti tidak ada ongkos, bukan
+       "Rp 0" yang terbaca seperti biaya. */
+    function rupiah(angka) {
+        var nilai = parseInt(angka, 10);
+        if (!nilai || nilai <= 0) return 'Gratis';
+
+        return 'Rp ' + String(nilai).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
     /* ---------------------------------------------------------------------
        1. Reveal bertahap
        ------------------------------------------------------------------ */
@@ -959,13 +970,6 @@
             var batas = form.querySelector('[name="max_discount"]');
             var contoh = form.querySelector('[data-adm-voucher-estimate]');
 
-            // Angka rupiah tanpa bergantung pada `toLocaleString`: hasilnya
-            // sama di setiap peramban, termasuk yang tidak punya data locale
-            // Indonesia.
-            var rupiah = function (angka) {
-                return 'Rp ' + String(angka).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-            };
-
             /* Contoh potongan memakai minimum belanja sebagai dasar bila
                diisi — itulah tagihan terkecil yang boleh memakai kode ini,
                jadi paling mewakili. Bila kosong, dipakai Rp 100.000 sebagai
@@ -1047,6 +1051,199 @@
     }
 
     /* ---------------------------------------------------------------------
+       14. Universitas dan tarif
+
+       Tiga pekerjaan, semuanya sebelum tombol simpan ditekan:
+
+       a) Penyaring + pengurutan daftar kampus. Yang dicari admin biasanya
+          "kampus mana yang tarifnya paling mahal" atau satu nama tertentu,
+          dan daftar ini tidak berhalaman.
+       b) Angka rupiah terbaca saat mengetik. Kolomnya `type=number`, jadi
+          "15000" tidak punya titik ribuan; petunjuk di bawahnya menuliskan
+          "Rp 15.000 per unit" supaya nol yang kelebihan langsung kelihatan.
+       c) Perbandingan sebelum → sesudah di formulir ubah. Tarif yang sudah
+          dipakai pesanan tidak boleh berubah tanpa admin sadar bahwa ia
+          menaikkannya dari Rp 15.000 ke Rp 150.000. */
+    function uniList(scope) {
+        var area = scope || document;
+        var list = area.querySelector('[data-adm-uni-list]');
+        if (!list) return;
+
+        var cari = area.querySelector('[data-adm-uni-filter]');
+        var urut = area.querySelector('[data-adm-uni-sort]');
+        var hitung = area.querySelector('[data-adm-uni-count]');
+        var kosong = area.querySelector('[data-adm-uni-none]');
+        var kartu = Array.prototype.slice.call(list.querySelectorAll('[data-adm-uni]'));
+        if (!kartu.length) return;
+
+        var nama = function (kartuIni) {
+            return kartuIni.getAttribute('data-adm-nama') || '';
+        };
+        var angka = function (kartuIni, kunci) {
+            return parseInt(kartuIni.getAttribute('data-adm-' + kunci), 10) || 0;
+        };
+
+        var saring = function () {
+            var kunci = cari ? String(cari.value || '').trim().toLowerCase() : '';
+            var tampil = 0;
+
+            kartu.forEach(function (kartuIni) {
+                var cocok = kunci === '' || (kartuIni.getAttribute('data-adm-cari') || '').indexOf(kunci) !== -1;
+                kartuIni.hidden = !cocok;
+                if (cocok) tampil += 1;
+            });
+
+            if (hitung) hitung.textContent = tampil + ' universitas ditampilkan';
+            if (kosong) kosong.hidden = tampil !== 0;
+        };
+
+        var urutkan = function () {
+            var mode = urut ? urut.value : 'nama';
+            var salinan = kartu.slice();
+
+            salinan.sort(function (a, b) {
+                if (mode !== 'nama') {
+                    var beda = angka(b, mode) - angka(a, mode);
+                    if (beda !== 0) return beda;
+                }
+
+                // Nama dibandingkan dengan aturan bahasa Indonesia; kalau
+                // peramban belum mendukungnya, hasilnya tetap urut abjad.
+                return nama(a).localeCompare(nama(b), 'id');
+            });
+
+            // Simpul yang sudah ada dipindahkan, bukan dibuat ulang: isian
+            // formulir yang sedang diketik admin tetap utuh setelah diurutkan.
+            salinan.forEach(function (kartuIni) {
+                list.appendChild(kartuIni);
+            });
+        };
+
+        on(cari, 'input', saring);
+        on(cari, 'search', saring);
+        on(urut, 'change', urutkan);
+
+        urutkan();
+        saring();
+    }
+
+    function uniRupiah(scope) {
+        each('[data-adm-rupiah-input]', scope || document, function (input) {
+            var field = input.closest ? input.closest('.adm-field') : null;
+            var target = field ? field.querySelector('[data-adm-rupiah]') : null;
+            if (!target) return;
+
+            var tulis = function () {
+                var teks = String(input.value || '').trim();
+                if (teks === '') {
+                    target.textContent = 'Belum diisi.';
+                    return;
+                }
+
+                var nilai = parseInt(teks, 10);
+                if (isNaN(nilai) || nilai < 0) {
+                    target.textContent = 'Isi angka rupiah, tanpa titik.';
+                    return;
+                }
+
+                target.textContent = nilai === 0 ? 'Gratis — tanpa ongkos.' : rupiah(nilai) + ' per unit.';
+            };
+
+            on(input, 'input', tulis);
+            tulis();
+        });
+    }
+
+    function uniDiff(scope) {
+        each('[data-adm-uni-form]', scope || document, function (form) {
+            var antar = form.querySelector('[name="delivery_fee"]');
+            var jemput = form.querySelector('[name="collection_fee"]');
+            var catatan = form.querySelector('[data-adm-uni-diff]');
+            if (!antar || !jemput || !catatan) return;
+
+            var awalAntar = parseInt(form.getAttribute('data-adm-awal-antar'), 10) || 0;
+            var awalJemput = parseInt(form.getAttribute('data-adm-awal-jemput'), 10) || 0;
+
+            var angka = function (input) {
+                var nilai = parseInt(input.value, 10);
+
+                return isNaN(nilai) || nilai < 0 ? 0 : nilai;
+            };
+
+            var potongan = function (label, lama, baru) {
+                var bungkus = document.createElement('span');
+                bungkus.className = 'adm-diff__tetap';
+                bungkus.textContent = label + ' ';
+
+                var teksLama = document.createElement('span');
+                teksLama.className = 'adm-diff__lama';
+                teksLama.textContent = rupiah(lama);
+
+                var panah = document.createElement('span');
+                panah.setAttribute('aria-hidden', 'true');
+                panah.textContent = '→';
+
+                // Panah hanya bermakna bagi yang melihat; pembaca layar
+                // mendengar kata "menjadi" supaya arah perubahannya jelas.
+                var menjadi = document.createElement('span');
+                menjadi.className = 'bk-sr-only';
+                menjadi.textContent = 'menjadi ';
+
+                var teksBaru = document.createElement('span');
+                teksBaru.className = 'adm-diff__baru';
+                teksBaru.textContent = rupiah(baru);
+
+                var fragmen = document.createDocumentFragment();
+                fragmen.appendChild(bungkus);
+                fragmen.appendChild(teksLama);
+                fragmen.appendChild(document.createTextNode(' '));
+                fragmen.appendChild(panah);
+                fragmen.appendChild(document.createTextNode(' '));
+                fragmen.appendChild(menjadi);
+                fragmen.appendChild(teksBaru);
+
+                return fragmen;
+            };
+
+            var periksa = function () {
+                var baruAntar = angka(antar);
+                var baruJemput = angka(jemput);
+                var berubah = [];
+
+                if (baruAntar !== awalAntar) berubah.push(['Antar', awalAntar, baruAntar]);
+                if (baruJemput !== awalJemput) berubah.push(['Jemput', awalJemput, baruJemput]);
+
+                catatan.textContent = '';
+
+                if (!berubah.length) {
+                    var tetap = document.createElement('span');
+                    tetap.className = 'adm-diff__tetap';
+                    tetap.textContent = 'Tidak ada perubahan.';
+                    catatan.appendChild(tetap);
+                    return;
+                }
+
+                berubah.forEach(function (baris, index) {
+                    if (index > 0) catatan.appendChild(document.createTextNode('  '));
+                    catatan.appendChild(potongan(baris[0], baris[1], baris[2]));
+                });
+            };
+
+            on(antar, 'input', periksa);
+            on(jemput, 'input', periksa);
+
+            // Tombol "Kembalikan isian" mengembalikan nilai awal; acara reset
+            // berjalan SEBELUM nilainya dipulihkan, jadi pemeriksaan diulang
+            // setelah peramban selesai.
+            on(form, 'reset', function () {
+                window.setTimeout(periksa, 0);
+            });
+
+            periksa();
+        });
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -1062,6 +1259,9 @@
             copyCodes(area);
             voucherForm(area);
             voucherCode(area);
+            uniList(area);
+            uniRupiah(area);
+            uniDiff(area);
             toasts(area);
         } catch (error) {
             // Jangan pernah membiarkan konten tersembunyi karena satu galat.

@@ -1334,6 +1334,38 @@ a.adm-monthgrid__cell:focus-visible {
 /* Bar kuota: angka di kiri, persentase di kanan, mengikuti lebar kartu. */
 .adm-voucher__quota { margin-top: var(--adm-space-3); }
 
+/* Kartu voucher berderet tanpa wadah, dan `.adm-card` tidak punya margin
+   bawah — tanpa aturan ini dua kartu menempel garis luarnya. Dibatasi ke
+   kartu voucher supaya halaman lain tidak ikut bergeser. */
+.adm-app [data-adm-voucher] + [data-adm-voucher] { margin-top: 14px; }
+
+/* --------------------------------------------------------------------------
+   23. Universitas dan tarif
+
+   Satu kampus = satu baris tarif (antar & jemput boleh beda). Halaman ini
+   dipakai untuk dua hal: menambah kampus baru, dan menaikkan tarif yang sudah
+   berjalan. Yang kedua butuh perbandingan "sebelum → sesudah" sebelum tombol
+   simpan ditekan, jadi angka lamanya ditampilkan di sebelah angka baru.
+   -------------------------------------------------------------------------- */
+/* Kolom pilihan (urutkan) tidak boleh selebar kolom pencarian. */
+.adm-field--auto { flex: 0 1 210px; }
+
+/* Nama kampus bisa panjang ("Universitas Sriwijaya Kampus Indralaya"); jangan
+   sampai mendorong tombol aksi keluar kartu. */
+.adm-uni__nama { margin: 0; overflow-wrap: anywhere; }
+
+/* Perbandingan tarif lama → baru di dalam formulir ubah. */
+.adm-diff { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.adm-diff__lama {
+    color: var(--adm-ink-3); text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+}
+.adm-diff__baru {
+    color: var(--adm-ok); font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.adm-diff__tetap { color: var(--adm-ink-2); font-variant-numeric: tabular-nums; }
+
 @media print {
     .adm-sidebar, .adm-topbar, .adm-toasts, .adm-actions, .adm-pagination, .adm-backdrop, .adm-drawer,
     .adm-bottomnav { display: none !important; }

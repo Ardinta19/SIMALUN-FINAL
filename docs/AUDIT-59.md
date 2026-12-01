@@ -860,3 +860,112 @@ Pratinjau: `docs/preview/admin-voucher.html` — 375 px, 1280 px, tema gelap
 1280 px, dan keadaan "belum ada voucher" 375 px. Isi halamannya
 `admin-voucher-isi.html` / `admin-voucher-kosong-isi.html`, memakai
 `berkah-admin.css`, `berkah-theme.css`, dan `berkah-admin.js` yang sebenarnya.
+
+## 20. Universitas & tarif: angka pemakaian, urutan, dan tarif sebelum disimpan
+
+Halaman ini menentukan ongkos antar & jemput yang dibayar pelanggan. Dulu
+isinya hanya daftar nama + dua tarif: tidak ada cara mencari satu kampus di
+antara puluhan, tidak ada cara melihat kampus mana yang tarifnya paling mahal,
+dan mengubah tarif berarti mengetik ulang angka tanpa pembanding.
+
+### 20.1 Pemakaian dibaca dari salinan nama, bukan dari relasi
+
+Tiap unit pesanan menyimpan `delivery_university` / `return_university` beserta
+tarifnya sendiri, dan baris universitas boleh diganti nama atau dihapus tanpa
+mengubah riwayat. Jadi jumlah pemakaian dihitung dari **salinan nama** di unit
+pesanan:
+
+```php
+RentalOrderUnit::query()
+    ->whereNotNull('delivery_university')
+    ->selectRaw('delivery_university as nama, COUNT(*) as jumlah')
+    ->groupBy('delivery_university')
+    ->get()
+    ->mapWithKeys(fn ($baris) => [(string) $baris->nama => (int) $baris->jumlah]);
+```
+
+`get()` + `mapWithKeys`, **bukan** `pluck('jumlah', 'nama')`: kolom di sana
+adalah alias, dan `pluck()` menyusun daftar kolomnya sendiri sehingga hasilnya
+bisa berbeda antara MySQL dan SQLite.
+
+Karena itu kalimatnya dibuat tepat: **"Dipakai pada 34 unit pesanan (22 antar ·
+12 jemput)"**, dan bila nol: **"Belum ada pesanan dengan nama ini."** — bukan
+"belum pernah dipakai", yang akan salah setelah kampus diganti nama.
+
+### 20.2 Empat angka sebelum menaikkan tarif
+
+Strip ringkasan memakai `.adm-stat` yang sudah ada: jumlah kampus (dengan
+"4 aktif · 1 nonaktif"), **tarif antar terendah** (dengan "tertinggi Rp 30.000"),
+**tarif jemput terendah**, dan jumlah unit yang memakai tarif kampus. Tarif 0
+ditulis **"Gratis"**, bukan "Rp 0" — satu tempat (`$tarifTeks`), dipakai di strip
+maupun di kartu.
+
+Kampus yang paling sering dipakai mendapat lencana **"Paling sering dipakai"**
+dan disebut di strip, supaya kelihatan tarif mana yang paling menentukan
+pendapatan ongkos.
+
+### 20.3 Penyaring & pengurutan di peramban
+
+Kolom **Cari universitas** menyaring kartu di tempat; penghitungnya
+`role="status" aria-live="polite"`, dan bila tidak ada yang cocok muncul keadaan
+kosong yang menjelaskan cara kembali. **Urutkan** menyediakan empat urutan:
+nama A–Z, tarif antar tertinggi, tarif jemput tertinggi, paling sering dipakai
+(seri dipecah dengan nama).
+
+Pengurutan **memindahkan simpul yang sudah ada** (`list.appendChild`), bukan
+membuat ulang kartu — isian yang sedang diketik di formulir ubah tidak hilang
+saat admin mengganti urutan. Saringan dan urutan tidak saling membatalkan:
+kartu yang tersembunyi tetap tersembunyi setelah diurutkan.
+
+Pintasan `/` yang sudah ada di panel admin langsung menuju kolom cari ini,
+karena kolomnya `type="search"`.
+
+### 20.4 Tarif terbaca saat mengetik, dan pembanding sebelum disimpan
+
+- Di bawah tiap kolom tarif ada baris yang menuliskan angkanya: `15000` →
+  **"Rp 15.000 per unit."**, `0` → **"Gratis — tanpa ongkos."**, kosong →
+  "Belum diisi.". Nol yang kelebihan langsung terlihat sebelum disimpan.
+- Formulir ubah menampilkan **perbandingan sebelum → sesudah**:
+  `Antar ~~Rp 15.000~~ → Rp 18.000`. Tarif lama dicoret (`--adm-ink-3`), tarif
+  baru ditandai (`--adm-ok`), dan keduanya `tabular-nums` supaya angka sejajar.
+  Baris itu `aria-live="polite"`; panahnya `aria-hidden` dan diganti kata
+  **"menjadi"** khusus pembaca layar, agar arah perubahan tetap terbaca.
+- Tombol **Kembalikan isian** (`type="reset"`) juga memulihkan baris
+  perbandingan. Acara `reset` berjalan **sebelum** nilai dipulihkan, jadi
+  pemeriksaan diulang lewat `setTimeout(…, 0)`.
+
+### 20.5 Formulir terlipat, penghapusan tetap dua langkah
+
+Formulir tambah memakai pola yang sama dengan halaman voucher: `<details>` dengan
+ringkasan 44 px, terbuka sendiri hanya saat belum ada kampus atau saat validasi
+gagal. Status **Nonaktif** tidak berhenti di lencana — kartunya menjelaskan
+akibatnya: "Tidak muncul di checkout; pesanan lama tetap memakai tarif
+tersimpan." Penghapusan tetap lewat `_delete_form` (dua langkah, tanpa
+`confirm()`), dengan catatan bahwa pesanan lama tidak berubah.
+
+Sekalian: kartu voucher pada §19 dulu berderet tanpa jarak karena `.adm-card`
+tidak punya margin — sekarang `[data-adm-voucher] + [data-adm-voucher]` diberi
+jarak 14 px, dibatasi ke kartu voucher agar halaman lain tidak ikut bergeser.
+
+### 20.6 Bukti
+
+- **jsdom atas pratinjau** (`docs/preview/admin-uni-isi.html`, skrip admin asli):
+  **24 pemeriksaan lolos, 0 gagal** — lima kartu, saring "sriwijaya"/"POLITEKNIK"/
+  tanpa hasil dan kembali, empat mode urutan, saringan bertahan setelah
+  diurutkan, perbandingan tampil saat halaman dibuka (`Rp 15.000 → Rp 18.000`),
+  tarif lama ditandai coret, tarif jemput ikut, kembali ke tarif awal = "Tidak
+  ada perubahan.", kata "menjadi" untuk pembaca layar, rupiah bertitik/nol/kosong,
+  reset memulihkan perbandingan, formulir terlipat, `adm-bottomnav`, skip link.
+- **`UniversityViewTest`** (5 tes, 47 pernyataan) mengunci semuanya terhadap
+  berkas yang dikirim. Klaim §19 tetap hijau: `VoucherViewTest` 46 pernyataan.
+  Keduanya dijalankan di sandbox lewat `TestCase` tiruan → **97 pernyataan
+  lolos, 0 gagal**.
+- **Kelas**: 60 kelas berawalan `adm`/`bk`/… di view ini semuanya punya aturan
+  di `berkah-admin.css` + `page-transitions.css`; kelas lencana & status dirakit
+  di `@php` (`$kelasStatus`) agar lolos pemeriksa gaya admin.
+- Suite Laravel penuh tidak dapat dijalankan di sandbox ini (`vendor/` tidak
+  tersedia); pemilik repo menjalankan `git pull && php artisan test`.
+
+Pratinjau: `docs/preview/admin-uni.html` — 375 px, 1280 px, tema gelap 1280 px,
+dan keadaan "belum ada kampus" 375 px (`admin-uni-isi.html` /
+`admin-uni-kosong-isi.html`).

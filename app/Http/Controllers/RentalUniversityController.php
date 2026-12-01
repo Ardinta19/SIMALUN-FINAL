@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RentalOrderUnit;
 use App\Models\RentalUniversity;
 use App\Support\Audit;
 use Illuminate\Http\Request;
@@ -12,7 +13,36 @@ class RentalUniversityController extends Controller
 {
     public function index()
     {
-        return view('rental.universities', ['universities' => RentalUniversity::orderBy('name')->get()]);
+        $universities = RentalUniversity::orderBy('name')->get();
+
+        // Pemakaian dihitung dari SALINAN nama di unit pesanan, bukan dari
+        // relasi: tiap unit menyimpan `delivery_university` /
+        // `return_university` sendiri, dan baris universitas boleh diganti nama
+        // atau dihapus tanpa mengubah riwayat. Jadi angka ini menjawab "berapa
+        // pesanan memakai nama ini", bukan "berapa pesanan memakai baris ini" —
+        // itu juga yang ditampilkan di kartu, supaya tidak menyesatkan.
+        // `get()` lalu `mapWithKeys`, bukan `pluck()`: nama kolom di sini adalah
+        // ALIAS (`delivery_university as nama`), dan `pluck` menyusun daftar
+        // kolomnya sendiri — berbeda hasilnya antara MySQL dan SQLite.
+        $antar = RentalOrderUnit::query()
+            ->whereNotNull('delivery_university')
+            ->selectRaw('delivery_university as nama, COUNT(*) as jumlah')
+            ->groupBy('delivery_university')
+            ->get()
+            ->mapWithKeys(fn ($baris) => [(string) $baris->nama => (int) $baris->jumlah]);
+
+        $jemput = RentalOrderUnit::query()
+            ->whereNotNull('return_university')
+            ->selectRaw('return_university as nama, COUNT(*) as jumlah')
+            ->groupBy('return_university')
+            ->get()
+            ->mapWithKeys(fn ($baris) => [(string) $baris->nama => (int) $baris->jumlah]);
+
+        return view('rental.universities', [
+            'universities' => $universities,
+            'antar' => $antar,
+            'jemput' => $jemput,
+        ]);
     }
 
     public function store(Request $request)
