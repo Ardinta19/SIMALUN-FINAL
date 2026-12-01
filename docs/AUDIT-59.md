@@ -2654,3 +2654,14 @@ php artisan test --filter=LegacyReference
   berbeda, `--dry-run` tidak menulis, dan nomor lama tetap bisa ditemukan.
 - Harness `ALL` → **4516 lolos / 9 gagal (lingkungan) / 7 dilewati**.
 - `tools/lint-blade.php` → 90 view, 0 galat sintaks.
+
+### 44.6 Keputusan yang menyertainya
+
+Pada putaran yang sama pengguna memutuskan **tidak membuka PR ke `main`** untuk
+branch ini, karena sistem akan dipindahkan ke repositori berbeda. Karena itu:
+
+- branch `arena/abd2ecb2-simalun-final` tetap menjadi tempat seluruh pekerjaan
+  sampai pemindahan dilakukan;
+- `main` sudah dimasukkan ke branch (merge `5a9a0c0`), jadi saat pemindahan
+  terjadi tidak ada konflik yang tertinggal;
+- **jangan menawarkan pembukaan PR lagi** kecuali pengguna memintanya.
