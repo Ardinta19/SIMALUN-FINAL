@@ -2995,3 +2995,69 @@ Bukti: `rencana()` dijalankan langsung atas manifest nyata lewat php-wasm →
 **14 baris, 0 galat, 52 foto, 46 varian**; dua tes regresi ditambahkan
 (`test_baris_dengan_foto_hanya_di_varian_tetap_diterima`,
 `test_foto_warna_yang_hilang_dilaporkan_dengan_nama_warnanya`).
+
+## 49. "Kenapa customer bisa akses role admin?" — ternyata bukan pelanggan, melainkan sesi admin
+
+Laporan awal: sebuah tangkapan layar menampilkan navigasi toko dengan tautan
+**Kelola katalog**, **Pesanan sewa**, dan **Buku kas**, lalu disimpulkan pelanggan
+bisa masuk area admin.
+
+### 49.1 Yang diperiksa
+
+| Lapisan | Berkas | Hasil |
+|---|---|---|
+| Rute | `routes/web.php` | Seluruh `/admin/*` di dalam `Route::middleware('role:admin')->prefix('admin')`; rute pelanggan di dalam `role:customer` |
+| Alias middleware | `bootstrap/app.php` | `role` → `App\Http\Middleware\RoleMiddleware`, plus `SanitizeInput`, `SecurityHeaders`, `EnsureActiveAccount` pada grup `web` |
+| Model | `app/Models/User.php` | `role`, `is_active`, `email_verified_at` **tidak** ada di `$fillable` |
+| Registrasi | `Auth\RegisterController` | `$user->role = 'customer'` ditulis eksplisit, bukan dari request |
+| Profil | `ProfileController::update` | Hanya memvalidasi `name`, `email`, `phone`, `avatar` |
+| Kepemilikan data | receipt, bukti bayar, gambar desain, gambar referensi, alamat, aksi pesanan | Semua memakai `abort_unless`/`abort_if` atas `customer_id` |
+| Saran pencarian | `SearchSuggestionController` | Scope `admin` mengembalikan daftar kosong untuk non-admin |
+| Akun demo | `database/seeders/UserSeeder.php` | Dibuat hanya di `local`/`testing`; produksi lewat `php artisan user:create` |
+
+Tidak ada satu pun kebocoran di tingkat rute. Sumber tautan yang terlihat di
+tangkapan layar adalah `resources/views/catalog/layout.blade.php`, header
+etalase, yang mencetak tiga tautan itu **hanya** di dalam
+`@if(auth()->user()->role === 'admin')`. Artinya tangkapan layar itu dibuat dari
+sesi **admin** (`admin@test.com`), bukan sesi pelanggan — dua akun demo memakai
+sandi yang sama, jadi mudah tertukar.
+
+### 49.2 Yang diperbaiki
+
+1. **`RoleMiddleware`:** peran yang salah tetap **dialihkan** ke dasbornya
+   sendiri (bukan 403) supaya tautan lama atau tautan dari pesan WhatsApp tidak
+   menampilkan halaman galat — tetapi sekarang disertai pesan
+   *"Halaman itu khusus admin. Kamu sedang masuk sebagai pelanggan."*, dan
+   `$next` tetap tidak dipanggil sehingga controller admin tidak pernah
+   tersentuh, termasuk untuk POST/PUT/DELETE. Permintaan JSON/API menjawab
+   **403**, karena klien API tidak bisa "dibelokkan" tanpa terlihat berhasil.
+   Beberapa peran sekaligus juga didukung (`role:admin,customer`).
+2. **Penanda "Mode admin"** di header etalase, dengan `title` berisi email akun
+   yang sedang masuk. Siapa pun yang melihat tautan admin jadi tahu ia sedang
+   memakai akun admin.
+3. **`php artisan access:audit`** — memeriksa seluruh rute: area admin wajib
+   `role:admin`, area pelanggan wajib `role:customer`, keduanya wajib `auth`.
+   Keluar dengan kode 1 bila ada rute yang lolos.
+
+### 49.3 Bukti
+
+- `tests/Feature/AdminRouteIsolationTest.php` (tanpa basis data): nama rute
+  `admin.*`, controller khusus admin, dan `withoutMiddleware` tidak boleh
+  muncul di luar grup `role:admin`.
+- `tests/Feature/AccessControlTest.php` (dengan basis data): tamu → login,
+  pelanggan → dialihkan dari enam halaman admin, pelanggan yang menulis ke area
+  admin tidak mengubah data sama sekali, admin → dialihkan dari area pelanggan,
+  `role` tidak bisa dinaikkan lewat profil maupun pendaftaran, etalase tidak
+  memuat tautan admin untuk tamu dan pelanggan, dan ringkasan pesanan orang lain
+  → 403.
+
+### 49.4 Untuk memeriksa di mesin sendiri
+
+```powershell
+php artisan access:audit
+```
+
+Keluaran yang diharapkan berakhir dengan baris `Aman: setiap rute admin memakai
+role:admin, …` dan kode keluar 0. Bila ingin memastikan pembatasan dari sisi
+pengguna: masuk sebagai `customer@test.com`, lalu buka `/admin/katalog` —
+halaman akan dialihkan ke `/customer/dashboard`.

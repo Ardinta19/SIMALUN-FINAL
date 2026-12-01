@@ -147,6 +147,13 @@ Setelah `db:seed`:
 > Pelanggan yang akunnya pernah dihapus tidak dapat mendaftar ulang dengan
 > nomor HP/email yang sama (penghapusan menyimpan riwayat pesanan). Pulihkan
 > akunnya dengan `php artisan user:restore`, lalu masukkan nomor HP atau email.
+>
+> **Kedua akun memakai sandi yang sama.** Kalau header etalase menampilkan
+> tautan *Kelola katalog*, *Pesanan sewa*, dan *Buku kas* beserta penanda
+> **Mode admin**, artinya sesi yang aktif adalah akun **admin**, bukan
+> pelanggan. Keluar dulu (`/logout`) lalu masuk dengan `customer@test.com`
+> untuk melihat tampilan pelanggan. Peta pembatasan rute bisa diperiksa
+> kapan saja lewat `php artisan access:audit`.
 
 ---
 
