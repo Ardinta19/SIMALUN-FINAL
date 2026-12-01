@@ -1277,6 +1277,11 @@ a.adm-monthgrid__cell:focus-visible {
 .adm-monthgrid__cell.is-dense { background: var(--adm-solid); border-color: var(--adm-solid); color: #fff; }
 .adm-monthgrid__cell.is-today { outline: 2px solid var(--adm-rose); outline-offset: 1px; }
 
+/* Navigasi bulan yang mengapit judul: judul dan panah rata tengah, jarak
+   rapat supaya terbaca sebagai satu kendali. */
+.adm-month-nav { align-items: center; gap: 4px; }
+.adm-month-nav h2 { margin: 0; }
+
 /* Kartu hari ini diberi garis tepi kiri: mata menemukannya tanpa membaca
    label "· hari ini" di atasnya. */
 .adm-card--today { border-left: 3px solid var(--adm-rose); }

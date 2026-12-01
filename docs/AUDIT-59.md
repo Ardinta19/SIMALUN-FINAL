@@ -624,18 +624,27 @@ Blok cetak jadwal menyembunyikan toolbar, ringkasan filter, dan panel
 pengembalian (panel tindakan, bukan laporan). Kalender tetap tercetak dengan
 `break-inside: avoid` — ringkasan bulan di kertas justru berguna.
 
-### 17.5 Bukti
+### 17.5 Navigasi bulan di samping judul
+
+Tombol "Bulan sebelumnya / berikutnya" sudah ada di toolbar, tetapi begitu admin
+menggulir ke kalender, kembali ke atas hanya untuk berpindah bulan memutus
+alurnya. Dua tombol ikon kini mengapit judul bulan (`← November 2026 →`),
+masing-masing berlabel `aria-label` untuk pembaca layar — bukan sekadar tanda
+"‹ ›" tanpa nama. Semua parameter filter lain (`status`, `activity`) tetap
+dibawa saat berpindah bulan.
+
+### 17.6 Bukti
 
 - jsdom + berkas JS asli pada pratinjau: **18 pemeriksaan lolos** — tanpa galat
   konsol, 30 tanggal, 6 tautan (dan **semua tautannya punya sasaran**), hari ini
   menunjuk `#hari-ini`, tiga sel padat, 24 sel kosong, penghitung/toggle/tombol
   berperilaku benar, dan keadaan kosong tanpa kalender.
 - Uji perilaku centang terpisah: **9 pemeriksaan lolos**.
-- `ScheduleViewTest` (5 tes) mengunci kaitan Blade ↔ CSS ↔ JS ↔ pratinjau.
+- `ScheduleViewTest` (6 tes) mengunci kaitan Blade ↔ CSS ↔ JS ↔ pratinjau.
 - `AdminChromeTest` kini mencari blok cetak utama lewat penandanya, bukan
   "blok cetak pertama" — berkas sudah punya tiga blok cetak.
 
 Pratinjau: `docs/preview/admin-jadwal.html` — 375, 1280, gelap 1280, dan
 bulan kosong 1280.
 
-Sandbox: **412 lulus, 0 gagal, 355 dilewati**.
+Sandbox: **413 lulus, 0 gagal, 355 dilewati**.

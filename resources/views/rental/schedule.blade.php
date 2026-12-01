@@ -192,8 +192,15 @@
     </section>
 @endif
 
+{{-- Tombol bulan sebelumnya/berikutnya juga ada di toolbar, tetapi saat admin
+     sudah menggulir ke kalender, kembali ke atas hanya untuk berpindah bulan
+     terasa memutus alur. Pasangan ini mengapit judul bulan. --}}
 <div class="adm-row adm-row--between adm-month-row" data-adm-reveal="month">
-    <h2>{{ $month->locale('id')->translatedFormat('F Y') }}</h2>
+    <div class="adm-row adm-row--tight adm-month-nav">
+        <a class="adm-iconbtn" href="{{ route('admin.rental.schedule', array_merge($input, ['month' => $prevMonth])) }}" aria-label="Bulan sebelumnya" title="Bulan sebelumnya">@include('layouts.component._icon', ['name' => 'chevron-left', 'size' => 18])</a>
+        <h2>{{ $month->locale('id')->translatedFormat('F Y') }}</h2>
+        <a class="adm-iconbtn" href="{{ route('admin.rental.schedule', array_merge($input, ['month' => $nextMonth])) }}" aria-label="Bulan berikutnya" title="Bulan berikutnya">@include('layouts.component._icon', ['name' => 'chevron-right', 'size' => 18])</a>
+    </div>
     <span class="adm-row adm-row--tight">
         @if($hariIniAda)
             <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#hari-ini">Hari ini</a>

@@ -77,6 +77,21 @@ class ScheduleViewTest extends TestCase
         );
     }
 
+    public function test_navigasi_bulan_mengapit_judul(): void
+    {
+        $view = $this->berkasJadwal();
+
+        $this->assertStringContainsString('adm-month-nav', $view);
+        // Dua tautan bulan dengan label untuk pembaca layar, bukan sekadar "‹ ›".
+        $this->assertStringContainsString('aria-label="Bulan sebelumnya"', $view);
+        $this->assertStringContainsString('aria-label="Bulan berikutnya"', $view);
+        $this->assertStringContainsString("array_merge(\$input, ['month' => \$prevMonth])", $view);
+        $this->assertStringContainsString("array_merge(\$input, ['month' => \$nextMonth])", $view);
+
+        $this->assertStringContainsString('.adm-month-nav { align-items: center; gap: 4px; }', $this->css());
+        $this->assertStringContainsString('.adm-month-nav h2 { margin: 0; }', $this->css());
+    }
+
     public function test_panel_pengembalian_berkelompok_bisa_dihitung_dan_dipulihkan(): void
     {
         $view = $this->berkasJadwal();
