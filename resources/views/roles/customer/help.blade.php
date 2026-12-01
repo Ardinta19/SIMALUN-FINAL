@@ -4,7 +4,9 @@
 <div class="bk-help"><a data-smart-back class="bk-back" href="{{ route('customer.dashboard') }}">← Kembali ke beranda</a>
 <div class="bk-page-heading" data-bk-reveal="hero"><div><span class="bk-kicker">Kami siap membantu</span><h1>Pusat bantuan</h1><p class="muted">Panduan singkat menyewa papan bunga di Berkah Kreatif.</p></div></div>
 <nav class="bk-jump bk-help-jump" aria-label="Lompat ke bagian bantuan"><strong>Ke bagian</strong><div><a href="#mulai-pesanan">Mulai pesanan</a><a href="#pertanyaan-umum">Pertanyaan umum</a><a href="#hubungi-admin">Hubungi admin</a></div></nav>
+@if(config('app.pilot_mode'))
 <div class="help-card help-notice"><strong>Masih dalam pengujian.</strong> Jangan melakukan transaksi atau pembayaran nyata.</div>
+@endif
 <section class="help-card" id="mulai-pesanan"><h2>Mulai pesanan</h2><ol>
 <li>Pilih papan di <a href="{{ route('welcome') }}">katalog</a> dan tambahkan ke keranjang. Tanggal baru ditahan saat pesanan dikirim, belum saat masuk keranjang.</li>
 <li>Kamu bisa mengisi keranjang lebih dulu tanpa akun. Saat siap, masuk atau daftar di perangkat yang sama — keranjang tetap tersimpan — lalu lengkapi tanggal, ucapan, desain dan serah terima untuk setiap unit di checkout.</li>

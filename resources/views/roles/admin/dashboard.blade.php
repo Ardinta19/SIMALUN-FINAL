@@ -552,8 +552,13 @@
                  hal: status sistem yang jujur dan satu jalan keluar bila ada
                  yang belum jelas (panduan admin). --}}
             <div class="adm-note adm-note--warn adm-flat">
+                {{-- Pengingat mode uji mengikuti `config('app.pilot_mode')`.
+                     Di toko yang sudah berjalan, catatan ini hilang dengan
+                     sendirinya (PILOT_MODE=false) tanpa perlu mengubah view. --}}
+                @if(config('app.pilot_mode'))
                 <span class="adm-note__title">Mode pengujian</span>
                 Sistem masih dalam pengujian dan belum untuk transaksi nyata. Ringkasan buku kas dapat mencakup data lama.
+                @endif
                 <span class="adm-note__foot">
                     <a href="{{ route('admin.help') }}">Buka panduan admin</a> — langkah harian dan jawaban operasional.
                 </span>

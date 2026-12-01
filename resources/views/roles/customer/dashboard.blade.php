@@ -30,7 +30,9 @@
   </div>
   <a class="btn secondary" href="{{ route('welcome') }}#koleksi">Lihat semua papan</a>
 </section>
+@if(config('app.pilot_mode'))
 <p class="muted">Sistem masih dalam pengujian dan belum untuk transaksi nyata.</p>
+@endif
 </div>
 <script src="{{ asset('js/dashboard-preview.js') }}?v={{ filemtime(public_path('js/dashboard-preview.js')) }}" defer></script>
 @endsection

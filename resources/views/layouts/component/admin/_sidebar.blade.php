@@ -31,9 +31,16 @@
     @include('layouts.component.admin._nav')
 
     <div class="adm-side-card">
+        {{-- Label mode uji hanya tampil saat `pilot_mode` menyala; tombol
+             panduan dan pratinjau katalog tetap ada di kedua keadaan. --}}
+        @if(config('app.pilot_mode'))
         <span class="adm-side-card__label">Mode uji coba</span>
         <span class="adm-side-card__value">Belum untuk transaksi nyata</span>
         <span class="adm-side-card__hint">Setiap tindakan admin tercatat di jejak audit. Gunakan data uji sampai pemilik menyatakan siap.</span>
+        @else
+        <span class="adm-side-card__label">Jejak audit</span>
+        <span class="adm-side-card__value">Semua tindakan admin tercatat</span>
+        @endif
         <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ route('admin.help') }}">
             @include('layouts.component._icon', ['name' => 'help', 'size' => 16])
             Buka panduan

@@ -3093,3 +3093,58 @@ Perbaikan (CSS + satu kelas di partial):
 Bukti: `tests/Feature/CatalogCardLayoutTest.php` (4 asersi, jalan tanpa basis
 data) mengunci aturan flex, cakupan selektor, syarat `> 6` warna, dan keberadaan
 nama warna di DOM. `tools/lint-blade.php`: 90 view, 0 galat sintaks.
+
+## 51. "Masih dalam pengujian" tercetak untuk semua orang
+
+Sambil memeriksa alur pesanan, ketahuan satu kelas kebocoran teks: kalimat mode
+uji dicetak **tanpa syarat** di enam tempat, termasuk dua halaman yang dibuka
+pelanggan sungguhan.
+
+| Berkas | Kalimat sebelumnya |
+|---|---|
+| `rental/unit.blade.php` | "Jangan kirim pembayaran nyata selama pengujian" |
+| `rental/checkout.blade.php` | "**Masih dalam pengujian.** Jangan kirim pembayaran nyata." + sisipan "masih dalam pengujian" di kalimat persetujuan ketentuan |
+| `roles/customer/dashboard.blade.php` | "Sistem masih dalam pengujian dan belum untuk transaksi nyata." |
+| `roles/customer/help.blade.php` | "**Masih dalam pengujian.** Jangan melakukan transaksi atau pembayaran nyata." |
+| `roles/admin/dashboard.blade.php` | panel "Mode pengujian" |
+| `roles/admin/help.blade.php` | panel "Mode pengujian" |
+| `layouts/component/admin/_sidebar.blade.php` | kartu "Mode uji coba" |
+
+Akibatnya, pelanggan yang benar-benar ingin menyewa membaca kalimat yang
+membatalkan niatnya — dan persetujuan ketentuan berubah makna karena memuat
+"belum merupakan reservasi".
+
+Perbaikan: satu kunci konfigurasi `app.pilot_mode`
+(`config/app.php`) yang menyala otomatis di `local`/`testing` dan bisa
+dimatikan di produksi lewat `PILOT_MODE=false`. Ketujuh tempat sekarang
+mengikuti kunci itu. Kartu sidebar admin tetap menampilkan tombol panduan dan
+pratinjau katalog di kedua keadaan; hanya label mode ujinya yang berganti
+menjadi "Jejak audit · Semua tindakan admin tercatat".
+
+Bukti: `tests/Feature/DevCopyLeakageTest.php` memindai **seluruh** view, membuang
+komentar Blade lebih dulu, lalu menolak kalimat uji yang tidak berada setelah
+`config('app.pilot_mode')`. Tes inilah yang menemukan empat kebocoran tambahan
+yang tidak saya sadari saat memperbaiki yang pertama.
+
+### 51.1 Gesekan alur pesanan yang masih tersisa (belum dikerjakan)
+
+Diperiksa dari kode, bukan dari tangkapan layar. Sisi **admin** sudah jelas:
+enam antrean berurutan di dasbor (`AdminQueues`), dan tiap unit punya satu panel
+"Langkah berikutnya" berisi satu tombol utama + alasan bila tombol itu belum
+bisa dipakai + jangkar ke bagian yang menghalangi (`admin-next-step.blade.php`).
+
+Sisi **pelanggan** masih menyisakan tiga titik:
+
+1. **"Langkah berikutnya" bisa berisi empat hal sekaligus** di halaman unit
+   (ongkos → desain → pembayaran → progres, semuanya dalam satu blok `@else`),
+   tanpa urutan atau penanda mana yang harus lebih dulu.
+2. **Chip "Menunggu tindakanmu" tidak memuat keadaan "belum bayar".**
+   `CustomerActions::CHIPS` hanya mengenal bukti ditolak, ongkos, dan desain;
+   padahal mengirim bukti bayar adalah tindakan pelanggan yang paling sering.
+   Unit yang belum dibayar karena itu tidak memunculkan penanda apa pun di
+   daftar pesanan.
+3. **Rating dan "Suka publik" berada di atas daftar unit** pada halaman detail
+   pesanan, sehingga pesanan baru dibuka dengan dua kartu yang belum berlaku
+   sebelum sampai ke bagian "Rincian dan tindakan tiap papan".
+
+Ketiganya tercatat sebagai pekerjaan berikutnya, bukan perubahan di putaran ini.

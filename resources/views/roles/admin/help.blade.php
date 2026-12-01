@@ -95,10 +95,12 @@
     </div>
 
     <div class="adm-guide__body">
+        @if(config('app.pilot_mode'))
         <div class="adm-note adm-note--warn" data-adm-reveal="note">
             <span class="adm-note__title">Mode pengujian</span>
             Masih dalam pengujian. Jangan gunakan sistem untuk transaksi nyata.
         </div>
+        @endif
 
         <section class="adm-card adm-guide__section" id="panduan-urutan"
                  data-adm-guide-section data-adm-reveal="card" aria-labelledby="panduan-urutan-judul">

@@ -138,4 +138,19 @@ return [
 
     'trusted_proxies' => \App\Support\TrustedProxies::parse(env('TRUSTED_PROXIES')),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mode Uji Coba
+    |--------------------------------------------------------------------------
+    |
+    | Menyalakan pengingat "jangan kirim pembayaran nyata" di checkout dan
+    | halaman unit. Dulu kalimat itu tercetak untuk semua orang — termasuk
+    | pelanggan sungguhan di server produksi. Sekarang bisa dimatikan lewat
+    | `PILOT_MODE=false` di .env ketika toko benar-benar dibuka, tanpa perlu
+    | mengubah view. Bawaannya menyala hanya di local/testing.
+    |
+    */
+
+    'pilot_mode' => (bool) env('PILOT_MODE', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
+
 ];

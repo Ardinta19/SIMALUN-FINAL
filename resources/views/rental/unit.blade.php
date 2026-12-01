@@ -13,7 +13,13 @@
         <ul class="bk-order__meta">
             <li>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</li>
             <li>{{ \App\Support\RentalLabels::unitStatus($unit->status) }}</li>
-            <li>Jangan kirim pembayaran nyata selama pengujian</li>
+            {{-- Kalimat ini dulu tercetak untuk semua orang, termasuk pelanggan
+                 sungguhan di server produksi. Sekarang mengikuti
+                 `config('app.pilot_mode')`, jadi bisa dimatikan lewat
+                 `PILOT_MODE=false` saat toko benar-benar dibuka. --}}
+            @if(config('app.pilot_mode'))
+            <li>Mode uji: jangan kirim pembayaran nyata</li>
+            @endif
         </ul>
     </div>
 </div>{{-- Kerangka yang sama dengan halaman detail pesanan: `bk-order-detail`

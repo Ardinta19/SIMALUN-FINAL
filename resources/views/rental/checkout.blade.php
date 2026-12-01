@@ -217,9 +217,13 @@
                     <li data-co-check="terms"><span class="bk-co-check__mark" aria-hidden="true"></span><span class="bk-co-check__text"><strong>Ketentuan</strong><small data-co-check-count>Centang persetujuan di bawah</small></span></li>
                 </ul>
                 <p class="bk-co-ready__note">Total dan ongkir tampil di halaman pesanan.</p>
-                <label class="bk-consent"><input type="checkbox" name="terms" value="1" @checked(is_scalar(old('terms')) && old('terms')) @error('terms') aria-invalid="true" aria-describedby="checkout-terms-error" @enderror required><span>Saya telah membaca dan menyetujui ketentuan penyewaan, serta memahami pesanan ini masih dalam pengujian dan belum merupakan reservasi.</span></label>
+                <label class="bk-consent"><input type="checkbox" name="terms" value="1" @checked(is_scalar(old('terms')) && old('terms')) @error('terms') aria-invalid="true" aria-describedby="checkout-terms-error" @enderror required><span>Saya telah membaca dan menyetujui ketentuan penyewaan{{ config('app.pilot_mode') ? ', serta memahami pesanan ini masih dalam pengujian dan belum merupakan reservasi' : '' }}.</span></label>
                 @error('terms')<p class="bk-field-error" id="checkout-terms-error" role="alert">{{ $message }}</p>@enderror
+                {{-- Pengingat ini dulu tercetak untuk semua orang, termasuk
+                     pelanggan sungguhan. Sekarang mengikuti `pilot_mode`. --}}
+                @if(config('app.pilot_mode'))
                 <p class="bk-co-note"><strong>Masih dalam pengujian.</strong> Jangan kirim pembayaran nyata.</p>
+                @endif
                 <button class="btn bk-co-submit" type="submit" data-checkout-submit data-bk-press>Kirim pesanan</button>
                 <p class="muted" data-checkout-status role="status" aria-live="polite"></p>
             </div>
