@@ -399,3 +399,44 @@ dan ketebalan garisnya sama dengan aplikasi.
 Tes: `PreviewAdminTest` (4 tes) menjaga pratinjau tetap memakai berkas asli,
 bebas sintaks Blade/CDN, memuat bagian penting halaman, dan menampilkan empat
 bingkai. Sandbox: **392 lulus, 0 gagal, 355 dilewati**.
+
+## 14. Detail pesanan admin: tautan tugas yang mendarat di bagian tertutup
+
+Chip tugas di daftar pesanan menunjuk bagian tertentu:
+`#pembayaran-12`, `#ongkos-12`, `#desain-12`, `#riwayat-12`, dan `#unit-12`.
+Empat yang pertama adalah **`<details>` yang tertutup**. Sebelumnya:
+
+- peramban menggulir ke judul yang terlipat — admin mendarat di kartu yang
+  tampak kosong dan mengira tautannya rusak;
+- topbar admin lengket 64 px, sementara `scroll-margin-top` hanya dipasang
+  untuk `#main-content` dan `#unit-…`, jadi tiga bagian lain tertutup topbar.
+
+Perbaikan:
+
+1. `berkah-admin.js` bagian **10** — `hashTarget()` membuka `<details>` yang
+   dituju (beserta induknya, untuk bagian bersarang), lalu merapikan posisi
+   gulir **setelah** bagian itu punya tinggi. Dipanggil saat halaman dimuat,
+   saat `hashchange`, dan saat tautan dengan hash yang sama diketuk ulang
+   (peramban tidak memicu event apa pun pada kasus terakhir). Gerak gulir
+   mengikuti `prefers-reduced-motion`.
+2. `berkah-admin.css` — `scroll-margin-top` kini mencakup `[id^="ongkos-"]`,
+   `[id^="pembayaran-"]`, `[id^="desain-"]`, dan `[id^="riwayat-"]`.
+3. **Baris total tagihan** menjadi bidang sendiri (`.adm-total`): garis aksen
+   kiri 3 px, latar `--adm-surface-3`, digit tabular, dan catatan potongan
+   voucher sebagai elemen kecil. Kata-katanya tidak berubah sedikit pun.
+
+Diuji tanpa peramban: skrip jsdom memuat `berkah-admin.js` sungguhan, lalu
+memeriksa enam keadaan — hash saat dimuat, mengetuk tautan yang sama setelah
+bagian ditutup manual, bagian bersarang yang membuka induknya, dan hash tak
+dikenal yang tidak menggagalkan apa pun. Hasil: **6 pemeriksaan lolos**.
+`AdminDeepLinkTest` mengunci kontrak JS↔CSS↔markup (termasuk `#unit-…`), dan
+`ResponsiveLayoutTest` diperbarui mengikuti daftar sasaran yang baru.
+
+**Pratinjau baru: `docs/preview/admin-detail.html`** — 375, 1280, dan gelap
+1280. Isinya dua unit dengan dua keadaan: unit siap diserahkan yang **tertahan
+pembayaran** (panel langkah berikutnya memblokir tombol, menyebut kurang
+Rp 150.000, dan menautkan ke `#pembayaran-12`), serta unit yang masih menunggu
+konfirmasi. Bagian ongkos dan pembayaran dibuka supaya baris total dan kartu
+bukti bayar terlihat.
+
+Sandbox: **398 lulus, 0 gagal, 355 dilewati**.

@@ -93,6 +93,51 @@ class PreviewAdminTest extends TestCase
         $this->assertStringContainsString('lucide-clipboard-list', $html);
     }
 
+    private function detail(): string
+    {
+        return (string) File::get(base_path('docs/preview/admin-detail-isi.html'));
+    }
+
+    public function test_pratinjau_detail_memuat_bagian_yang_diubah(): void
+    {
+        $html = $this->detail();
+
+        foreach (['../../public/css/berkah-admin.css', '../../public/css/berkah-theme.css', '../../public/css/berkah-ui-kit.css'] as $berkas) {
+            $this->assertStringContainsString($berkas, $html, 'Pratinjau detail tidak memuat: '.$berkas);
+        }
+
+        foreach (['{{', '@php', '@include', 'cdn.', 'jsdelivr'] as $terlarang) {
+            $this->assertStringNotContainsString($terlarang, $html, 'Pratinjau detail memuat: '.$terlarang);
+        }
+
+        // Panel langkah berikutnya yang memblokir, baris total baru, dan dua
+        // bagian ber-anchor yang dipakai chip tugas di daftar pesanan.
+        $this->assertStringContainsString('adm-next--blocked', $html);
+        $this->assertStringContainsString('adm-next__blocker', $html);
+        $this->assertStringContainsString('<p class="adm-total adm-mt-3"><strong>Total tagihan:</strong>', $html);
+        $this->assertStringContainsString('class="adm-total__note"', $html);
+        $this->assertStringContainsString('id="ongkos-12"', $html);
+        $this->assertStringContainsString('id="pembayaran-12"', $html);
+        $this->assertStringContainsString('id="riwayat-12"', $html);
+        $this->assertStringContainsString('id="desain-12"', $html);
+
+        // Dua keadaan unit tetap terlihat: siap diserahkan dan menunggu konfirmasi.
+        $this->assertStringContainsString('Tandai sudah diserahkan', $html);
+        $this->assertStringContainsString('Konfirmasi unit', $html);
+    }
+
+    public function test_pratinjau_detail_punya_tiga_bingkai(): void
+    {
+        $html = (string) File::get(base_path('docs/preview/admin-detail.html'));
+
+        foreach (['375', '1280'] as $lebar) {
+            $this->assertStringContainsString('width="'.$lebar.'"', $html);
+        }
+
+        $this->assertStringContainsString('admin-detail-isi.html?dark=1', $html);
+        $this->assertSame(3, substr_count($html, '<iframe'));
+    }
+
     public function test_pembungkus_menampilkan_tiga_lebar_dan_tema_gelap(): void
     {
         $html = $this->pembungkus();

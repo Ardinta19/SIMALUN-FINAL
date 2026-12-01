@@ -767,7 +767,7 @@ class ResponsiveLayoutTest extends TestCase
         $adm = preg_replace('/\s+/', ' ', File::get(public_path('css/berkah-admin.css')));
 
         $this->assertMatchesRegularExpression(
-            '/\.adm-app :is\(#main-content, \[id\^="unit-"\]\) \{ scroll-margin-top: calc\(env\(safe-area-inset-top, 0px\) \+ 72px\); \}/',
+            '/\\.adm-app :is\\(#main-content, \\[id\\^="unit-"\\], \\[id\\^="ongkos-"\\], \\[id\\^="pembayaran-"\\], \\[id\\^="desain-"\\], \\[id\\^="riwayat-"\\]\\) \\{ scroll-margin-top: calc\\(env\\(safe-area-inset-top, 0px\\) \\+ 72px\\); \\}/',
             $adm,
             'Panel admin juga punya topbar lengket; sasaran lompat butuh jarak.'
         );

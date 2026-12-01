@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratinjau detail pesanan admin — Berkah Kreatif</title>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; padding: 18px;
+        background: #14100f; color: #f7edf0;
+        font: 600 13px/1.5 system-ui, sans-serif;
+    }
+    h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .02em; }
+    p.lead { margin: 0 0 16px; color: #c9b4bb; font-weight: 500; max-width: 80ch; }
+    .frames { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+    figure { margin: 0; }
+    figcaption { margin: 0 0 8px; color: #c9b4bb; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    iframe {
+        display: block; border: 0; border-radius: 18px; background: #fbf6ef;
+        box-shadow: 0 18px 60px -30px rgba(0, 0, 0, .7);
+    }
+</style>
+</head>
+<body>
+<h1>Detail pesanan — panel admin</h1>
+<p class="lead">Dua unit dengan dua keadaan: unit siap diserahkan yang tertahan pembayaran (panel langkah berikutnya memblokir tombol dan menunjuk alasannya), dan unit yang masih menunggu konfirmasi. Bagian <strong>Ongkos dan tagihan</strong> terbuka dengan baris total baru; <strong>Pembayaran</strong> menampilkan satu bukti yang menunggu. Klik chip di daftar pesanan untuk melompat — bagian yang dituju terbuka sendiri.</p>
+
+<div class="frames">
+    <figure>
+        <figcaption>Ponsel 375 px</figcaption>
+        <iframe src="admin-detail-isi.html" width="375" height="900" title="Detail pesanan pada 375 px" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Desktop 1280 px</figcaption>
+        <iframe src="admin-detail-isi.html" width="1280" height="900" title="Detail pesanan pada 1280 px" loading="lazy"></iframe>
+    </figure>
+    <figure>
+        <figcaption>Tema gelap 1280 px</figcaption>
+        <iframe src="admin-detail-isi.html?dark=1" width="1280" height="900" title="Detail pesanan pada tema gelap" loading="lazy"></iframe>
+    </figure>
+</div>
+</body>
+</html>

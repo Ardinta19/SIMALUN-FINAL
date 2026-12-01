@@ -716,6 +716,44 @@
     }
 
     /* ---------------------------------------------------------------------
+       10. Lompat ke bagian: buka bagian yang dituju
+       ---------------------------------------------------------------------
+       Chip tugas di daftar pesanan menunjuk `#pembayaran-12`, `#ongkos-12`,
+       `#desain-12`, `#riwayat-12`, dan `#unit-12` — keempat yang pertama
+       adalah <details> TERTUTUP. Tanpa bagian ini peramban menggulir ke judul
+       yang terlipat, jadi admin mendarat di kartu yang tampak kosong dan
+       mengira tautannya rusak. */
+    function hashTarget() {
+        var id;
+        try { id = decodeURIComponent(String(window.location.hash || '').slice(1)); } catch (error) { return; }
+
+        if (!id) return;
+
+        var target = document.getElementById(id);
+        if (!target) return;
+
+        if (target.tagName === 'DETAILS') target.open = true;
+
+        var induk = target.parentElement;
+        while (induk) {
+            if (induk.tagName === 'DETAILS') induk.open = true;
+            induk = induk.parentElement;
+        }
+
+        // Tinggi bagian baru berubah setelah `open` dipasang; peramban sudah
+        // menggulir sebelum itu, jadi posisinya dirapikan sekali lagi — hanya
+        // untuk lompatan nyata, bukan saat halaman pertama dibuka tanpa hash.
+        if (!window.location.hash || typeof target.scrollIntoView !== 'function') return;
+
+        var rapikan = function () {
+            target.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+        };
+
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(rapikan);
+        else rapikan();
+    }
+
+    /* ---------------------------------------------------------------------
        Inisialisasi
        ------------------------------------------------------------------ */
     function init(scope) {
@@ -744,6 +782,15 @@
         chrome();
         forms();
         suggest();
+        hashTarget();
+
+        on(window, 'hashchange', hashTarget);
+        // Mengetuk tautan yang sama saat hash-nya sudah sama tidak memicu
+        // hashchange; tanpa ini bagian yang ditutup manual tidak terbuka lagi.
+        document.addEventListener('click', function (event) {
+            var link = event.target && event.target.closest ? event.target.closest('a[href^="#"]') : null;
+            if (link && link.hash === window.location.hash) hashTarget();
+        });
 
         // Jaring aman: bila observer/GSAP gagal, semua tetap terlihat.
         window.setTimeout(function () {

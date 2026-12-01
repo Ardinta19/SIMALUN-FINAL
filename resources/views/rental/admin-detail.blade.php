@@ -205,7 +205,10 @@
                     </ul>
                 @endif
 
-                <p class="adm-mt-3"><strong>Total tagihan:</strong> {{ $unit->payableAmount() === null ? 'Menunggu persetujuan ongkos' : 'Rp '.number_format($unit->payableAmount(), 0, ',', '.') }}@if($unit->totalDiscount() > 0) · potongan voucher Rp {{ number_format($unit->totalDiscount(), 0, ',', '.') }}@endif</p>
+                {{-- Angka yang paling dicari admin saat memeriksa pembayaran:
+                     dulu kalimat di antara catatan, sekarang bidang sendiri.
+                     Kata-katanya tidak berubah. --}}
+                <p class="adm-total adm-mt-3"><strong>Total tagihan:</strong><span>{{ $unit->payableAmount() === null ? 'Menunggu persetujuan ongkos' : 'Rp '.number_format($unit->payableAmount(), 0, ',', '.') }}</span>@if($unit->totalDiscount() > 0)<span class="adm-total__note">· potongan voucher Rp {{ number_format($unit->totalDiscount(), 0, ',', '.') }}</span>@endif</p>
 
                 @if($unit->payment_review_hold)
                     <div class="adm-note adm-note--warn">

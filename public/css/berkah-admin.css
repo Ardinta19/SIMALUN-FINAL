@@ -1906,10 +1906,37 @@ html[data-theme="dark"] .adm-app {
 }
 .adm-app .bk-page-nav__gap { border-color: transparent; }
 
+/* Baris total tagihan per unit: angka yang paling dicari admin saat memeriksa
+   pembayaran. Dulu ia kalimat biasa di antara catatan; sekarang satu bidang
+   dengan garis aksen kiri, digit tabular, dan latar yang tenang. */
+.adm-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--adm-line);
+    border-left: 3px solid var(--adm-wine);
+    border-radius: var(--adm-r-md);
+    background: var(--adm-surface-3);
+    font-size: var(--adm-fs-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.adm-total strong {
+    color: var(--adm-ink);
+}
+
+.adm-total__note {
+    font-size: var(--adm-fs-2xs);
+    color: var(--adm-ink-2);
+}
+
 /* Sasaran lompat di panel admin (tautan "Langsung ke isi" dan `#unit-…`)
    mendarat di bawah topbar yang lengket; tanpa jarak ini isi yang dituju
    tertutup dan pengguna papan ketik tidak melihat ke mana fokus berpindah. */
-.adm-app :is(#main-content, [id^="unit-"]) {
+.adm-app :is(#main-content, [id^="unit-"], [id^="ongkos-"], [id^="pembayaran-"],
+        [id^="desain-"], [id^="riwayat-"]) {
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px);
 }
 
