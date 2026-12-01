@@ -179,6 +179,22 @@ class CatalogImportTest extends TestCase
         $this->assertTrue(RentalProduct::where('name', 'Papan Wisuda')->exists());
     }
 
+    public function test_stok_varian_membagi_stok_per_warna_lalu_menjumlahkannya(): void
+    {
+        $manifest = $this->manifest(
+            "berkas,kategori,nama,harga,satuan,stok,varian,stok_varian\n"
+            ."Wisuda/papan-wisuda-01.png,Wisuda,Papan Wisuda Akrilik,225000,day,99,Merah:#c0392b;Biru:#1f6feb,2|4\n"
+        );
+
+        $this->importer($manifest)->jalankan(false, function (string $teks) {});
+
+        $produk = RentalProduct::firstOrFail();
+
+        $this->assertSame(6, (int) $produk->stock, 'Stok produk = jumlah stok warna, bukan angka kolom stok.');
+        $this->assertSame(2, (int) RentalProductVariant::where('name', 'Merah')->value('stock'));
+        $this->assertSame(4, (int) RentalProductVariant::where('name', 'Biru')->value('stock'));
+    }
+
     public function test_replace_membersihkan_galeri_lama(): void
     {
         $pertama = $this->manifest(

@@ -117,14 +117,19 @@ kolom dibaca menurut urutan di bawah.
 | `satuan` | `day`/`hari` atau `event`/`acara` | `day` |
 | `stok` | jumlah unit | `3` |
 | `varian` | `Nama:#rrggbb`, dipisah `;`; boleh `=berkas.jpg` | `Merah:#c0392b;Biru:#1f6feb=putih-02.jpg` |
+| `stok_varian` | stok tiap warna, dipisah `\|`, sejajar dengan urutan `varian` | `2\|4` |
 
 Contoh dua baris:
 
 ```csv
-berkas,kategori,nama,ukuran,deskripsi,harga,satuan,stok,varian
-Wisuda/papan-wisuda-01.jpg,Wisuda,Papan Wisuda Akrilik,60x120 cm,Akrilik bening,225000,day,3,Merah:#c0392b;Biru:#1f6feb
-Acara/papan-acara-01.jpg|Acara/papan-acara-02.jpg,Acara,Papan Acara Standing,80x180 cm,Standing bunga segar,350000,event,1,
+berkas,kategori,nama,ukuran,deskripsi,harga,satuan,stok,varian,stok_varian
+,Jumbo,Jumbo Standing Vertikal,,Rangka standing vertikal,135000,day,20,Pink 1:#e46a8b=07_pink.png;Biru:#3f7fc1=10_biru.png,3|5
+Acara/papan-acara-01.jpg|Acara/papan-acara-02.jpg,Acara,Papan Acara Standing,80x180 cm,Standing bunga segar,350000,event,1,,
 ```
+
+Bila `stok_varian` diisi, tiap warna memakai stok sendiri dan **stok produk
+dijumlahkan** dari situ (angka di kolom `stok` diabaikan). Bila kosong, semua
+warna mewarisi stok produk.
 
 ## Opsi perintah
 
@@ -167,3 +172,45 @@ pengembangan, bukan harga jual.
 | Foto tampil 403/404 di web | `php artisan storage:link` (Windows: jalankan PowerShell sebagai administrator, atau `php artisan storage:link --relative`) |
 | Foto disalin apa adanya | GD tidak aktif di PHP (`php -m | findstr gd`); impor tetap jalan, hanya tak diperkecil |
 | CSV dari Excel kacau | simpan ulang sebagai **CSV UTF-8**; importer sudah menangani BOM dan `;` |
+
+---
+
+## Katalog Berkah Kreatif (52 foto, 14 produk)
+
+Katalog yang sekarang ada di repo berasal dari
+`database/seeders/foto/` dan manifest
+`katalog.csv` di folder yang sama. Strukturnya:
+
+| Kategori | Produk | Warna (varian) | Harga | Satuan |
+| --- | --- | --- | --- | --- |
+| Convex | Convex Lotus Strawberry Matcha · Convex King and Queen Brown Sugar · Convex Butterfly Fresh Milk | — (tiap desain berbeda bentuk) | 150.000 | per acara |
+| Flowerboard | Flowerboard Strawberry Matcha · King and Queen Brown Sugar · Butterfly Fresh Milk | — | 100.000 | per acara |
+| Jumbo | Jumbo Standing Vertikal | 7 | 135.000 | per hari |
+| Jumbo | Jumbo Tripod Horizontal | 11 | 135.000 | per hari |
+| Akrilik | Akrilik Gantung | 10 | 135.000 | per acara |
+| Flowerbox | Flowerbox Gelombang | 6 | 100.000 | per acara |
+| Gelombang | Gelombang Pita | 6 | 100.000 | per acara |
+| Mirror | Mirror Standing Jumbo | 2 | 150.000 | per hari |
+| Mirror | Mirror Kubah | 2 | 100.000 | per acara |
+| Mirror | Mirror Petak | 2 | 100.000 | per acara |
+
+Stok per warna diacak 1–5 (total 174 unit) dan stok produk = jumlah stok
+warnanya. Harga diambil dari badge pada nama berkas (`150K`, `135K`, `100K`).
+
+Memasang di mesin sendiri:
+
+```powershell
+php artisan storage:link
+
+# Cara terpendek: seeder katalog (membaca katalog.csv di folder itu)
+php artisan db:seed --class=CatalogSeeder
+
+# Atau lewat perintah impor, dengan pratinjau lebih dulu
+php artisan simalun:import-catalog database/seeders/foto --dry-run
+php artisan simalun:import-catalog database/seeders/foto --force
+```
+
+Mengulang perintah ini aman: produk dicocokkan lewat (kategori, nama), foto lewat
+path tujuan. Bila nanti ada foto resolusi lebih tinggi dengan nama berkas yang
+sama, jalankan dengan `--replace` untuk mengganti galeri tanpa mengubah harga,
+varian, maupun pesanan yang sudah ada.

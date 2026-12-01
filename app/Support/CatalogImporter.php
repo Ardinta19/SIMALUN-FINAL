@@ -115,6 +115,7 @@ final class CatalogImporter
                 'satuan' => (string) ($satuan ?: 'day'),
                 'stok' => max(0, $row['stok'] !== null ? (int) $row['stok'] : (int) $this->opsi['stok']),
                 'varian' => $row['varian'],
+                'stok_varian' => $row['stok_varian'] ?? [],
             ];
         }
 
@@ -149,11 +150,18 @@ final class CatalogImporter
                 $jalur[] = preg_match('#^([A-Za-z]:[\\\\/]|/)#', $satu) ? $satu : $this->akar.DIRECTORY_SEPARATOR.$satu;
             }
 
+            // Stok per warna: `2|4|1`, urutannya sejajar dengan kolom varian.
+            $stokVarian = array_map(
+                fn ($angka) => trim((string) $angka) === '' ? null : max(0, (int) $angka),
+                explode('|', (string) ($row['stok_varian'] ?? ''))
+            );
+
             $varian = [];
-            foreach (CatalogImport::varian((string) $row['varian']) as $satu) {
+            foreach (CatalogImport::varian((string) $row['varian']) as $posisi => $satu) {
                 $satu['berkas'] = $satu['berkas'] !== null
                     ? $this->akar.DIRECTORY_SEPARATOR.$satu['berkas']
                     : null;
+                $satu['stok'] = $stokVarian[$posisi] ?? null;
                 $varian[] = $satu;
             }
 
@@ -168,6 +176,7 @@ final class CatalogImporter
                 'satuan' => CatalogImport::satuan((string) $row['satuan']),
                 'stok' => trim((string) $row['stok']) === '' ? null : (int) $row['stok'],
                 'varian' => $varian,
+                'stok_varian' => $stokVarian,
             ];
         }
 
@@ -199,6 +208,7 @@ final class CatalogImporter
                 'satuan' => null,
                 'stok' => null,
                 'varian' => [],
+                'stok_varian' => [],
             ];
         }
 
@@ -287,20 +297,27 @@ final class CatalogImporter
                 }
 
                 $urutVarian = (int) RentalProductVariant::where('rental_product_id', $produk->id)->max('sort_order');
+                $adaStokVarian = false;
 
                 foreach ($row['varian'] as $varian) {
                     $hasil = RentalProductVariant::firstOrCreate(
                         ['rental_product_id' => $produk->id, 'name' => $varian['name']],
                         [
                             'color' => $varian['color'],
-                            // Varian mewarisi stok produk: papan yang punya
-                            // tiga warna tetap tiga unit, bukan sembilan. Bila
-                            // stoknya mau dibagi, admin menyesuaikannya di panel.
-                            'stock' => max(0, (int) ($row['stok'] ?? $this->opsi['stok'])),
+                            // Tanpa `stok_varian`, tiap warna mewarisi stok produk:
+                            // papan tiga warna tetap tiga unit, bukan sembilan.
+                            // Dengan `stok_varian`, tiap warna punya stok sendiri
+                            // dan stok produk dijumlahkan dari situ.
+                            'stock' => max(0, (int) ($varian['stok'] ?? $row['stok'] ?? $this->opsi['stok'])),
                             'sort_order' => ++$urutVarian,
                             'is_active' => true,
                         ]
                     );
+
+                    if ($varian['stok'] !== null) {
+                        $adaStokVarian = true;
+                        $hasil->update(['stock' => (int) $varian['stok']]);
+                    }
 
                     if (! $hasil->wasRecentlyCreated) {
                         $hasil->update(['color' => $varian['color']]);
@@ -314,6 +331,15 @@ final class CatalogImporter
                         } else {
                             $peringatan[] = $row['nama'].': foto warna '.$varian['name'].' tidak ditemukan ('.basename($varian['berkas']).').';
                         }
+                    }
+                }
+
+                // Stok produk mengikuti jumlah stok warna supaya angka di kartu
+                // katalog sama dengan yang benar-benar bisa disewa.
+                if ($adaStokVarian) {
+                    $total = (int) RentalProductVariant::where('rental_product_id', $produk->id)->sum('stock');
+                    if ($total !== (int) $produk->stock) {
+                        $produk->update(['stock' => $total]);
                     }
                 }
             });

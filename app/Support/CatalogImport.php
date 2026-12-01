@@ -17,7 +17,7 @@ final class CatalogImport
     public const EKSTENSI = ['jpg', 'jpeg', 'png', 'webp'];
 
     /** Kolom manifest, urutannya juga dipakai saat menulis template. */
-    public const KOLOM = ['berkas', 'kategori', 'nama', 'ukuran', 'deskripsi', 'harga', 'satuan', 'stok', 'varian'];
+    public const KOLOM = ['berkas', 'kategori', 'nama', 'ukuran', 'deskripsi', 'harga', 'satuan', 'stok', 'varian', 'stok_varian'];
 
     /**
      * Semua foto di dalam folder (termasuk subfolder), path absolut, urut alami.
@@ -162,6 +162,7 @@ final class CatalogImport
                 'day',
                 '1',
                 '',
+                '',
             ];
             $out .= implode(',', array_map([self::class, 'selCsv'], $sel))."\n";
         }
@@ -178,6 +179,9 @@ final class CatalogImport
 
     /**
      * `Merah:#c0392b;Biru:#1f6feb=putih-02.jpg` → daftar varian.
+     *
+     * Stok per varian tidak ditulis di sini; ia datang dari kolom `stok_varian`
+     * (dipisah `|`, urutannya sama dengan urutan varian).
      *
      * `#warna` boleh dihilangkan (dipakai warna merek), dan `=berkas` boleh
      * dihilangkan bila belum ada foto khusus per warna.

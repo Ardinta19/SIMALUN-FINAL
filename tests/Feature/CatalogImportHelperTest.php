@@ -52,6 +52,18 @@ class CatalogImportHelperTest extends TestCase
         $this->assertSame('', $baris[0]['nama']);
     }
 
+    public function test_kolom_stok_varian_terbaca_sejajar_dengan_varian(): void
+    {
+        $baris = CatalogImport::bacaManifest(
+            "berkas,kategori,nama,harga,varian,stok_varian\n"
+            ."a.jpg,Wisuda,Papan A,225000,Merah:#c0392b;Biru:#1f6feb,2|4\n"
+        );
+
+        $this->assertSame('2|4', $baris[0]['stok_varian']);
+        $this->assertCount(2, CatalogImport::varian($baris[0]['varian']));
+        $this->assertSame(['2', '4'], explode('|', $baris[0]['stok_varian']));
+    }
+
     public function test_pemisah_titik_koma_dikenali_otomatis(): void
     {
         $baris = CatalogImport::bacaManifest("berkas;kategori;nama;harga\nx.jpg;Acara;Papan Acara;300000\n");

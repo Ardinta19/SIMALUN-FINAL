@@ -2911,3 +2911,63 @@ Bunga. Karena itu dibangun dulu jalan masuknya — bukan data karangan.
   Intelephense. Itu sumber 116 "Problems" palsu (§46), jadi asersinya dibalik:
   vendor harus terindeks, tetapi tetap dikecualikan dari `files.watcherExclude`.
 - Teks perintah memakai sapaan "kamu", sesuai aturan `ViewCopyTest`.
+
+## 48. Katalog Berkah Kreatif terisi dari 52 foto — 14 produk, 46 varian warna
+
+### 48.1 Masukan
+
+Pengguna mengunggah 52 foto ke `database/seeders/foto/`
+(7 subfolder, 5,6 MB, semuanya 175×298 px) dan meminta katalog diisi *sesuai
+warna, kategori, stok acak*. Keputusan yang ia ambil: satu produk per desain
+dengan **varian warna**, stok **acak 1–5 per warna**, dan **kedua satuan harga
+dipakai** (per hari dan per acara).
+
+### 48.2 Hasil
+
+| Kategori | Produk | Varian | Harga | Satuan |
+| --- | --- | --- | --- | --- |
+| Convex | 3 | — | 150.000 | per acara |
+| Flowerboard | 3 | — | 100.000 | per acara |
+| Jumbo | Jumbo Standing Vertikal | 7 | 135.000 | per hari |
+| Jumbo | Jumbo Tripod Horizontal | 11 | 135.000 | per hari |
+| Akrilik | Akrilik Gantung | 10 | 135.000 | per acara |
+| Flowerbox | Flowerbox Gelombang | 6 | 100.000 | per acara |
+| Gelombang | Gelombang Pita | 6 | 100.000 | per acara |
+| Mirror | Standing Jumbo / Kubah / Petak | 2 / 2 / 2 | 150.000 / 100.000 / 100.000 | per hari / per acara |
+
+- 14 produk, 46 varian warna, **52 foto terpakai tepat satu kali**.
+- Harga dibaca dari badge pada nama berkas (`150K` → 150000, dst.), bukan
+  dikarang.
+- Stok acak 1–5 per warna dengan benih tetap (`20261122`) supaya hasilnya dapat
+  diulang; **stok produk = jumlah stok warnanya** (total 174 unit).
+- Convex & Flowerboard dibiarkan tanpa varian karena ketiga fotonya memang beda
+  bentuk rangka, bukan beda warna.
+- Nama warna diambil dari nama berkas (`Pink Fanta`, `Hologram Biru`,
+  `Tumbelina`, …), kode warna swatch dipilih mendekati foto.
+
+### 48.3 Yang ditambahkan ke importer
+
+Kolom manifest baru **`stok_varian`** (`2|4`, sejajar dengan urutan varian):
+
+- `CatalogImport::KOLOM` bertambah satu kolom; template CSV ikut menuliskannya.
+- `CatalogImporter` membagi stok per warna; setelah varian ditulis, stok produk
+  dijumlahkan ulang dari stok warna sehingga angka di kartu katalog sama dengan
+  yang bisa disewa.
+- Tanpa kolom ini perilaku lama tetap: semua warna mewarisi stok produk.
+
+### 48.4 Bukti
+
+- Validasi manifest lewat php-wasm: 14 baris, 52 foto dipakai persis sekali,
+  46 varian, semua path ada, semua warna berformat `#rrggbb`, jumlah
+  `stok_varian` selalu sama dengan jumlah varian, stok 1–5, harga cocok dengan
+  badge nama berkas, tidak ada nama ganda per kategori — **SEMUA LOLOS**.
+- `php -l` bersih untuk importer, perintah, seeder, dan kedua berkas tes.
+- Harness PHP `ALL` dan `lint-blade` dijalankan ulang setelah perubahan (lihat
+  angka di bagian akhir).
+
+### 48.5 Catatan foto
+
+Foto asli 175×298 px, dan badge harga sudah tercetak di dalam gambar. Keduanya
+tidak diubah diam-diam: ukuran asli dipertahankan (importer tidak memperbesar),
+sehingga saat pengguna punya berkas resolusi lebih tinggi cukup menaruhnya
+dengan nama berkas sama lalu menjalankan `--replace`.
