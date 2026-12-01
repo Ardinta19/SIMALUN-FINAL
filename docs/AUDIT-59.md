@@ -2788,3 +2788,70 @@ header lama tidak boleh ikut berubah hanya karena panel filter aktif.
 3. Ulangi sebagai tamu (jendela privat): perilakunya sama seperti sebelumnya.
 4. Bila tampilan lama masih terlihat, lakukan muat ulang paksa (Ctrl+F5) —
    berkas JS/CSS versi sebelumnya mungkin masih di cache peramban.
+
+## 46. 116 "Problems" di VS Code — vendor dikecualikan dari indeks Intelephense
+
+### 46.1 Gejala
+
+Pengguna mengirim tangkapan layar VS Code: `tests/Feature/UiAccessibilityTest.php`
+menumpuk **116 masalah**, semuanya berbunyi sama:
+
+- `Undefined function 'Tests\Feature\base_path'` (`intelephense(P1010)`)
+- `Undefined function 'Tests\Feature\public_path'`
+- `Undefined method 'assertSame'` / `'assertStringContainsString'` /
+  `'assertMatchesRegularExpression'` (`intelephense(P1013)`)
+- `Undefined type 'Illuminate\Support\Facades\File'` (`P1009`)
+
+### 46.2 Sebabnya konfigurasi editor, bukan kode
+
+`.vscode/settings.json` memuat:
+
+```json
+"intelephense.files.exclude": [ ..., "**/vendor/**" ]
+```
+
+Akibatnya Intelephense **tidak mengindeks `vendor/`**, padahal seluruh simbol
+yang dikeluhkan hidup di sana:
+
+| Simbol | Berkas asal |
+| --- | --- |
+| `base_path()`, `public_path()`, `config()`, `route()` | `vendor/laravel/framework/src/Illuminate/Foundation/helpers.php` |
+| `assertSame()`, `assertStringContainsString()` | `vendor/phpunit/phpunit/src/Framework/Assert.php` |
+| `Illuminate\Support\Facades\File` | `vendor/laravel/framework/src/Illuminate/Support/Facades/File.php` |
+
+Karena berkasnya tidak ada di indeks, Intelephense menganggap `base_path()` milik
+namespace berkas itu sendiri — itulah kenapa pesannya `Tests\Feature\base_path`,
+bukan `base_path`. Status bar pada tangkapan layar bahkan menampilkan
+`Indexing laravel/framework:12.62.0 … 194/1566 files`: server PHP cerdas itu tahu
+versi paketnya, tetapi berkasnya dikecualikan dari indeks.
+
+Bukti bahwa kodenya sendiri sehat: `php -l tests/Feature/UiAccessibilityTest.php`
+→ *No syntax errors detected*; `tools/lint-blade.php` → 90 view, 0 galat;
+harness PHP `ALL` → 4517 lolos. Tidak satu pun asersi di berkas itu yang gagal
+saat benar-benar dijalankan.
+
+### 46.3 Perbaikan
+
+`.vscode/settings.json`:
+
+- `**/vendor/**` **dihapus** dari `intelephense.files.exclude`;
+- `"intelephense.environment.includePaths": ["vendor"]` ditambahkan, supaya
+  indeks tetap benar walau `vendor/` kelak dipasang di luar akar workspace;
+- `files.watcherExclude` dan `search.exclude` **tetap** memuat `vendor`/`build`,
+  jadi kecepatan pencarian dan watcher VS Code tidak berubah — yang berubah hanya
+  indeks simbol Intelephense.
+
+### 46.4 Langkah di mesin pengguna
+
+1. `git pull --ff-only origin arena/abd2ecb2-simalun-final`
+2. `Ctrl+Shift+P` → **Developer: Reload Window**.
+3. `Ctrl+Shift+P` → **Intelephense: Index workspace**, lalu tunggu status bar
+   ("Indexing …") selesai. Indeks pertama atas `vendor/` memang lebih lama;
+   sesudahnya tersimpan di cache.
+4. Buka lagi `tests/Feature/UiAccessibilityTest.php`. Ke-116 masalah itu hilang.
+5. Bila masih muncul, pastikan dependensi benar-benar terpasang
+   (`Test-Path vendor\autoload.php`; kalau `False` → `composer install`).
+   `vendor/` yang kosong menghasilkan gejala yang sama persis.
+
+Catatan: setelah vendor terindeks, sisa masalah yang tampil — bila ada — adalah
+temuan sungguhan, bukan lagi derau namespace palsu seperti di atas.

@@ -1,12 +1,14 @@
 {
+  "intelephense.environment.includePaths": [
+    "vendor"
+  ],
   "intelephense.files.exclude": [
     "**/storage/framework/views/**",
     "**/storage/framework/cache/**",
     "**/storage/framework/sessions/**",
     "**/storage/logs/**",
     "**/public/build/**",
-    "**/node_modules/**",
-    "**/vendor/**"
+    "**/node_modules/**"
   ],
   "files.watcherExclude": {
     "**/storage/framework/views/**": true,
