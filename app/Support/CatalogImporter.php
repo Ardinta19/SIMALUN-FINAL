@@ -257,7 +257,7 @@ final class CatalogImporter
 
             $tanda = $produk ? '[ubah]' : '[baru]';
             $catat($tanda.' '.$row['nama'].' — '.$row['kategori'].' — Rp'.number_format($row['harga'], 0, ',', '.')
-                .'/'.$row['satuan'].' — '.count($row['berkas']).' foto'
+                .'/'.($row['satuan'] === 'day' ? 'hari' : 'acara').' — '.count($row['berkas']).' foto'
                 .($row['varian'] ? ' + '.count($row['varian']).' varian' : ''));
 
             if ($dryRun) {
