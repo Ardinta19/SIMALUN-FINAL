@@ -97,7 +97,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
      pelanggan yang punya, sehingga pengguna papan ketik berperan admin harus
      menekan Tab melewati seluruh header lebih dulu. --}}
 <a class="bk-skip" href="#main-content">Langsung ke isi</a>
-<header class="hero"><div class="top"><a href="{{ route('welcome') }}"><img class="logo" src="{{ asset('images/logo-104.png') }}" width="104" height="57" alt="Logo Berkah Kreatif"></a><div><a class="brand" href="{{ route('welcome') }}">Berkah Kreatif</a><div class="tag">{{ \App\Support\Laundry::tagline() }}</div></div><nav class="nav" aria-label="Navigasi utama"><a href="{{ route('welcome') }}">Katalog</a><a href="{{ route('cart.index') }}">Keranjang ({{ count(session('rental_cart', [])) }})</a>@auth @if(auth()->user()->role === 'admin')<a href="{{ route('admin.catalog.index') }}">Kelola katalog</a><a href="{{ route('admin.rental.orders') }}">Pesanan sewa</a><a href="{{ route('admin.rental.cashbook.index') }}">Buku kas</a>@elseif(auth()->user()->role === 'customer')<a href="{{ route('rental.orders.index') }}">Pesanan saya</a><a href="{{ route('customer.dashboard') }}">Dasbor</a>@else<a href="{{ route('dashboard') }}">Dasbor</a>@endif @else<a href="{{ route('login') }}">Masuk</a>@endauth</nav></div>@yield('hero')</header>
+<header class="hero"><div class="top"><a href="{{ route('welcome') }}"><img class="logo" src="{{ asset('images/logo-104.png') }}" width="104" height="57" alt="Logo Berkah Kreatif"></a><div><a class="brand" href="{{ route('welcome') }}">Berkah Kreatif</a><div class="tag">{{ \App\Support\Laundry::tagline() }}</div></div><nav class="nav" aria-label="Navigasi utama"><a href="{{ route('welcome') }}">Katalog</a><a href="{{ route('cart.index') }}">Keranjang ({{ count(session('rental_cart', [])) }})</a>@auth @if(auth()->user()->role === 'admin')<a href="{{ route('admin.catalog.index') }}">Kelola katalog</a><a href="{{ route('admin.rental.orders') }}">Pesanan sewa</a><a href="{{ route('admin.rental.cashbook.index') }}">Buku kas</a>@elseif(auth()->user()->role === 'customer')<a href="{{ route('rental.orders.index') }}">Pesanan saya</a><a href="{{ route('customer.dashboard') }}">Dasbor</a>@else<a href="{{ route('dashboard') }}">Dasbor</a>@endif @else<a href="{{ route('login') }}">Masuk</a>@endauth</nav>@if(request()->routeIs('welcome'))
+{{-- Peran selain pelanggan/tamu memakai header lama ini; panel filter tetap
+     harus bisa dibuka. Tautan cadangan tampil tanpa JS, tombol menggantikannya
+     setelah skrip memasang sheet (html.bk-filter-sheet-ready). --}}
+<a class="bk-header-filter bk-filter-fallback" href="#catalog-filter" aria-label="Cari dan filter katalog">@include('layouts.component._icon', ['name' => 'search', 'size' => 21]) <span>Cari &amp; filter</span></a>
+<button type="button" class="bk-header-filter" data-open-dialog="bk-filter" hidden aria-haspopup="dialog" aria-controls="bk-filter" aria-expanded="false" aria-label="Cari dan filter katalog">@include('layouts.component._icon', ['name' => 'search', 'size' => 21]) <span>Cari &amp; filter</span></button>
+@endif</div>@yield('hero')</header>
 @endif
 <main class="wrap" id="main-content" tabindex="-1">@if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif @if($errors->any())<div class="notice" role="alert"><strong>Mohon periksa kembali:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif @yield('content')</main><footer>
 @php
@@ -134,9 +140,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         @include('layouts.component.customer._navbar_customer', ['active' => $customerNavActive])
     @endif
 @endauth
-@if(!auth()->check() || auth()->user()->role === 'customer')
+{{-- Dimuat untuk SEMUA peran. Dulu skrip ini hanya hidup bagi tamu/pelanggan,
+     sehingga admin yang membuka katalog memakai header lama tanpa pernah
+     memindahkan formulir filter ke dalam <dialog>: kartu filter besar tertinggal
+     di tengah halaman. Bagian header tetap berhenti sendiri bila [data-bk-header]
+     tidak ada; yang berjalan hanyalah panel filter. --}}
 <script src="{{ $asset('js/berkah-experience.js') }}" defer></script>
-@endif
 {{-- Strip berjalan (langkah pemesanan + kontak) hanya ada di beranda katalog;
      skripnya kecil dan langsung berhenti bila elemennya tidak ditemukan. --}}
 <script src="{{ $asset('js/berkah-ribbon.js') }}" defer></script>

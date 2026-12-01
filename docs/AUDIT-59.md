@@ -2706,3 +2706,85 @@ branch ini, karena sistem akan dipindahkan ke repositori berbeda. Karena itu:
 - `main` sudah dimasukkan ke branch (merge `5a9a0c0`), jadi saat pemindahan
   terjadi tidak ada konflik yang tertinggal;
 - **jangan menawarkan pembukaan PR lagi** kecuali pengguna memintanya.
+
+## 45. "Kenapa formulir filter ada di tengah halaman?" — skrip hanya dimuat untuk tamu/pelanggan
+
+### 45.1 Gejala
+
+Pengguna mengirim tangkapan layar katalog: kartu **"Cari papan untuk tanggalmu"**
+beserta tombol *Cari papan* / *Hapus filter* tampil **di dalam alur halaman**,
+padahal rancangannya hanya muncul di dalam sheet `<dialog id="bk-filter">`.
+Pertanyaannya: "kenapa ada ini?"
+
+### 45.2 Penyebab sebenarnya
+
+Bukan cacat CSS, bukan cache, bukan ketiadaan dukungan `<dialog>`. Pada
+`resources/views/catalog/layout.blade.php` skrip pengalaman dimuat bersyarat:
+
+```blade
+@if(!auth()->check() || auth()->user()->role === 'customer')
+<script src="{{ $asset('js/berkah-experience.js') }}" defer></script>
+@endif
+```
+
+Peran selain pelanggan/tamu — termasuk **admin** yang membuka katalog publik —
+memakai cabang header lama (`.top`), dan justru di cabang itulah skrip tadi
+**tidak dimuat**. Tambahan lagi, seluruh kode panel filter di
+`public/js/berkah-experience.js` berada **sesudah** penjaga:
+
+```js
+if (!header || typeof HTMLDialogElement === 'undefined' || ...) return;
+```
+
+`header` = `[data-bk-header]`, yang hanya ada pada navigasi pelanggan. Jadi untuk
+admin ada dua lapis sebab: skripnya tidak dimuat, dan seandainya dimuat pun
+`filterSlot.appendChild(filterForm)` tidak akan pernah dieksekusi. Formulir
+tertinggal di luar dialog — dialog kosong, kartu filter besar di tengah halaman.
+
+### 45.3 Perbaikan
+
+| Berkas | Perubahan |
+| --- | --- |
+| `resources/views/catalog/layout.blade.php` | Skrip `berkah-experience.js` dimuat **untuk semua peran**; cabang header lama mendapat pemicu sheet (`data-open-dialog="bk-filter"`, tersembunyi sampai JS siap) plus tautan cadangan `href="#catalog-filter"` untuk pengguna tanpa JS. |
+| `public/js/berkah-experience.js` | Panel filter dipindah ke bloknya sendiri **sebelum** penjaga header (syaratnya hanya dukungan `<dialog>`): pemindahan formulir ke `[data-filter-slot]`, penampilan pemicu, buka/tutup dialog, pemulihan fokus, dan buka-otomatis saat `data-filter-errors="1"`. `syncHeader()` dan `focusWithoutScroll()` naik ke lingkup bersama; `expand` serta pemeriksaan "pemicu ada di header" kini null-safe. |
+| `public/css/berkah-experience.css` | `html.bk-filter-sheet-ready .bk-filter-fallback{display:none}` (tautan cadangan hilang begitu sheet terpasang, tanpa bergantung pada `bk-enhanced`) dan `.top .bk-header-filter{flex:none}`. |
+
+Penanda `html.bk-filter-sheet-ready` sengaja terpisah dari `html.bk-enhanced`:
+kelas terakhir mengubah banyak tata letak khusus navigasi pelanggan, sedangkan
+header lama tidak boleh ikut berubah hanya karena panel filter aktif.
+
+### 45.4 Akibatnya per peran
+
+| Peran | Header | Skrip | Formulir filter |
+| --- | --- | --- | --- |
+| Tamu / pelanggan | navigasi pelanggan (`data-bk-header`) | dimuat (dulu & sekarang) | di dalam sheet, dibuka dari pil "Cari & filter" |
+| Admin / peran lain | header lama `.top` | **dulu tidak dimuat**, sekarang dimuat | **dulu menganga di alur halaman**, sekarang di dalam sheet |
+| Tanpa JS (semua peran) | apa adanya | tidak jalan | tetap di alur halaman, dijangkau tautan `#catalog-filter` — perilaku cadangan yang memang dirancang |
+
+### 45.5 Bukti
+
+- `node --check public/js/berkah-experience.js` bersih.
+- Harness jsdom baru (11 kasus) — 4 di antaranya khusus header lama: formulir
+  pindah ke slot, pemicu tampil, `bk-filter-sheet-ready` terpasang tanpa
+  `bk-enhanced`, klik pemicu membuka dialog **berisi** formulir, galat filter
+  membuka sheet otomatis, dan tanpa `showModal` formulir tetap inline.
+  Hasil: **11 lolos / 0 gagal**.
+- Harness jsdom lama yang menyentuh area ini tetap hijau: `filter-sheet`,
+  `filter-dialog-scroll`, `filter-after-removal-test`, `filter-errors-test`,
+  `header-state`, `ui-kit`. Lima skrip debug yang merah sejak sebelum perubahan
+  menghasilkan keluaran identik pada versi sebelum & sesudah (bukan regresi).
+- `tools/lint-blade.php` — 90 view, 0 galat sintaks.
+- Harness PHP `ALL` — **4517 lolos / 9 gagal (lingkungan) / 7 dilewati**; angka 9
+  dan 7 sama seperti §43, satu tambahan berasal dari asersi `UiKitTest` yang kini
+  memeriksa penjaga fokus null-safe.
+
+### 45.6 Yang perlu dilihat pengguna
+
+1. Masuk sebagai **admin**, buka `/` (katalog publik). Kartu filter **tidak lagi**
+   menganga di tengah halaman; di header lama muncul pil **Cari & filter**.
+2. Tekan pil itu: sheet terbuka (di ponsel naik dari bawah), formulir beserta
+   tombol *Cari papan* / *Hapus filter* ada di dalamnya, Escape menutupnya dan
+   fokus kembali ke pil.
+3. Ulangi sebagai tamu (jendela privat): perilakunya sama seperti sebelumnya.
+4. Bila tampilan lama masih terlihat, lakukan muat ulang paksa (Ctrl+F5) —
+   berkas JS/CSS versi sebelumnya mungkin masih di cache peramban.

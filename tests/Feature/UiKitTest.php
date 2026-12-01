@@ -1177,7 +1177,10 @@ class UiKitTest extends TestCase
         // Pemicu dialog (mis. tombol filter) bisa disembunyikan setelah filter
         // diterapkan. Memfokuskannya gagal, fokus jatuh ke <body>, jadi tombol
         // logo dipakai sebagai jaring pengaman.
-        $this->assertStringContainsString('const back = trigger && (!header.contains(trigger)', $script);
+        // Header pelanggan belum tentu ada (peran admin memakai header lama),
+        // jadi pemeriksaan "pemicu ada di header" harus null-safe.
+        $this->assertStringContainsString('const inHeader = !!(header && trigger && header.contains(trigger));', $script);
+        $this->assertStringContainsString("const back = trigger && (!inHeader || !header.classList.contains('is-compact')) ? trigger : expand;", $script);
         $this->assertStringContainsString('document.activeElement !== back', $script);
         $this->assertStringContainsString('focusWithoutScroll(expand);', $script);
     }

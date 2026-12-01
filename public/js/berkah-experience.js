@@ -48,6 +48,10 @@
        tengah jalan, tombol berpindah dari bawah kursor, dan klik berikutnya
        mendarat pada isi halaman di belakangnya. */
     let headerHold = 0;
+    // Diisi ulang oleh blok header di bawah; panel filter memanggilnya juga,
+    // jadi sudah harus ada (no-op) sebelum header pelanggan dipastikan.
+    let syncHeader = () => {};
+    const focusWithoutScroll = element => { if (!element) return; try { element.focus({ preventScroll: true }); } catch { element.focus(); } };
     const clock = () => (window.performance && typeof window.performance.now === 'function' ? window.performance.now() : Date.now());
     // Logo ringkas berfungsi sebagai "kembali ke atas" dan tetap hidup walau
     // dukungan <dialog> tidak tersedia, jadi dipasang sebelum pengecekan itu.
@@ -68,20 +72,70 @@
             }
         });
     }
-    if (!header || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
-    document.documentElement.classList.add('bk-enhanced');
-    const expand = header.querySelector('[data-bk-expand]');
+    /* ── Panel filter: milik semua peran ─────────────────────────────────
+       Peran selain pelanggan/tamu (mis. admin) memakai header lama `.top` yang
+       tidak punya [data-bk-header]. Dulu seluruh kode panel berada SESUDAH
+       penjaga header di bawah, sehingga bagi mereka formulir filter tidak
+       pernah dipindah ke dalam <dialog> dan tampil sebagai kartu besar di
+       tengah halaman katalog. Panel dipasang lebih dulu, dengan syaratnya
+       sendiri: dukungan <dialog>. */
+    const dialogSupported = typeof HTMLDialogElement !== 'undefined'
+        && !!(HTMLDialogElement.prototype && HTMLDialogElement.prototype.showModal);
     const filterForm = document.querySelector('[data-filter-form]');
     const filterSlot = document.querySelector('[data-filter-slot]');
-    if (filterForm && filterSlot) filterSlot.appendChild(filterForm);
-    const triggers = document.querySelectorAll('[data-open-dialog]');
-    triggers.forEach(button => { button.hidden = false; });
+    const triggers = Array.prototype.slice.call(document.querySelectorAll('[data-open-dialog]'));
+    const expand = header ? header.querySelector('[data-bk-expand]') : null;
+    if (dialogSupported) {
+        if (filterForm && filterSlot) {
+            filterSlot.appendChild(filterForm);
+            // Formulir sudah di dalam sheet: tautan cadangan tanpa JS tak perlu tampil.
+            document.documentElement.classList.add('bk-filter-sheet-ready');
+        }
+        triggers.forEach(button => { button.hidden = false; });
+        const openDialog = (dialog, trigger) => {
+            if (!dialog || dialog.open || document.querySelector('.bk-dialog[open]')) return;
+            dialog.dataset.returnFocus = trigger?.dataset.openDialog || '';
+            // Keadaan pembuka harus ikut terbaca pembaca layar, bukan hanya visual.
+            triggers.forEach(button => button.setAttribute('aria-expanded', button === trigger ? 'true' : 'false'));
+            dialog.dataset.returnScroll = String(window.scrollY);
+            dialog.showModal();
+            focusWithoutScroll(dialog.querySelector('[data-filter-form] [aria-invalid="true"]') || dialog.querySelector('[data-filter-form] input') || dialog.querySelector('[data-close-dialog]'));
+        };
+        triggers.forEach(button => button.addEventListener('click', () => openDialog(document.getElementById(button.dataset.openDialog), button)));
+        document.querySelectorAll('.bk-dialog').forEach(dialog => {
+            dialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+            dialog.addEventListener('close', () => {
+                triggers.forEach(button => button.setAttribute('aria-expanded', 'false'));
+                const savedScroll = Number(dialog.dataset.returnScroll || NaN);
+                // Dialog modal dapat memaksa halaman melompat ke atas; kembalikan posisi baca semula.
+                if (Number.isFinite(savedScroll) && window.scrollY + 4 < savedScroll) {
+                    scrollPageTo(savedScroll, false);
+                }
+                syncHeader();
+                const trigger = document.querySelector(`[data-open-dialog="${dialog.dataset.returnFocus}"]`);
+                const inHeader = !!(header && trigger && header.contains(trigger));
+                const back = trigger && (!inHeader || !header.classList.contains('is-compact')) ? trigger : expand;
+                focusWithoutScroll(back);
+                /* Pemicu bisa saja sudah tak bisa difokuskan saat dialog ditutup
+                   (mis. filter diterapkan lalu tombolnya disembunyikan). Fokus yang
+                   gagal mendarat akan jatuh ke <body>, jadi pakai tombol logo
+                   sebagai jaring pengaman — sama seperti busur radial di ponsel. */
+                if (back && expand && back !== expand && document.activeElement !== back) {
+                    focusWithoutScroll(expand);
+                }
+                syncHeader();
+            });
+        });
+        if (filterForm?.dataset.filterErrors === '1') openDialog(document.getElementById('bk-filter'), document.querySelector('[data-open-dialog="bk-filter"]'));
+    }
+    if (!header || !dialogSupported) return;
+    document.documentElement.classList.add('bk-enhanced');
     // Status header: ringkas saat halaman digulir, tetap terlihat saat menu dibuka.
     // Tidak ada flag buka-tahan permanen: header tidak boleh menghilang setelah
     // logo ringkas diketuk lalu halaman digulir lagi.
     const radialMenu = header.querySelector('.bk-header-radial');
     const menuOpen = () => !!document.querySelector('.bk-dialog[open], .bk-header-radial[open]');
-    const focusWithoutScroll = element => { if (!element) return; try { element.focus({ preventScroll: true }); } catch { element.focus(); } };
     // `:focus-visible` tidak konsisten di WebView lama; lacak modalitas input.
     let keyboardMode = false;
     document.addEventListener('keydown', () => { keyboardMode = true; }, true);
@@ -192,7 +246,7 @@
     const compactAt = () => Math.max(32, headerExitPoint() - 2);
     const expandAt = () => Math.max(16, headerExitPoint() - 10);
 
-    const syncHeader = () => {
+    syncHeader = () => {
         if (clock() < headerHold) return;
         const scrolled = window.scrollY >= (header.classList.contains('is-compact') ? expandAt() : compactAt());
         if (!scrolled) {
@@ -273,40 +327,5 @@
         focusWithoutScroll(radialMenu.querySelector('summary'));
     });
     if (expand) expand.hidden = false;
-    function openDialog(dialog, trigger) {
-        if (!dialog || dialog.open || document.querySelector('.bk-dialog[open]')) return;
-        dialog.dataset.returnFocus = trigger?.dataset.openDialog || '';
-        // Keadaan pembuka harus ikut terbaca pembaca layar, bukan hanya visual.
-        triggers.forEach(button => button.setAttribute('aria-expanded', button === trigger ? 'true' : 'false'));
-        dialog.dataset.returnScroll = String(window.scrollY);
-        dialog.showModal();
-        focusWithoutScroll(dialog.querySelector('[data-filter-form] [aria-invalid="true"]') || dialog.querySelector('[data-filter-form] input') || dialog.querySelector('[data-close-dialog]'));
-    }
-    triggers.forEach(button => button.addEventListener('click', () => openDialog(document.getElementById(button.dataset.openDialog), button)));
-    document.querySelectorAll('.bk-dialog').forEach(dialog => {
-        dialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => dialog.close());
-        dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-        dialog.addEventListener('close', () => {
-            triggers.forEach(button => button.setAttribute('aria-expanded', 'false'));
-            const savedScroll = Number(dialog.dataset.returnScroll || NaN);
-            // Dialog modal dapat memaksa halaman melompat ke atas; kembalikan posisi baca semula.
-            if (Number.isFinite(savedScroll) && window.scrollY + 4 < savedScroll) {
-                scrollPageTo(savedScroll, false);
-            }
-            syncHeader();
-            const trigger = document.querySelector(`[data-open-dialog="${dialog.dataset.returnFocus}"]`);
-            const back = trigger && (!header.contains(trigger) || !header.classList.contains('is-compact')) ? trigger : expand;
-            focusWithoutScroll(back);
-            /* Pemicu bisa saja sudah tidak bisa difokuskan saat dialog ditutup
-               (mis. filter diterapkan lalu tombolnya disembunyikan). Fokus yang
-               gagal mendarat akan jatuh ke <body>, jadi pakai tombol logo
-               sebagai jaring pengaman — sama seperti busur radial di ponsel. */
-            if (back && expand && back !== expand && document.activeElement !== back) {
-                focusWithoutScroll(expand);
-            }
-            syncHeader();
-        });
-    });
-    if (filterForm?.dataset.filterErrors === '1') openDialog(document.getElementById('bk-filter'), document.querySelector('[data-open-dialog="bk-filter"]'));
     updateHeader();
 })();

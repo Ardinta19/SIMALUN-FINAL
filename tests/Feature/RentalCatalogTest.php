@@ -57,6 +57,26 @@ class RentalCatalogTest extends TestCase
             ->assertSee('js/berkah-experience.js?v=', false);
     }
 
+    /** Peran selain pelanggan/tamu memakai header lama `.top` (tanpa
+     *  [data-bk-header]). Panel filter harus tetap hidup di sana: dulu skrip
+     *  pengalaman hanya dimuat untuk tamu/pelanggan, sehingga formulir filter
+     *  tidak pernah dipindah ke dalam <dialog> dan tampil sebagai kartu besar
+     *  di tengah halaman katalog. */
+    public function test_public_catalog_keeps_filter_sheet_for_non_customer_roles(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+
+        $html = $this->actingAs($admin)->get(route('welcome'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('js/berkah-experience.js?v=', $html, 'Panel filter butuh skrip ini di semua peran.');
+        $this->assertStringContainsString('data-filter-slot', $html);
+        $this->assertStringContainsString('id="catalog-filter"', $html);
+        $this->assertStringContainsString('data-open-dialog="bk-filter"', $html, 'Header lama harus punya pemicu sheet.');
+        $this->assertSame(1, substr_count($html, 'data-open-dialog="bk-filter"'), 'Pemicu filter cukup satu per halaman.');
+        $this->assertStringContainsString('href="#catalog-filter"', $html, 'Tanpa JS formulir tetap bisa dituju.');
+    }
+
     public function test_catalog_admin_previews_the_current_photo_in_its_frame(): void
     {
         $admin = User::factory()->create(); $admin->forceFill(['role' => 'admin'])->save();
