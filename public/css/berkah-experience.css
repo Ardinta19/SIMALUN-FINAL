@@ -537,10 +537,19 @@ html:not(.bk-enhanced) .bk-header-space{height:auto!important;min-height:0;paddi
     min-height: var(--bk-touch-sm);
 }
 
+/* Sasaran sentuh 44 px.
+   Di layar sentuh, empat kendali ini lebih kecil dari ibu jari: tombol suka
+   (40 px), tombol warna (34 px), saran pencarian (40 px), dan tindakan pada
+   kartu pelacakan pesanan (36 px). Di desktop kerapatannya memang disengaja —
+   karenanya penyesuaian hanya berlaku pada penunjuk kasar, bukan semua layar. */
 @media (pointer: coarse) {
     .bk-jump a,
     .bk-category-strip a,
-    .bk-applied-filters a {
+    .bk-applied-filters a,
+    .bk-like,
+    .bk-variant,
+    .bk-search__chip,
+    .bk-tracking-item__actions a {
         min-height: var(--bk-touch);
     }
 }

@@ -1492,3 +1492,71 @@ Pratinjau: `docs/preview/admin-panduan.html` — 375 px, 1280 px, tema gelap
 Dengan ini seluruh halaman role admin pada tahap 3 selesai: pesanan, buku kas,
 jadwal, lembar serah terima, voucher, universitas, katalog, jejak audit,
 notifikasi, profil, ubah profil, dan panduan.
+
+---
+
+## 27. Audit halaman tamu: di mana skill desain baru berlaku, dan di mana justru berbahaya
+
+Pertanyaan pemilik repo: *"cek halaman lain dari mulai guest — apakah skill
+(`design-taste-frontend`) bisa diterapkan dan memaksimalkan yang sebelumnya?"*
+Jawaban singkat: **sebagian besar bisa, sebagian besar sudah**, dan sisanya
+sengaja tidak diterapkan. Berikut periksa per halaman, beserta buktinya.
+
+### 27.1 Peta halaman tamu
+
+| Halaman | Aturan skill yang berlaku | Keadaan sekarang | Tindakan |
+|---|---|---|---|
+| `/` katalog | foto memimpin, satu aksi utama, satu fakta di layar pertama, entrance | hero foto nyata (`berkah-atelier-hero.jpg` di krop desktop & ponsel), aksi tunggal "Jelajahi koleksi", catatan fakta "Dirangkai tangan · Tanggal ditahan 24 jam · Admin mengonfirmasi", `data-bk-reveal` | tidak diubah |
+| `/katalog/{papan}` | produk besar, swatch mengganti gambar, tombol menekan | gambar 4/5 menempel di desktop, swatch → foto varian, `:active` pada tombol, satu aksi utama | tidak diubah |
+| `/keranjang`, `/checkout` | — (layar fungsional) | sudah dirapikan pada putaran sebelumnya | tidak diubah |
+| `/masuk`, `/daftar`, `/lupa-kata-sandi` | copy polos, tombol kerja + objek, galat hidup | label kalimat, `aria-live` pada galat, tombol tampilkan sandi, keadaan memuat | tidak diubah |
+| `/apresiasi/{token}` | — (dibatasi privasi) | sengaja hanya jumlah suka; tes melarang membocorkan produk, penerima, ucapan, dan alamat | **tidak boleh** ditambah foto |
+| panel admin | — (domain lain) | diselesaikan pada §20–§26 | tidak diubah |
+
+### 27.2 Yang tidak diterapkan, dan alasannya
+
+- **Babak foto 12–20 gambar**: asetnya tidak ada. Menambal dengan foto stok
+  berarti pelanggan melihat papan yang bukan milik usaha ini — bertentangan
+  dengan aturan skill sendiri ("nothing is invented").
+- **Shader, scene, WebGL**: hanya untuk produk teknis. Toko papan bunga bukan
+  domainnya; menambahkannya justru menurunkan kepercayaan.
+- **"Satu bagian per layar setinggi 1440×900"**: itu ritme halaman penawaran.
+  Katalog adalah daftar yang harus bisa dipindai; memaksakan ritme itu akan
+  menyembunyikan produk di bawah lipatan.
+- **Angka/efek "dealt moment" buatan**: skill melarang mengarang; semua angka
+  di halaman tamu sudah berasal dari data (jumlah pilihan, unit tersedia,
+  jumlah suka, tarif).
+
+### 27.3 Yang memang ditemukan, dan diperbaiki
+
+Audit otomatis atas seluruh view tamu (kelas tanpa aturan CSS, id ganda,
+`img` tanpa dimensi, `aria-*` ganda, rujukan `aria-describedby`/`for`/`href="#"`
+yang putus, `href="#"`, formulir POST tanpa `@csrf`, tombol tanpa `type`)
+menghasilkan **nol pelanggaran** — kecuali satu hal yang selama ini hanya
+ditangani di sisi admin: **sasaran sentuh**.
+
+Empat kendali tamu lebih kecil dari 44 px dan tidak punya pengecualian untuk
+layar sentuh: tombol suka **40 px**, tombol warna **34 px**, saran pencarian
+**40 px**, tindakan pada kartu pelacakan pesanan **36 px**. Di desktop kerapatan
+itu disengaja; di ponsel ibu jari tidak bisa mengenai sasaran selebar itu.
+Sekarang keempatnya naik ke `var(--bk-touch)` (44 px) **hanya** pada
+`(pointer: coarse)`, mengikuti pola yang sudah dipakai admin. Kerapatan desktop
+tidak berubah — dan tes memastikan angka dasarnya tetap 34/40/40/36.
+
+### 27.4 Bukti
+
+- **`GuestTouchTargetTest`** (5 tes, 17 pernyataan): `--bk-touch: 44px` ada,
+  blok `(pointer: coarse)` memuat keempat kendali, nilai dasar desktop tetap
+  kecil, stepper jumlah & tombol utama tetap dijaga blok lamanya, dan kelas yang
+  diatur benar-benar dipakai view tamu (bukan CSS mati). Gabungan
+  `/tmp/uji-tampilan.php`: **651 pernyataan lolos, 0 gagal**.
+- **Probe tamu yang "gagal" ternyata artefak waktu**, bukan regresi:
+  penandaan tombol keranjang sengaja ditunda satu tick (agar validator lain
+  sempat membatalkan) dan jumlah suka menunggu jawaban `fetch`. Probe baru
+  `guest-async.cjs` menunggu keduanya: **17 pemeriksaan lolos, 0 gagal** —
+  status memuat, label "Menambahkan…", `aria-busy`, `name/value` tetap
+  terkirim, kiriman ganda dicegah, label pulih setelah `pageshow`, jumlah suka
+  0 → 1 → 0, pengumuman pembaca layar, `aria-pressed` sinkron.
+- Pemeriksaan markup tamu: 0 kelas tanpa aturan CSS, 0 id ganda, 0
+  `aria-describedby` ganda, 0 rujukan putus, 0 formulir POST tanpa CSRF, 0
+  tombol tanpa `type`, 0 `href="#"`.
