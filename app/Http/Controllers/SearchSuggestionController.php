@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\RentalOrder;
+use App\Support\LegacyOrderReferences;
 use App\Models\RentalProduct;
 use App\Support\SearchText;
 use Illuminate\Http\JsonResponse;
@@ -76,6 +77,7 @@ class SearchSuggestionController extends Controller
         $pesanan = RentalOrder::query()
             ->where('customer_id', $pengguna->id)
             ->where(fn ($query) => $query->where('reference', 'like', '%'.$kunci.'%')
+                ->when(LegacyOrderReferences::hasLegacyColumn(), fn ($sub) => $sub->orWhere('reference_legacy', 'like', '%'.$kunci.'%'))
                 ->orWhereHas('units', fn ($unit) => $unit->where('product_name', 'like', '%'.$kunci.'%')
                     ->orWhere('recipient_name', 'like', '%'.$kunci.'%')))
             ->latest()
@@ -108,6 +110,7 @@ class SearchSuggestionController extends Controller
         $pesanan = RentalOrder::query()
             ->with('customer:id,name')
             ->where(fn ($query) => $query->where('reference', 'like', '%'.$kunci.'%')
+                ->when(LegacyOrderReferences::hasLegacyColumn(), fn ($sub) => $sub->orWhere('reference_legacy', 'like', '%'.$kunci.'%'))
                 ->orWhereHas('customer', fn ($pelanggan) => $pelanggan->where('name', 'like', '%'.$kunci.'%')
                     ->orWhere('phone', 'like', '%'.$kunci.'%'))
                 ->orWhereHas('units', fn ($unit) => $unit->where('recipient_name', 'like', '%'.$kunci.'%')

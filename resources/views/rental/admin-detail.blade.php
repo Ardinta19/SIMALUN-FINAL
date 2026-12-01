@@ -25,6 +25,12 @@
         <div class="adm-min0">
             <h2>{{ $order->customer?->name ?? 'Pelanggan tidak tersedia' }}</h2>
             <p class="muted adm-meta">Referensi <span class="adm-ref">{{ $order->reference }}</span></p>
+            {{-- Nomor lama (UUID) setelah migrasi §35.4/putaran 44. Struk dan
+                 pesan WhatsApp yang terlanjur dikirim memakai nomor ini, jadi
+                 admin perlu melihatnya untuk mencocokkan laporan pelanggan. --}}
+            @if($order->reference_legacy)
+                <p class="muted adm-meta">Nomor lama <span class="adm-ref">{{ $order->reference_legacy }}</span></p>
+            @endif
         </div>
         <div class="adm-row adm-row--end adm-row--tight">
             <span class="adm-chip">{{ $order->units->count() }} unit</span>

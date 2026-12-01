@@ -15,6 +15,7 @@ use App\Services\RentalAvailability;
 use App\Services\RentalVouchers;
 use App\Services\RentalPaymentDeadline;
 use App\Services\RentalNotifications;
+use App\Support\LegacyOrderReferences;
 use App\Support\SearchText;
 use App\Support\UnitPaymentState;
 use Carbon\Carbon;
@@ -411,6 +412,10 @@ class RentalOrderController extends Controller
                     $like = '%'.addcslashes($kataKunci, '%_\\').'%';
                     $query->where(function ($query) use ($like) {
                         $query->where('reference', 'like', $like)
+                            // Nomor lama (UUID) tetap dicari: struk yang sudah
+                            // dicetak sebelum migrasi memakai nomor itu. Kolom
+                            // jejak hanya dipakai bila migrasinya sudah jalan.
+                            ->when(LegacyOrderReferences::hasLegacyColumn(), fn ($q) => $q->orWhere('reference_legacy', 'like', $like))
                             ->orWhereHas('units', fn ($units) => $units->where('product_name', 'like', $like)->orWhere('recipient_name', 'like', $like));
                     });
                 })
@@ -516,6 +521,7 @@ class RentalOrderController extends Controller
                 // Escape wildcard LIKE seperti pada pencarian pelanggan.
                 $term = '%'.addcslashes(trim($filters['q']), '%_\\').'%';
                 $query->where(fn ($q) => $q->where('reference', 'like', $term)
+                    ->when(LegacyOrderReferences::hasLegacyColumn(), fn ($sub) => $sub->orWhere('reference_legacy', 'like', $term))
                     ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', $term)->orWhere('phone', 'like', $term))
                     ->orWhereHas('units', fn ($unit) => $unit->where('product_name', 'like', $term)->orWhere('recipient_name', 'like', $term)));
             })

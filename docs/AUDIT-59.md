@@ -2589,3 +2589,68 @@ kebenaran: setiap kali markup atau kontrak Blade berubah (atribut, span
 tambahan, teks), harness ikut usang. Tiga tanda paling sering: selector yang
 juga mengenai elemen tata letak, tanggal tetap yang dibandingkan dengan jam
 sekarang, dan asersi sinkron atas perilaku yang sengaja ditunda satu tick.
+
+## 44. Nomor pesanan lama (UUID) akhirnya dimigrasikan
+
+§35.4 mencatat pekerjaan ini sebagai "bisa ditunda, bukan penghalang". Pada
+putaran ini pengguna memutuskan untuk **migrasikan datanya**, jadi dikerjakan.
+
+### 44.1 Masalahnya
+
+`rental_orders.reference` dulu diisi UUID. Sejak `App\Support\OrderReference`
+dibuat, pesanan baru mendapat nomor yang bisa dibaca (`BK-261127-001`), tetapi
+pesanan lama dibiarkan. Akibatnya satu daftar pesanan bisa memuat dua gaya
+nomor sekaligus: satu rapi dan bisa diucapkan lewat telepon, satu deretan acak
+36 karakter yang tidak muat di layar ponsel.
+
+### 44.2 Yang dikerjakan
+
+| Bagian | Isi |
+| --- | --- |
+| `database/migrations/2026_11_22_000029_migrate_uuid_order_references.php` | Menambah kolom `reference_legacy` (36 karakter, nullable, unik), lalu memberi nomor baru kepada setiap pesanan yang masih UUID. `down()` mengembalikan nomor lama dan membuang kolomnya |
+| `app/Support/LegacyOrderReferences.php` | Mesin migrasinya: `count()`, `migrate(bool $dryRun, ?callable)`, `hasLegacyColumn()` |
+| `app/Console/Commands/MigrateOrderReferences.php` | `php artisan simalun:migrate-references [--dry-run] [--force]` untuk melihat lebih dulu, atau menyelesaikan sisa setelah pemulihan cadangan |
+| `App\Support\OrderReference::isLegacyUuid()` | Satu tempat yang tahu bentuk UUID (dipakai migrasi dan tampilan) |
+| Pencarian pelanggan, pencarian admin, saran pencarian | Ikut mencari `reference_legacy` — tapi hanya bila kolomnya ada |
+| `rental/admin-detail.blade.php` | Menampilkan "Nomor lama" bila pesanan pernah dimigrasikan, supaya admin bisa mencocokkan struk/WhatsApp lama |
+
+Empat aturan yang dipegang:
+
+1. **Tanggal nomor mengikuti `created_at` pesanan**, bukan tanggal migrasi.
+   Tanpa ini, pesanan setahun lalu tampak dibuat hari ini.
+2. **Nomor lama tidak dihapus**, disimpan di `reference_legacy`. Struk yang
+   sudah dicetak dan pesan WhatsApp yang sudah dikirim memakai nomor lama.
+3. **Aman dijalankan berkali-kali.** Hanya baris yang benar-benar masih UUID
+   yang disentuh; jalan kedua mengubah nol baris.
+4. **Tidak mengunci tabel.** Setiap baris diperbarui dengan syarat nomor
+   lamanya masih sama (`where('reference', $lama)`), dan tabrakan nomor unik
+   dicoba ulang sampai lima kali dengan nomor berikutnya.
+
+### 44.3 Risiko yang ditutup sebelum sempat terjadi
+
+Pencarian yang menyebut `reference_legacy` akan gagal dengan `Unknown column`
+bila kode diperbarui tetapi `php artisan migrate` belum dijalankan — persis
+kejadian `rental_product_images` di §35.1. Karena itu kueri pencarian memakai
+`LegacyOrderReferences::hasLegacyColumn()` (diingat sekali per permintaan) dan
+hanya menyertakan kolom jejak bila memang ada. Halaman tetap berjalan sebelum
+migrasi dijalankan, hanya nomor lama belum bisa dicari.
+
+### 44.4 Yang perlu dijalankan pengguna
+
+```bash
+php artisan migrate                          # menjalankan migrasi 000029
+php artisan simalun:migrate-references --dry-run   # harus melaporkan 0 pesanan lagi
+php artisan test --filter=LegacyReference
+```
+
+### 44.5 Bukti
+
+- `LegacyReferenceSourceTest` (tanpa basis data, berjalan di sandbox) — 2 tes:
+  migrasi & perintah tersedia, pengenal UUID benar, pencarian sadar-kolom,
+  tampilan nomor lama ada.
+- `LegacyReferenceMigrationTest` (butuh basis data, berjalan di mesin pengguna) —
+  6 tes perilaku: nomor UUID diganti + jejak tersimpan, nomor rapi tidak
+  disentuh, aman dijalankan dua kali, dua pesanan sehari mendapat urutan
+  berbeda, `--dry-run` tidak menulis, dan nomor lama tetap bisa ditemukan.
+- Harness `ALL` → **4516 lolos / 9 gagal (lingkungan) / 7 dilewati**.
+- `tools/lint-blade.php` → 90 view, 0 galat sintaks.

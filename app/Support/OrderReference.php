@@ -66,6 +66,19 @@ class OrderReference
     }
 
     /**
+     * Nomor lama berbentuk UUID (`9f1c0b1a-6f4d-…`).
+     *
+     * Dipakai migrasi data untuk memilih baris yang perlu diberi nomor baru,
+     * dan dipakai tampilan untuk memutuskan apakah nomor itu layak ditampilkan
+     * apa adanya. Nomor yang sudah rapi tidak pernah disentuh lagi.
+     */
+    public static function isLegacyUuid(?string $reference): bool
+    {
+        return is_string($reference)
+            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $reference) === 1;
+    }
+
+    /**
      * Potongan pendek untuk ditampilkan di ruang sempit: `261127-001`.
      * Bila nomornya masih UUID lama, kembalikan delapan karakter pertama.
      */
