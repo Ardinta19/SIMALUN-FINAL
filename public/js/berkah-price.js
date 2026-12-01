@@ -61,7 +61,16 @@
 
         var unit = Number(price.getAttribute('data-unit-price')) || 0;
         var days = Math.max(1, Number(price.getAttribute('data-unit-days')) || 1);
-        var label = price.getAttribute('data-unit-label') || 'hari';
+        /*
+         * Nama variabel di sini pernah bertabrakan: `label` mula-mula berisi
+         * satuan ("hari"), lalu ditimpa nilai rupiah total sebelum dipakai
+         * menulis keterangan di kanan harga. Akibatnya kartu menampilkan
+         * "Rp 225.000 / Rp 225.000" untuk tiga unit — angka yang sama dua kali,
+         * dan satu-satunya tempat yang seharusnya menyebut satuan justru hilang.
+         * Sekarang keduanya bernama sendiri: `unitLabel` (satuan) dan `amount`
+         * (angka rupiah).
+         */
+        var unitLabel = price.getAttribute('data-unit-label') || 'hari';
         var qty = qtyOf(scopeOf(price));
 
         var per = price.querySelector('[data-bk-price-per]');
@@ -69,15 +78,17 @@
 
         // Angka mendarat lewat efek acak singkat (berkah-scramble.js). Bila
         // skrip itu belum termuat, angka tetap berganti seketika.
-        var label = rupiah(unit * qty * days);
+        var amount = rupiah(unit * qty * days);
         if (typeof window.bkScramble === 'function') {
-            window.bkScramble(total, label);
+            window.bkScramble(total, amount);
         } else {
-            total.textContent = label;
+            total.textContent = amount;
         }
 
         if (per) {
-            per.textContent = days > 1 ? 'untuk ' + days + ' hari' : '/ ' + label;
+            // Keterangan di kanan angka: durasi bila sewa beberapa hari,
+            // selain itu satuan harga ("/ hari", "/ acara") — bukan angkanya.
+            per.textContent = days > 1 ? 'untuk ' + days + ' hari' : '/ ' + unitLabel;
         }
 
         if (calc) {

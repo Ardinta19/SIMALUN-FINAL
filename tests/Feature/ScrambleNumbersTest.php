@@ -110,7 +110,9 @@ class ScrambleNumbersTest extends TestCase
         $js = File::get(public_path('js/berkah-price.js'));
 
         $this->assertStringContainsString('window.bkScramble', $js);
-        $this->assertStringContainsString('total.textContent = label', $js, 'Tanpa skrip scramble, harga tetap tampil.');
+        // Nama variabelnya `amount` (dulu `label`, yang bertabrakan dengan
+        // satuan harga dan menyebabkan "Rp 225.000 / Rp 225.000").
+        $this->assertStringContainsString('total.textContent = amount', $js, 'Tanpa skrip scramble, harga tetap tampil.');
     }
 
     public function test_tata_letak_keranjang_baru_tetap_memuat_penanda_skrip(): void

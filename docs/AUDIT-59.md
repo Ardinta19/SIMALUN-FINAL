@@ -2155,3 +2155,80 @@ dikerjakan, dan tidak menghalangi apa pun.
   katalog 19/0; kurung CSS 1044/1044, 288/288, 1030/1030.
 - Yang butuh mesin pengguna: `php artisan migrate`, lalu `php artisan test`
   dan `php artisan simalun:check-migrations`.
+
+## 36. "Rp 225.000 / Rp 225.000" — satu variabel yang tertimpa
+
+Dilaporkan dari kartu katalog: harga tampil dua kali dengan angka yang sama,
+sedangkan keterangan satuan ("/ hari") hilang.
+
+### 36.1 Sebabnya
+
+Di `public/js/berkah-price.js`, `paint()` memakai nama `label` untuk **dua**
+hal berbeda:
+
+```js
+var label = price.getAttribute('data-unit-label') || 'hari';   // "hari"
+...
+var label = rupiah(unit * qty * days);                          // "Rp 225.000"
+if (per) {
+    per.textContent = days > 1 ? 'untuk ' + days + ' hari' : '/ ' + label;
+}
+```
+
+Penimpaan kedua menghapus satuan sebelum dipakai, jadi yang tercetak adalah
+`"/ Rp 225.000"`. Server menulis markup yang **benar** (`/ hari`), sehingga
+tanpa JavaScript kartunya normal — bug ini hanya muncul pada jalur yang
+menggambar ulang harga, yaitu kartu katalog dan halaman detail.
+
+### 36.2 Perbaikannya
+
+Dua nama yang tidak bisa tertukar:
+
+| Variabel | Isi |
+| --- | --- |
+| `unitLabel` | satuan harga dari `data-unit-label` — `hari` atau `acara` |
+| `amount` | angka rupiah hasil `unit × qty × days` |
+
+`per.textContent` sekarang memakai `unitLabel`. Hasil di kartu:
+
+```
+Rp 225.000 / hari
+Rp 75.000 × 3 unit
+```
+
+### 36.3 Bukti: skripnya benar-benar dijalankan
+
+Bug seperti ini tidak terlihat dari pemeriksaan teks berkas — nilai yang
+salah baru muncul setelah `paint()` dijalankan. Karena itu markup
+`catalog/_price` disusun ulang di jsdom, `berkah-price.js` dieksekusi apa
+adanya, lalu hasil render diperiksa (`/tmp/wasm-php/price-display.cjs`,
+**13 pernyataan**):
+
+| Kasus | Sebelum | Sesudah |
+| --- | --- | --- |
+| 1 unit / 1 hari | `/ Rp 75.000` ❌ | `/ hari` ✅ |
+| 3 unit / 1 hari | `/ Rp 225.000` ❌ | `/ hari` ✅ |
+| 3 hari | `untuk 3 hari` ✅ | `untuk 3 hari` ✅ |
+| satuan acara | `/ Rp 225.000` ❌ | `/ acara` ✅ |
+| jumlah diubah dari isian | `/ Rp 150.000` ❌ | `/ hari` ✅ |
+
+Sebelum diperbaiki: **8 lulus, 5 gagal**; sesudahnya **13 lulus, 0 gagal**.
+
+### 36.4 Penjaga di suite PHP
+
+- `CatalogCardPriceTest::test_keterangan_satuan_harga_tidak_mengulang_angka_total`
+  (baru) menolak `var label = rupiah(` dan `'/ ' + label`, serta mewajibkan
+  `unitLabel` dan `amount` dipakai sebagaimana mestinya.
+- `ScrambleNumbersTest` disesuaikan: patokan `total.textContent = label`
+  menjadi `total.textContent = amount` — maksudnya tetap sama (tanpa skrip
+  acak, harga tetap tampil), hanya nama variabelnya yang berubah.
+
+### 36.5 Bukti lain
+
+- `tools/lint-blade.php` → 90 view, 0 galat sintaks (tidak tersentuh putaran ini).
+- Harness `ALL` → **4434 lolos / 12 gagal** (semua kegagalan lingkungan).
+- `/tmp/uji-tampilan.php` 775/0; jsdom galeri 32/0, tamu-async 17/0, pratinjau
+  katalog 19/0; kurung CSS 1044/1044, 288/288, 1030/1030.
+
+Catatan: pelanggan sudah menjalankan `php artisan migrate`, sehingga tabel
+`rental_product_images` kini ada dan katalog tidak lagi 500.
