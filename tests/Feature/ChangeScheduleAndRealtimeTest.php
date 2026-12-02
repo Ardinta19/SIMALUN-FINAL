@@ -357,6 +357,70 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString('@auth', $lapisan);
     }
 
+    /**
+     * `@json` bukan sekadar `<?php echo json_encode(…) ?>`: Laravel memecah
+     * isinya pada **setiap koma** (`compileJson` memisahkan argumen dan opsi
+     * flag). Array yang ditulis langsung — apalagi yang multi-baris — karena
+     * itu menghasilkan PHP tak seimbang dan halaman 500 dengan pesan
+     * "Unclosed '[' on line … does not match ')'". Konfigurasi karena itu
+     * disusun di `@php` lalu dicetak dengan `json_encode` biasa.
+     */
+    public function test_json_blade_tidak_diberi_koma(): void
+    {
+        $bermasalah = [];
+
+        foreach (['*.blade.php', '*/*.blade.php', '*/*/*.blade.php', '*/*/*/*.blade.php'] as $pola) {
+            foreach (glob(base_path('resources/views').'/'.$pola) ?: [] as $jalur) {
+                $bermasalah = array_merge($bermasalah, $this->periksaJsonBlade($jalur));
+            }
+        }
+
+        $this->assertSame([], $bermasalah, 'Direktif @json memuat koma: '."\n".implode("\n", $bermasalah));
+
+        // Konfigurasi lapisan realtime memakai jalur yang aman: disusun di
+        // `@php`, dicetak dengan `json_encode`.
+        $lapisan = $this->baca('resources/views/layouts/component/_realtime.blade.php');
+        $this->assertStringContainsString('$rtConfig = [', $lapisan);
+        $this->assertStringContainsString('json_encode($rtConfig, JSON_UNESCAPED_SLASHES', $lapisan);
+        $this->assertStringNotContainsString('<script type="application/json" id="bk-realtime-config">@json', $lapisan);
+    }
+
+    /** @return array<int, string> */
+    private function periksaJsonBlade(string $jalur): array
+    {
+        $isi = (string) file_get_contents($jalur);
+        $temuan = [];
+        $offset = 0;
+
+        while (($pos = strpos($isi, '@json(', $offset)) !== false) {
+            $mulai = $pos + strlen('@json(');
+            $dalam = 0;
+            $koma = false;
+            $panjang = strlen($isi);
+
+            for ($i = $mulai; $i < $panjang; $i++) {
+                $huruf = $isi[$i];
+                if ($huruf === '(' || $huruf === '[') $dalam++;
+                if ($huruf === ')' || $huruf === ']') {
+                    if ($dalam === 0) break;          // penutup direktif
+                    $dalam--;
+                }
+                // Koma di kedalaman berapa pun tetap dipecah oleh
+                // `compileJson`, jadi yang dicari bukan koma tingkat atas.
+                if ($huruf === ',') $koma = true;
+            }
+
+            if ($koma) {
+                $baris = substr_count(substr($isi, 0, $pos), "\n") + 1;
+                $temuan[] = str_replace(base_path().'/', '', $jalur).':'.$baris;
+            }
+
+            $offset = $mulai;
+        }
+
+        return $temuan;
+    }
+
     public function test_skrip_menghormati_tab_tersembunyi_dan_isian_yang_sedang_diketik(): void
     {
         $js = $this->baca('public/js/bk-realtime.js');

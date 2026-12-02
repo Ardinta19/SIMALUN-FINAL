@@ -20,14 +20,22 @@
         $rtUnits = json_decode(trim($__env->yieldContent('realtime_units')) ?: '[]', true);
         $rtUnits = is_array($rtUnits) ? array_values(array_filter($rtUnits, fn ($u) => is_array($u) && ! empty($u['url']))) : [];
         $rtScript = public_path('js/bk-realtime.js');
+
+        // Konfigurasi disusun di sini, bukan lewat `@json([...])` yang ditulis
+        // beberapa baris: `@json` adalah direktif satu ekspresi, dan array
+        // multi-baris di dalamnya dikompilasi menjadi PHP yang tidak seimbang
+        // ("Unclosed '[' on line 9 does not match ')'"). Menyimpan array di
+        // variabel lalu mencetaknya dengan `json_encode` tidak punya masalah
+        // itu, dan tetap aman karena flag HEX menetralkan `<`, `&`, dan kutip.
+        $rtConfig = [
+            'notifUrl' => route('realtime.notifications'),
+            'units' => $rtUnits,
+            'variant' => $rtRole,
+            'interval' => 20000,
+            'inbox' => request()->routeIs('customer.notifications') || request()->routeIs('admin.notifications'),
+        ];
     @endphp
-    <script type="application/json" id="bk-realtime-config">@json([
-        'notifUrl' => route('realtime.notifications'),
-        'units' => $rtUnits,
-        'variant' => $rtRole,
-        'interval' => 20000,
-        'inbox' => request()->routeIs('customer.notifications') || request()->routeIs('admin.notifications'),
-    ])</script>
+    <script type="application/json" id="bk-realtime-config">{!! json_encode($rtConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     <script src="{{ asset('js/bk-realtime.js') }}{{ file_exists($rtScript) ? '?v='.filemtime($rtScript) : '' }}" defer></script>
     <style>
         /* Pita kabar: duduk di atas navigasi bawah ponsel, tidak menutupi isi

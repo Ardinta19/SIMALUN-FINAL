@@ -3624,9 +3624,28 @@ pembayaran) masih diperbarui saat halaman dimuat ulang — tetapi setiap
 perubahannya selalu disertai kabar di lonceng, jadi tidak ada perubahan yang
 tanpa pemberitahuan.
 
-#### E. Tes
+#### E. Satu jebakan yang tertangkap setelah rilis: `@json` dan koma
 
-- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 141 pernyataan, tanpa
+`@json($array)` **bukan** pengganti `json_encode($array)` yang polos: Laravel
+memecah isinya pada setiap koma (`compileJson` memisahkan argumen dan opsi
+flag). Array yang ditulis langsung di dalamnya — apalagi multi-baris — karena
+itu dikompilasi menjadi PHP tak seimbang, dan halaman gagal dengan
+`ParseError: Unclosed '[' on line … does not match ')'`. Itu yang terjadi pada
+`GET /customer/notifications` sesaat setelah putaran ini dipasang.
+
+Perbaikannya: konfigurasi disusun di blok `@php` (`$rtConfig = [...]`) lalu
+dicetak `json_encode($rtConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | …)` —
+bebas masalah, dan flag `HEX` menetralkan `<`, `&`, serta kutip sehingga aman
+di dalam `<script type="application/json">`.
+
+Penjaga: `ChangeScheduleAndRealtimeTest::test_json_blade_tidak_diberi_koma`
+memindai seluruh `resources/views` dan menandai setiap `@json(…)` yang memuat
+koma — termasuk koma di dalam array, karena `compileJson` tidak peduli
+kedalaman.
+
+#### F. Tes
+
+- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 145 pernyataan, tanpa
   basis data: skema, model, dua pemeriksaan ketersediaan, larangan menyentuh DP,
   aturan journey baru, keputusan admin, penarikan, sidik jari, penjaga skrip
   (tab tersembunyi, isian aktif, tanpa muat ulang), dan pemasangan lapisan di
@@ -3634,11 +3653,11 @@ tanpa pemberitahuan.
 - `tests/Feature/ChangeScheduleFlowTest.php` — ujung ke ujung dengan basis data:
   pengajuan tidak memindahkan tanggal, persetujuan memindahkan tiga tanggal
   tanpa mengubah status/DP, penolakan wajib beralasan, penarikan hanya pemilik.
-- Suite sumber: **5324 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
+- Suite sumber: **5328 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
   lingkungan tanpa `vendor/` — kelas Laravel yang tidak ada di harness, bukan
   kode aplikasi). `lint-blade`: 98 view bersih.
 
-#### F. Cara memeriksa di mesin pemilik
+#### G. Cara memeriksa di mesin pemilik
 
 ```powershell
 cd "D:\Berkah kreatif\berkah-preview"
