@@ -3268,7 +3268,7 @@ Perubahan:
 | --- | --- |
 | Label `ANTREAN KERJA` 10 px bergaya eyebrow + `sesuai alur` | `<h2>` 15 px tebal + penanda "sesuai alur" + satu kalimat penjelas arti angka |
 | Tidak ada pil untuk kembali ke daftar penuh | Pil **Semua pesanan** paling kiri, aktif saat tanpa penyaring status |
-| Enam pil urut alur, pil nol ikut menempati layar | Pil berisi pekerjaan lebih dulu (tetap urut alur), pil nol dipindah ke belakang setelah pemisah "Kosong" |
+| Enam pil urut alur, pil nol ikut menempati layar | Pil berisi pekerjaan lebih dulu (tetap urut alur), pil nol dipindah ke belakang setelah pemisah "Kosong saat ini" |
 | Tidak ada penanda langkah berikutnya | Pil berisi pertama diberi cincin wine + teks "mulai di sini" |
 | Baris pil ikut tergulir | ≥ 900 px: `position: sticky`, `top: calc(var(--adm-topbar) + 8px)`, latar padat `--adm-cream` |
 

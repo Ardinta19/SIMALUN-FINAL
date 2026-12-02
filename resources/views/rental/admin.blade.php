@@ -79,7 +79,7 @@
         @endforeach
         @if($antreanKosong)
             <span class="adm-chipbar__divider" aria-hidden="true"></span>
-            <span class="adm-chipbar__label">Kosong</span>
+            <span class="adm-chipbar__label" title="Tahap ini tidak punya unit yang menunggu saat ini">Kosong saat ini</span>
             @foreach($antreanKosong as $tahap)
                 @php $aktif = $pilAktif($tahap); @endphp
                 <a class="adm-chip adm-chip--link is-quiet {{ $aktif ? 'is-active' : '' }}"

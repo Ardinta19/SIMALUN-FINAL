@@ -434,7 +434,7 @@ Yang berubah di `rental/admin.blade.php` + `berkah-admin.css`:
    pembayaran → tinjau → lewat kembali). Karena urutannya alur, pil pertama
    yang berisi pekerjaan *adalah* langkah berikutnya — dan diberi penanda
    "mulai di sini" dengan cincin wine. Pil berangka nol pindah ke belakang
-   setelah pemisah tipis berlabel "Kosong".
+   setelah pemisah tipis berlabel "Kosong saat ini".
 4. **Bilah menempel (≥ 900 px).** Saat daftar digulir, baris pil menempel di
    bawah topbar (`top: calc(var(--adm-topbar) + 8px)`), jadi berpindah tahap
    tidak perlu menggulir ke atas. Permukaannya padat (`--adm-cream`), **bukan
