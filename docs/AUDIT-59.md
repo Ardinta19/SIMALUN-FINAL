@@ -3767,7 +3767,7 @@ yang tidak akan pernah datang.
 
 #### C. Tes yang menjaga temuan itu
 
-- `ChangeScheduleAndRealtimeTest` — 173 pernyataan: penjaga `data-live-key`,
+- `ChangeScheduleAndRealtimeTest` — 171 pernyataan: penjaga `data-live-key`,
   pita per kartu (`kotak.parentNode.removeChild(kotak)`), satu partial notifikasi,
   `countOf()`, `bolehUbahJadwal()`, dan larangan muat ulang otomatis.
 - `NotificationViewTest` kini membaca **partial + halaman** sebagai satu sumber,
