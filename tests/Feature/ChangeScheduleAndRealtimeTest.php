@@ -557,6 +557,24 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString('scope.insertBefore(kotak, scope.firstChild)', $js);
     }
 
+    /**
+     * Tidak ada tombol yang pasti berujung galat: setelah papan diserahkan,
+     * persetujuan jadwal tidak ditawarkan lagi ke admin, dan pelanggan diberi
+     * jalan keluar (menarik pengajuannya), bukan menunggu jawaban yang tak
+     * akan datang.
+     */
+    public function test_tidak_ada_jalan_buntu_setelah_unit_selesai(): void
+    {
+        $panel = $this->baca('resources/views/rental/admin-next-step.blade.php');
+        $jadwal = $this->baca('resources/views/rental/unit/_schedule.blade.php');
+
+        $this->assertStringContainsString('@if($unit->bolehUbahJadwal())', $panel);
+        $this->assertStringContainsString('Tolak pengajuan supaya tidak', $panel);
+
+        $this->assertStringContainsString('@if($permintaanJadwal && ! $bolehAjukanJadwal)', $jadwal);
+        $this->assertStringContainsString("route('rental.schedule.withdraw', \$permintaanJadwal)", $jadwal);
+    }
+
     public function test_halaman_unit_dan_panel_admin_ikut_bergerak(): void
     {
         $unit = $this->baca('resources/views/rental/unit.blade.php');

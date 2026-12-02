@@ -34,11 +34,18 @@
         <p class="muted">Acara bergeser? Ajukan tanggal baru di sini. Nomor pesanan dan DP tetap; tanggal lama tetap berlaku sampai admin menyetujui.</p>
         <p>Jadwal sekarang: <span data-live-dates>@include('rental.unit._dates')</span></p>
 
-        @if($permintaanJadwal && $unit->status !== 'confirmed')
+        @if($permintaanJadwal && ! $bolehAjukanJadwal)
+            {{-- Pengajuan telanjur dibuat, lalu unitnya selesai atau dibatalkan.
+                 Jangan biarkan pelanggan menunggu jawaban yang tidak akan datang. --}}
             <p class="notice">
-                Unit ini sudah tidak aktif, jadi pengajuan jadwal ini tidak akan disetujui.
-                Bila unitnya memang dibatalkan, tidak ada lagi yang perlu diubah.
+                Tanggal unit ini sudah tidak bisa diubah lagi (papan sudah diserahkan atau
+                pesanannya dibatalkan), jadi pengajuan {{ $permintaanJadwal->periodLabel() }}
+                tidak akan disetujui. Kamu bisa menariknya sekarang.
             </p>
+            <form method="post" action="{{ route('rental.schedule.withdraw', $permintaanJadwal) }}">
+                @csrf
+                <p><button type="submit" class="btn secondary">Tarik pengajuan ini</button></p>
+            </form>
         @elseif($permintaanJadwal)
             <div class="card body bk-row-card">
                 <p><strong>Menunggu keputusan admin.</strong> Diajukan: {{ $permintaanJadwal->periodLabel() }} (acara {{ $permintaanJadwal->requested_event_on->format('d/m/Y') }})</p>

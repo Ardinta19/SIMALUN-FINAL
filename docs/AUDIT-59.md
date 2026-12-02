@@ -3681,7 +3681,7 @@ melainkan dua tes:
 - `tests/Feature/ChangeScheduleFlowTest.php` — ujung ke ujung dengan basis data:
   pengajuan tidak memindahkan tanggal, persetujuan memindahkan tiga tanggal
   tanpa mengubah status/DP, penolakan wajib beralasan, penarikan hanya pemilik.
-- Suite sumber: **5345 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
+- Suite sumber: **5354 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
   lingkungan tanpa `vendor/` — kelas Laravel yang tidak ada di harness, bukan
   kode aplikasi). `lint-blade`: 98 view bersih.
 
@@ -3756,12 +3756,18 @@ setiap temuan diuji.
 
 Tambahan kecil yang ikut: penolakan jadwal yang baru (≤7 hari) membuka
 lipatannya sendiri supaya tidak tersembunyi; panel keputusan admin menyebut
-bahwa biaya sewa **tidak** dihitung ulang saat tanggal berpindah; pengajuan
-pada unit yang sudah tidak aktif diberi keterangan terus terang.
+bahwa biaya sewa **tidak** dihitung ulang saat tanggal berpindah.
+
+Dua **jalan buntu** yang ikut ditutup: (a) admin tidak lagi ditawari tombol
+"Setujui jadwal baru" untuk unit yang sudah diserahkan — hanya tombol tolak,
+karena menyetujui pasti berujung galat; (b) pelanggan yang pengajuannya
+telanjur menggantung di unit selesai/dibatalkan diberi keterangan terus terang
+plus tombol "Tarik pengajuan ini", bukan kalimat "menunggu keputusan admin"
+yang tidak akan pernah datang.
 
 #### C. Tes yang menjaga temuan itu
 
-- `ChangeScheduleAndRealtimeTest` — 168 pernyataan: penjaga `data-live-key`,
+- `ChangeScheduleAndRealtimeTest` — 173 pernyataan: penjaga `data-live-key`,
   pita per kartu (`kotak.parentNode.removeChild(kotak)`), satu partial notifikasi,
   `countOf()`, `bolehUbahJadwal()`, dan larangan muat ulang otomatis.
 - `NotificationViewTest` kini membaca **partial + halaman** sebagai satu sumber,

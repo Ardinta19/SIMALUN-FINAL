@@ -161,14 +161,25 @@
                         pesanan tetap. Bila durasinya berubah dan harganya perlu menyesuaikan, sepakati dulu
                         dengan pelanggan.
                     </p>
-                    <form class="adm-stack" method="post" action="{{ route('admin.rental.schedule.approve', $permintaanJadwal) }}">
-                        @csrf
-                        <div class="adm-field">
-                            <label for="jadwal-note-{{ $unit->id }}">Catatan persetujuan (opsional)</label>
-                            <input id="jadwal-note-{{ $unit->id }}" name="note" maxlength="500" placeholder="Contoh: Tanggal baru tersedia, ongkos menyesuaikan.">
-                        </div>
-                        <div><button class="btn" type="submit">Setujui jadwal baru</button></div>
-                    </form>
+                    @if($unit->bolehUbahJadwal())
+                        <form class="adm-stack" method="post" action="{{ route('admin.rental.schedule.approve', $permintaanJadwal) }}">
+                            @csrf
+                            <div class="adm-field">
+                                <label for="jadwal-note-{{ $unit->id }}">Catatan persetujuan (opsional)</label>
+                                <input id="jadwal-note-{{ $unit->id }}" name="note" maxlength="500" placeholder="Contoh: Tanggal baru tersedia, ongkos menyesuaikan.">
+                            </div>
+                            <div><button class="btn" type="submit">Setujui jadwal baru</button></div>
+                        </form>
+                    @else
+                        {{-- Tombol yang pasti berujung galat lebih buruk daripada tidak
+                             ada tombol: tanggal sudah menjadi catatan sejarah, jadi
+                             satu-satunya jalan adalah menolak agar tidak menggantung. --}}
+                        <p class="adm-help adm-flat">
+                            Tanggal unit ini <strong>tidak bisa diubah lagi</strong> karena papan sudah
+                            diserahkan/kembali atau pesanannya dibatalkan. Tolak pengajuan supaya tidak
+                            menggantung di antrean.
+                        </p>
+                    @endif
                     <form class="adm-stack" method="post" action="{{ route('admin.rental.schedule.reject', $permintaanJadwal) }}">
                         @csrf
                         <div class="adm-field">
