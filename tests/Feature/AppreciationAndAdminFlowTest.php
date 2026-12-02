@@ -66,6 +66,30 @@ class AppreciationAndAdminFlowTest extends TestCase
         $this->assertStringContainsString('public static function toggle(', $kelas);
     }
 
+    public function test_suka_tamu_tidak_membuat_halaman_500_saat_migrasi_tertinggal(): void
+    {
+        /*
+         * Kejadian nyata 2 Desember 2026: `git pull` lalu membuka `/sewa/9`
+         * sebelum `php artisan migrate` → SQLSTATE[42S02] tabel
+         * `rental_order_guest_likes` belum ada, seluruh halaman pesanan 500.
+         * Isi halaman itu sehat; hanya satu fitur tambahan yang belum punya
+         * tabel. Penghitung suka sekarang memeriksa keberadaan tabel dan
+         * mengabaikan suka tamu bila belum ada — halaman tetap terbuka dan log
+         * menyebut perintah yang harus dijalankan.
+         */
+        $kelas = (string) File::get(app_path('Support/OrderAppreciation.php'));
+
+        $this->assertStringContainsString('private static function hasGuestTable()', $kelas);
+        $this->assertStringContainsString("Schema::hasTable('rental_order_guest_likes')", $kelas);
+        $this->assertStringContainsString('php artisan migrate', $kelas, 'Peringatan log harus menyebut perintah perbaikannya.');
+        $this->assertSame(3, substr_count($kelas, 'self::hasGuestTable()'),
+            'Penghitung, pemeriksa status suka, dan pemasang suka semuanya harus memakai pagar yang sama.');
+
+        // Pemanggil di halaman pesanan tidak melakukan kueri langsung.
+        $controller = (string) File::get(app_path('Http/Controllers/RentalOrderController.php'));
+        $this->assertStringNotContainsString("DB::table('rental_order_guest_likes')", $controller);
+    }
+
     public function test_angka_suka_di_halaman_pesanan_memakai_penghitung_yang_sama(): void
     {
         $controller = (string) File::get(app_path('Http/Controllers/RentalOrderController.php'));

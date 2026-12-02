@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Hitungan "suka" untuk satu pesanan.
@@ -23,10 +25,44 @@ use Illuminate\Support\Facades\DB;
  */
 final class OrderAppreciation
 {
+    /**
+     * Apakah tabel suka tamu sudah ada di basis data?
+     *
+     * Kode bisa lebih baru daripada basis data: pengguna menarik kode
+     * (`git pull`) lalu membuka halaman sebelum menjalankan
+     * `php artisan migrate`. Saat itu terjadi, halaman pesanan pelanggan
+     * langsung 500 — `Base table or view not found: rental_order_guest_likes` —
+     * padahal isi halamannya sehat dan hanya satu fitur tambahan yang belum
+     * punya tabel. Itu persis yang terjadi pada 2 Desember 2026.
+     *
+     * Karena itu penghitung suka memeriksa sekali per proses (hasilnya
+     * diingat), lalu mengabaikan suka tamu bila tabelnya belum ada. Angka suka
+     * akun tetap benar, halaman tetap terbuka, dan peringatan di log menyebut
+     * apa yang harus dijalankan. Memperbaiki basis data tetap tugas
+     * `php artisan migrate` — bukan diam-diam dianggap beres.
+     */
+    private static function hasGuestTable(): bool
+    {
+        static $ada = null;
+
+        if ($ada === null) {
+            $ada = Schema::hasTable('rental_order_guest_likes');
+
+            if (! $ada) {
+                Log::warning('Tabel rental_order_guest_likes belum ada; suka dari pengunjung tanpa akun diabaikan. Jalankan `php artisan migrate`.');
+            }
+        }
+
+        return $ada;
+    }
+
     public static function count(int $orderId): int
     {
-        return DB::table('rental_order_likes')->where('rental_order_id', $orderId)->count()
-            + DB::table('rental_order_guest_likes')->where('rental_order_id', $orderId)->count();
+        $akun = DB::table('rental_order_likes')->where('rental_order_id', $orderId)->count();
+
+        return $akun + (self::hasGuestTable()
+            ? DB::table('rental_order_guest_likes')->where('rental_order_id', $orderId)->count()
+            : 0);
     }
 
     public static function liked(int $orderId, ?int $userId, ?string $visitorKey): bool
@@ -38,7 +74,7 @@ final class OrderAppreciation
                 ->exists();
         }
 
-        if ($visitorKey === null || $visitorKey === '') {
+        if ($visitorKey === null || $visitorKey === '' || ! self::hasGuestTable()) {
             return false;
         }
 
@@ -57,10 +93,12 @@ final class OrderAppreciation
         if ($userId !== null) {
             $table = 'rental_order_likes';
             $kunci = ['user_id' => $userId];
-        } elseif ($visitorKey !== null && $visitorKey !== '') {
+        } elseif ($visitorKey !== null && $visitorKey !== '' && self::hasGuestTable()) {
             $table = 'rental_order_guest_likes';
             $kunci = ['visitor_key' => $visitorKey];
         } else {
+            // Tamu tanpa tabel suka tamu: tidak ada yang bisa ditulis. Halaman
+            // publik tetap terbuka; `php artisan migrate` yang menyelesaikan.
             return;
         }
 

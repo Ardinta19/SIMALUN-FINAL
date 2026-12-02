@@ -3461,10 +3461,36 @@ tidak dimuat) ditambah `TaglineSourceTest`, yang gagal karena harness mengganti
 ```powershell
 cd "D:\Berkah kreatif\berkah-preview"
 git pull --ff-only origin arena/abd2ecb2-simalun-final
+php artisan simalun:check-migrations   # harus "Basis data sudah sesuai dengan kode."
+php artisan migrate                    # kalau perintah di atas menyebut migrasi tertinggal
 php artisan config:clear
 php artisan view:clear
 php artisan schedule:work
 ```
+
+`migrate` di sini hanya **menambah** tabel/kolom yang belum ada; data uji tidak
+disentuh. Jangan pakai `migrate:fresh` kalau datanya mau dipertahankan.
+
+### 57.6 Kalau satu halaman 500 tepat setelah `git pull`
+
+Gejala: `SQLSTATE[42S02]: Base table or view not found: … Table
+'…rental_order_guest_likes' doesn't exist`, halaman pesanan pelanggan gagal
+padahal isinya sehat. Penyebabnya bukan kode halaman itu, melainkan **basis data
+tertinggal satu migrasi**: kode ditarik, `php artisan migrate` belum dijalankan.
+
+Dua perbaikan, keduanya sudah ada:
+
+1. **Perbaikan sebenarnya**: `php artisan migrate`. Migrasi
+   `2026_11_23_090000_create_rental_order_guest_likes_table` hanya membuat satu
+   tabel baru untuk suka dari pengunjung tanpa akun.
+2. **Pagar di kode**: `OrderAppreciation` memeriksa `Schema::hasTable()` sekali
+   per proses. Bila tabelnya belum ada, suka tamu diabaikan (angka suka akun
+   tetap benar), halaman tetap terbuka, dan `storage/logs/laravel.log` mencatat
+   satu peringatan berisi perintah perbaikannya. Pola ini sama dengan
+   `LegacyOrderReferences::hasLegacyColumn()` yang sudah dipakai sejak putaran 41.
+
+Untuk memeriksa seluruh basis data sekaligus: `php artisan simalun:check-migrations`
+(mengembalikan kode keluar 1 bila ada migrasi atau tabel yang tertinggal).
 
 1. **Halaman unit pelanggan** → blok paling atas hanya memuat satu pil
    ("Menunggu kamu" atau "Menunggu admin"), satu kalimat kerja, satu tombol.
