@@ -266,10 +266,15 @@
             }
         }
 
+        // Tautan hanya berguna bila tujuannya halaman lain: pita yang menaut
+        // halaman yang sedang dibuka hanya menambah satu klik tanpa hasil.
+        var tujuan = data.page_url || null;
+        if (tujuan && tujuan.split('#')[0] === window.location.pathname) tujuan = null;
+
         toast(
             isAdmin ? 'Pesanan diperbarui' : 'Pesananmu diperbarui',
             data.journey_label ? ('Sekarang: ' + data.journey_label + '.') : '',
-            data.page_url || null,
+            tujuan,
             'quiet'
         );
     }
