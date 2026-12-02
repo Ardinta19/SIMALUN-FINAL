@@ -10,8 +10,11 @@
 | Variabel dari halaman induk: $unit, $order.
 --}}
 @php
-    $permintaanJadwal = $unit->pendingScheduleRequest();
-    $terakhirJadwal = $unit->scheduleRequests->first();
+    // Tabel pengajuan bisa belum dimigrasi (kode ditarik lebih dulu daripada
+    // migrasinya). Bagian ini lalu tidak tampil sama sekali — bukan 500.
+    $tabelJadwalAda = \App\Models\RentalUnitScheduleRequest::tersedia();
+    $permintaanJadwal = $tabelJadwalAda ? $unit->pendingScheduleRequest() : null;
+    $terakhirJadwal = $tabelJadwalAda ? $unit->scheduleRequests->first() : null;
     $bolehAjukanJadwal = $unit->status === 'confirmed' && in_array($unit->progress, ['waiting', 'production'], true);
     $jendelaJadwal = \App\Services\RentalAvailability::bookingWindow();
     $galatJadwal = $errors->hasAny(['jadwal', 'starts_on', 'event_on', 'ends_on', 'reason']);

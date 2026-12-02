@@ -171,6 +171,36 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString('isPending()', $tarik);
     }
 
+    /**
+     * Fitur baru tidak boleh menjatuhkan halaman lama ketika migrasinya belum
+     * dijalankan. Pola ini sudah dipakai repo ini (`OrderAppreciation`,
+     * `LegacyOrderReferences`); tes ini memastikan pola yang sama dipakai di
+     * semua tempat yang menyentuh tabel pengajuan jadwal.
+     */
+    public function test_tabel_pengajuan_dijaga_bila_migrasi_tertinggal(): void
+    {
+        $model = $this->baca('app/Models/RentalUnitScheduleRequest.php');
+        $this->assertStringContainsString('public static function tersedia(): bool', $model);
+        $this->assertStringContainsString("Schema::hasTable('rental_unit_schedule_requests')", $model);
+        $this->assertStringContainsString('catch (Throwable)', $model);
+
+        $unitModel = $this->baca('app/Models/RentalOrderUnit.php');
+        $this->assertStringContainsString('RentalUnitScheduleRequest::tersedia()', $unitModel);
+
+        $journey = $this->baca('app/Support/UnitJourney.php');
+        $this->assertStringContainsString('RentalUnitScheduleRequest::tersedia()', $journey);
+
+        $queues = $this->baca('app/Support/AdminQueues.php');
+        $this->assertStringContainsString('RentalUnitScheduleRequest::tersedia()', $queues);
+        $this->assertStringContainsString("whereRaw('1 = 0')", $queues);
+
+        $realtime = $this->baca('app/Http/Controllers/RealtimeController.php');
+        $this->assertStringContainsString('RentalUnitScheduleRequest::tersedia()', $realtime);
+
+        $bagian = $this->baca('resources/views/rental/unit/_schedule.blade.php');
+        $this->assertStringContainsString('RentalUnitScheduleRequest::tersedia()', $bagian);
+    }
+
     public function test_pengajuan_menunggu_naik_jadi_langkah_pertama_admin(): void
     {
         $journey = UnitJourney::fromFacts($this->fakta([

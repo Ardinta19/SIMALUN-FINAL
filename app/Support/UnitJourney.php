@@ -122,7 +122,13 @@ final class UnitJourney
      */
     public static function facts(RentalOrderUnit $unit, ?UnitPaymentState $bayar = null, bool $sudahDirating = false): array
     {
-        $unit->loadMissing(['order', 'previews', 'payments.refunds', 'transportQuoteEvents', 'cancellationEvents', 'scheduleRequests']);
+        // `scheduleRequests` hanya dimuat bila tabelnya ada: relasi ke tabel yang
+        // belum dimigrasi akan menggagalkan seluruh perhitungan journey.
+        $relasi = ['order', 'previews', 'payments.refunds', 'transportQuoteEvents', 'cancellationEvents'];
+        if (\App\Models\RentalUnitScheduleRequest::tersedia()) {
+            $relasi[] = 'scheduleRequests';
+        }
+        $unit->loadMissing($relasi);
 
         $bayar ??= UnitPaymentState::for($unit);
 

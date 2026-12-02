@@ -85,10 +85,14 @@ class RealtimeController extends Controller
     /** @return array<string, mixed> */
     private function ringkas(RentalOrderUnit $unit, bool $admin = false): array
     {
-        $unit->loadMissing([
+        $relasi = [
             'order', 'previews', 'payments.refunds', 'payments.corrections',
-            'transportQuoteEvents', 'cancellationEvents', 'scheduleRequests', 'progressEvents',
-        ]);
+            'transportQuoteEvents', 'cancellationEvents', 'progressEvents',
+        ];
+        if (\App\Models\RentalUnitScheduleRequest::tersedia()) {
+            $relasi[] = 'scheduleRequests';
+        }
+        $unit->loadMissing($relasi);
 
         $order = $unit->order;
         $paymentSettings = \App\Models\RentalPaymentSetting::find(1);
@@ -146,7 +150,9 @@ class RealtimeController extends Controller
      */
     private function versi(RentalOrderUnit $unit): string
     {
-        $permintaan = $unit->scheduleRequests->sortByDesc('id')->first();
+        $permintaan = \App\Models\RentalUnitScheduleRequest::tersedia()
+            ? $unit->scheduleRequests->sortByDesc('id')->first()
+            : null;
 
         return sha1(implode('|', [
             $unit->status,

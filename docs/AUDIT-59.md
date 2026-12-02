@@ -3541,6 +3541,13 @@ Tabel baru: `rental_unit_schedule_requests` (migrasi
 indeks itu yang membuat pertanyaan "ada pengajuan menunggu?" murah sekaligus
 menegaskan bentuk datanya.
 
+**Kalau migrasinya belum jalan**, fitur ini tidak menjatuhkan halaman lain.
+`RentalUnitScheduleRequest::tersedia()` memeriksa `Schema::hasTable()` sekali
+per proses; selama tabelnya belum ada: bagian ubah jadwal tidak tampil, panel
+keputusan admin tidak muncul, antrean "Ubah jadwal" berangka 0, dan
+`UnitJourney` melewati relasi itu. Pola yang sama dipakai
+`OrderAppreciation::hasGuestTable()` sejak putaran 56.
+
 Di layar:
 
 - **Halaman unit pelanggan** → bagian **Ubah jadwal** (`#jadwal-{id}`) memuat
@@ -3666,7 +3673,7 @@ melainkan dua tes:
 
 #### G. Tes
 
-- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 151 pernyataan, tanpa
+- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 160 pernyataan, tanpa
   basis data: skema, model, dua pemeriksaan ketersediaan, larangan menyentuh DP,
   aturan journey baru, keputusan admin, penarikan, sidik jari, penjaga skrip
   (tab tersembunyi, isian aktif, tanpa muat ulang), dan pemasangan lapisan di
@@ -3674,7 +3681,7 @@ melainkan dua tes:
 - `tests/Feature/ChangeScheduleFlowTest.php` — ujung ke ujung dengan basis data:
   pengajuan tidak memindahkan tanggal, persetujuan memindahkan tiga tanggal
   tanpa mengubah status/DP, penolakan wajib beralasan, penarikan hanya pemilik.
-- Suite sumber: **5334 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
+- Suite sumber: **5343 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
   lingkungan tanpa `vendor/` — kelas Laravel yang tidak ada di harness, bukan
   kode aplikasi). `lint-blade`: 98 view bersih.
 

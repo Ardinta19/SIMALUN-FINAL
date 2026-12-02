@@ -219,6 +219,10 @@ class RentalOrderUnit extends Model
     /** Pengajuan yang masih menunggu keputusan admin, bila ada. */
     public function pendingScheduleRequest(): ?RentalUnitScheduleRequest
     {
+        if (! RentalUnitScheduleRequest::tersedia()) {
+            return null;
+        }
+
         $daftar = $this->relationLoaded('scheduleRequests')
             ? $this->scheduleRequests
             : $this->scheduleRequests()->get();

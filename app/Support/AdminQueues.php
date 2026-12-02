@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\RentalOrderUnit;
 use App\Models\RentalPayment;
+use App\Models\RentalUnitScheduleRequest;
 
 /**
  * Satu sumber definisi "apa yang menunggu admin".
@@ -126,6 +127,13 @@ class AdminQueues
      */
     public static function query(string $kunci)
     {
+        // Tabel pengajuan jadwal bisa belum dimigrasi (kode ditarik lebih dulu
+        // daripada migrasinya). Antrean itu lalu kosong — angka 0, bukan
+        // halaman 500 — dan definisi kuerinya tetap satu, di bawah.
+        if ($kunci === 'schedule' && ! RentalUnitScheduleRequest::tersedia()) {
+            return RentalOrderUnit::whereRaw('1 = 0');
+        }
+
         return match ($kunci) {
             'pending' => RentalOrderUnit::where('status', 'pending'),
             'schedule' => RentalOrderUnit::whereHas('scheduleRequests', fn ($permintaan) => $permintaan->where('status', 'pending')),

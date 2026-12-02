@@ -553,7 +553,12 @@ class RentalOrderController extends Controller
                                 ->orWhere(fn ($kembali) => $kembali->where('progress', 'handed_over')->where('ends_on', '<=', $hariIni)));
                     }
                     if ($status === 'review') $unit->needsPaymentReview();
-                    if ($status === 'schedule') $unit->whereHas('scheduleRequests', fn ($permintaan) => $permintaan->where('status', 'pending'));
+                    if ($status === 'schedule') {
+                        // Tanpa tabelnya, tidak ada pengajuan: hasil kosong, bukan galat.
+                        RentalUnitScheduleRequest::tersedia()
+                            ? $unit->whereHas('scheduleRequests', fn ($permintaan) => $permintaan->where('status', 'pending'))
+                            : $unit->whereRaw('1 = 0');
+                    }
                     if ($status === 'payment_pending') $unit->whereHas('payments', fn ($payment) => $payment->where('status', 'pending'));
                     if ($status === 'design_pending') $unit->where('status', 'confirmed')->whereHas('previews', fn ($preview) => $preview->where('status', 'pending'));
                     if (in_array($status, ['transport_quote', 'transport_approval'], true)) {
