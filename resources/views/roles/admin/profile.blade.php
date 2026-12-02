@@ -61,7 +61,9 @@
         <div class="adm-min0">
             <h2 id="adm-profile-name">{{ $user->name }}</h2>
             <p class="adm-help adm-tight-sm">Administrator · Berkah Kreatif</p>
-            <span class="adm-badge adm-badge--live"><span class="adm-dot" aria-hidden="true"></span> Mode pengujian</span>
+            @if(config('app.pilot_mode'))
+                <span class="adm-badge adm-badge--live"><span class="adm-dot" aria-hidden="true"></span> Mode pengujian</span>
+            @endif
         </div>
     </div>
 

@@ -20,6 +20,12 @@ class DevCopyLeakageTest extends TestCase
     private const TERLARANG = [
         'jangan kirim pembayaran nyata',
         'masih dalam pengujian',
+        // Putaran 54: tiga tempat lain masih mencetak pengingat mode uji tanpa
+        // penjaga — halaman daftar pesanan admin, lencana profil admin, dan
+        // footer halaman masuk/daftar.
+        'mode pengujian',
+        'belum untuk transaksi nyata',
+        'mode uji coba',
     ];
 
     /** @return array<int, string> */

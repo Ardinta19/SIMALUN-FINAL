@@ -50,7 +50,9 @@
 
     <div id="footer">
         <span>&copy; {{ date('Y') }} Berkah Kreatif · Papan bunga</span>
-        <span>Mode pengujian — belum untuk transaksi nyata</span>
+        @if(config('app.pilot_mode'))
+            <span>Mode pengujian — belum untuk transaksi nyata</span>
+        @endif
     </div>
 </main>
 

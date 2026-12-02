@@ -291,3 +291,120 @@ sumber (data sudah ada: `RentalUnitProgressEvent`, `RentalPayment`,
 - Wizard bertahap untuk checkout. Satu halaman dengan tab (yang sudah ada) lebih
   cepat; menambah langkah hanya menambah halaman perantara.
 - Gamifikasi/poin. Belum ada masalah yang diselesaikannya.
+
+---
+
+## 8. Laman admin: apa yang sudah baik, dan apa yang masih bocor
+
+Diperiksa 22 November 2026 sebelum menyentuh kode, karena pertanyaannya
+"laman admin sepertinya juga perlu kita perbaiki ya?". Jawaban singkatnya:
+**tidak perlu dirombak.** Daftar pesanan dan dasbor admin sudah lebih matang
+daripada sisi pelanggan. Yang tersisa empat hal kecil-tapi-berbahaya, satu di
+antaranya bug yang sudah diperbaiki di putaran ini.
+
+### 8.1 Yang sudah baik — jangan diutak-atik tanpa alasan
+
+| Bagian | Bukti |
+| --- | --- |
+| Antrean kerja di puncak daftar pesanan | 6 pil berurutan sesuai alur, masing-masing berangka dan ber-`title` penjelas; `?status=` yang sama dipakai chip, filter, dan tautan tugas |
+| Tugas per kartu pesanan | `adm-tasklist` menyebut 3 tugas teratas dengan jangkar langsung ke bagian yang harus diklik, bukan menyuruh admin mencari |
+| Tahap pengerjaan per unit | `adm-stages` di kartu, urut `RentalLabels::PROGRESS_STEPS`, sisanya diringkas "+n tahap lain" |
+| Daftar kosong | Tiga keadaan berbeda (kata kunci tidak ketemu / filter terlalu sempit / belum ada pesanan), masing-masing dengan satu tindakan lanjut |
+| Pencarian | Kotak saran dari `search.suggest?scope=admin` + kalimat "Mencari di: …" supaya cakupan tidak ditebak |
+| Halaman | `paginate(20)` + `withQueryString()` — filter tidak hilang saat pindah halaman |
+| Buku kas | Perbandingan periode sebelumnya, tautan "buka periode ini", unduh CSV periode terpilih |
+| Jejak audit | Filter kata kunci, aktor, modul, dan rentang tanggal; rentang terbalik ditukar otomatis dan diberi tahu; dikelompokkan per hari WIB |
+| Menu | `AdminNav` satu sumber untuk sidebar, bilah bawah, dan lembar "Lainnya" |
+
+### 8.2 Bug yang ditemukan dan sudah diperbaiki
+
+Pengingat "Mode pengujian" masih dicetak **tanpa penjaga `config('app.pilot_mode')`**
+di tiga tempat, padahal dasbor, panduan, dan sidebar sudah dijaga:
+
+1. `rental/admin.blade.php` — catatan di atas antrean ("Pemesanan dan pembayaran belum lengkap");
+2. `roles/admin/profile.blade.php` — lencana "Mode pengujian" di bawah nama admin;
+3. `layouts/guest.blade.php` — footer halaman masuk/daftar ("Mode pengujian — belum untuk transaksi nyata").
+
+Akibatnya, di hari pemilik mematikan mode uji, sebagian layar tetap bilang
+"jangan untuk transaksi nyata" — dan itu justru membuat pemilik ragu memakai
+sistem yang sudah siap. Tes `DevCopyLeakageTest` tidak menangkapnya karena
+daftar kalimat terlarangnya hanya berisi dua frasa ("jangan kirim pembayaran
+nyata", "masih dalam pengujian"); ketiga teks di atas memakai kata lain.
+Sekarang daftarnya ditambah "mode pengujian", "belum untuk transaksi nyata",
+dan "mode uji coba", dan ketiga view sudah dijaga.
+
+### 8.3 Risiko paling senyap: penjadwal yang mati
+
+Tiga perintah (`rental:expire-confirmations`, `rental:expire-payments`,
+`rental:remind`) hanya berjalan bila `php artisan schedule:work` hidup. Di
+mesin pemilik itu satu terminal terpisah yang ikut tertutup saat laptop
+restart. Kalau mati, tidak ada layar yang berubah: konfirmasi kedaluwarsa tidak
+dibatalkan, pelunasan tidak jatuh tempo, pengingat tidak terkirim. Data terlihat
+normal padahal sudah salah — persis jenis kegagalan yang paling mahal.
+
+Usulan (kecil, ±40 baris): tiap perintah menulis `Cache::put('rental:denyut:<nama>', now(), 3600)`.
+Dasbor menampilkan satu kartu "Otomatis" berisi tiga baris + waktu terakhir;
+bila lebih dari 10 menit, berubah merah dengan satu kalimat: "Penjadwal tidak
+berjalan — buka terminal lalu jalankan `php artisan schedule:work`". Tanpa
+tabel baru, tanpa cron baru.
+
+### 8.4 Verifikasi berbayar satu per satu
+
+Sekarang memeriksa 8 bukti bayar = 8 kali buka halaman detail, 8 kali isi
+formulir. Untuk toko yang menerima 5–15 pesanan sehari, ini biaya waktu paling
+nyata di panel admin.
+
+Usulan: kotak centang per unit pada daftar "Bukti pembayaran", bilah lengket
+"Verifikasi 7 terpilih", lalu satu aksi server yang **tetap memvalidasi per
+unit** (kunci baris, cek status `pending`, cek tenggat, cek tinjauan manual) dan
+melaporkan hasil per butir: "6 diverifikasi, 1 dilewati — batas waktu lewat".
+Aturan yang tidak boleh dilanggar: **tidak boleh semua-atau-tidak-sama-sekali**;
+satu unit gagal tidak membatalkan yang lain. Ini juga alasan tidak memakai satu
+`<form>` besar (rute dan validasi tiap aksi berbeda).
+
+### 8.5 Angka "menunggu tindakan" dihitung dua kali
+
+`AdminQueues::counts()` menghitung 6 antrean untuk daftar pesanan;
+`DashboardController` menghitung ulang aturan yang sama dengan tangan (13
+penghitung). Hari ini hasilnya cocok karena kuerinya disalin persis — tetapi
+aturan yang sama kini hidup di dua berkas, dan satu penyuntingan di salah
+satunya cukup untuk membuat dasbor bilang 5 sementara chip bilang 7. Admin yang
+melihat dua angka berbeda akan berhenti percaya pada keduanya.
+
+Dua langkah kecil:
+1. Dasbor memakai `AdminQueues::counts()` untuk enam angka yang sama.
+2. Judul "{{ n }} hal menunggu tindakanmu" dihitung **per unit unik**, bukan
+   jumlah keenam pil — satu unit bisa masuk "Menunggu konfirmasi" dan "Perlu
+   ongkos" sekaligus, jadi penjumlahan pil selalu lebih besar daripada jumlah
+   unit. Tulis: "9 tugas pada 7 unit".
+
+### 8.6 Halaman detail: satu baris "langkah berikutnya"
+
+Halaman detail memuat 5 unit × 5 lipatan. Yang dibutuhkan admin saat membuka
+adalah satu kalimat per unit: "Verifikasi pembayaran Unit 2 (batas hari ini
+16.00)" dengan tombol utama tepat di sebelahnya; sisanya boleh terlipat. Ini
+butir P3 di §4 — dan sebaiknya memakai `UnitJourney` yang sama dengan sisi
+pelanggan, supaya admin dan pelanggan membaca aturan yang identik.
+
+### 8.7 Sisa soal kelancaran
+
+`data-adm-reveal` memberi jeda 65 ms per kartu. Dengan 20 kartu, kartu terakhir
+baru muncul 1,3 detik setelah halaman siap — di daftar panjang ini terasa
+seperti halaman yang berat, padahal bukan. Usulan: jeda hanya untuk 8 kartu
+pertama, sisanya langsung tampil. Ini tidak bisa saya ukur dari sini (tidak ada
+peramban di sandbox); yang bisa dipastikan hanya bahwa penyebab terukur
+sebelumnya — kaca, blur, dan `will-change` — sudah dibuang.
+
+### 8.8 Urutan yang saya sarankan
+
+| # | Pekerjaan | Alasan | Perkiraan |
+| --- | --- | --- | --- |
+| 1 | Penjaga mode uji (3 view + tes) | sudah dikerjakan putaran ini | selesai |
+| 2 | Denyut penjadwal + kartu "Otomatis" | mencegah data salah tanpa gejala | ±40 baris |
+| 3 | Verifikasi massal | memotong waktu harian paling besar | ±120 baris + tes |
+| 4 | Satu sumber angka + judul "9 tugas pada 7 unit" | menjaga kepercayaan pada angka | ±30 baris + tes |
+| 5 | Baris "langkah berikutnya" di detail (pakai `UnitJourney`) | menyambung P3 sisi pelanggan | menunggu P3 |
+| 6 | Jeda reveal maksimal 8 kartu | sisa kelancaran daftar panjang | ±5 baris |
+
+Butir 2 dan 4 tidak mengubah data uji sama sekali; butir 3 mengubah data
+(status pembayaran) sehingga sebaiknya dikerjakan setelah pemilik setuju.

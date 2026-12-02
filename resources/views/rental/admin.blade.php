@@ -21,10 +21,12 @@
     </div>
 </div>
 
+@if(config('app.pilot_mode'))
 <div class="adm-note adm-note--warn" role="status" data-adm-reveal="note">
     <span class="adm-note__title">Mode pengujian</span>
     Pemesanan dan pembayaran belum lengkap; gunakan halaman ini hanya untuk pengujian.
 </div>
+@endif
 
 @php $activeStatus = $filters['status'] ?? ''; @endphp
 {{-- Antrean kerja dalam urutan alur pesanan, dengan jumlah yang menunggu.
