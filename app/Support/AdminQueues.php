@@ -46,6 +46,19 @@ class AdminQueues
                 'status' => 'pending',
                 'chip' => true,
             ],
+            // Pengajuan ubah jadwal (§7.3). Diletakkan tepat sesudah
+            // konfirmasi: tanggal menentukan ongkos dan jadwal kerja, jadi
+            // keputusan ini mencegah pekerjaan dilakukan untuk tanggal yang
+            // akhirnya ditolak.
+            'schedule' => [
+                'label' => 'Ubah jadwal',
+                'note' => 'Pelanggan mengajukan tanggal baru',
+                'status' => 'schedule',
+                // Bukan pil alur: keputusan jadwal menyela alur, bukan satu
+                // tahap di dalamnya. Tetap dipantau di dasbor dan bisa disaring
+                // lewat daftar pesanan.
+                'chip' => false,
+            ],
             'design' => [
                 'label' => 'Perlu desain',
                 'note' => 'Belum ada pratinjau untuk pelanggan',
@@ -115,6 +128,7 @@ class AdminQueues
     {
         return match ($kunci) {
             'pending' => RentalOrderUnit::where('status', 'pending'),
+            'schedule' => RentalOrderUnit::whereHas('scheduleRequests', fn ($permintaan) => $permintaan->where('status', 'pending')),
             'design' => RentalOrderUnit::where('status', 'confirmed')
                 ->where('progress', 'waiting')
                 ->whereDoesntHave('previews'),
@@ -249,6 +263,7 @@ class AdminQueues
             'review' => 'Tinjau manual',
             'return_overdue' => 'Lewat kembali',
             'today' => 'Hari ini',
+            'schedule' => 'Ubah jadwal',
             'seller_cancelled' => 'Batal oleh penjual',
             'grace' => 'Masa tenggang DP',
         ] + RentalLabels::UNIT_STATUS;

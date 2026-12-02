@@ -455,7 +455,9 @@ class UnitJourneyTest extends TestCase
         $this->assertStringContainsString("in_array(\$journeyHariIni['action'], ['mark-handover', 'mark-return'], true)", $view);
         $this->assertStringContainsString('AdminQueues::today(12)', $controller);
         $this->assertStringContainsString('$antreanHariIni', $view);
-        $this->assertStringContainsString("'return_overdue', 'today']", $controller);
+        // Putaran 57 menambah saringan `schedule` (pengajuan ubah jadwal) ke
+        // daftar yang sama; urutannya tidak penting, kehadirannya penting.
+        $this->assertStringContainsString("'return_overdue', 'today', 'schedule']", $controller);
     }
 
     /* ---------------------------------------------------------------------

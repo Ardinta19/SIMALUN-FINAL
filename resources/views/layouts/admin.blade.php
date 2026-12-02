@@ -104,6 +104,8 @@
 @include('layouts.component._ui_kit')
 @include('layouts.component._form_controls')
 <script src="{{ $admAsset('js/berkah-admin.js') }}" defer></script>
+{{-- Kabar admin datang tanpa muat ulang: lonceng, pita, dan panel langkah. --}}
+@include('layouts.component._realtime')
 @stack('scripts')
 </body>
 </html>

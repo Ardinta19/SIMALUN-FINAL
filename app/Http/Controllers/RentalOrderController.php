@@ -6,6 +6,7 @@ use App\Models\RentalOrder;
 use App\Models\RentalOrderUnit;
 use App\Models\RentalOrderReference;
 use App\Models\RentalProduct;
+use App\Models\RentalUnitScheduleRequest;
 use App\Models\RentalDurationPackage;
 use App\Models\RentalUniversity;
 use App\Models\RentalPayment;
@@ -513,7 +514,7 @@ class RentalOrderController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:160'],
-            'status' => ['nullable', Rule::in(['pending', 'confirmed', 'cancelled', 'payment_pending', 'design_pending', 'review', 'transport_quote', 'transport_approval', 'design_initial', 'design_revision', 'seller_cancelled', 'grace', 'return_overdue', 'today'])],
+            'status' => ['nullable', Rule::in(['pending', 'confirmed', 'cancelled', 'payment_pending', 'design_pending', 'review', 'transport_quote', 'transport_approval', 'design_initial', 'design_revision', 'seller_cancelled', 'grace', 'return_overdue', 'today', 'schedule'])],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             // Urutan daftar: `terbaru` (bawaan), `tenggat` (konfirmasi terdekat),
@@ -552,6 +553,7 @@ class RentalOrderController extends Controller
                                 ->orWhere(fn ($kembali) => $kembali->where('progress', 'handed_over')->where('ends_on', '<=', $hariIni)));
                     }
                     if ($status === 'review') $unit->needsPaymentReview();
+                    if ($status === 'schedule') $unit->whereHas('scheduleRequests', fn ($permintaan) => $permintaan->where('status', 'pending'));
                     if ($status === 'payment_pending') $unit->whereHas('payments', fn ($payment) => $payment->where('status', 'pending'));
                     if ($status === 'design_pending') $unit->where('status', 'confirmed')->whereHas('previews', fn ($preview) => $preview->where('status', 'pending'));
                     if (in_array($status, ['transport_quote', 'transport_approval'], true)) {
@@ -790,6 +792,197 @@ class RentalOrderController extends Controller
         return back()->with('success', $sedangDikerjakan
             ? 'Unit dibatalkan. Karena pengerjaan sudah berjalan, DP dipakai menutup bahan; admin akan menghubungi soal sisa pembayaran.'
             : 'Unit dibatalkan. Bila sudah ada pembayaran, admin akan menghubungi soal pengembalian dana.');
+    }
+
+    /**
+     * Pelanggan mengajukan tanggal baru (§7.3).
+     *
+     * Yang TIDAK dilakukan di sini: mengubah tanggal. Pengajuan hanya dicatat,
+     * lalu admin memutuskan. Alasannya stok dan jadwal kerja: tanggal baru bisa
+     * saja sudah terpakai papan lain, dan pelanggan tidak punya cara melihat
+     * itu. Nomor pesanan tetap, DP tidak hangus, dan seluruh riwayat bertahan.
+     */
+    public function requestSchedule(Request $request, RentalOrderUnit $unit)
+    {
+        abort_unless($unit->order->customer_id === $request->user()->id, 403);
+
+        $data = $request->validate([
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'event_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        // Di luar jendela pemesanan tidak masuk akal untuk diajukan: admin pun
+        // tidak bisa mengonfirmasinya. Pesan galatnya menempel pada kolom
+        // tanggal mulai.
+        RentalAvailability::assertBookablePeriod($data['starts_on'], $data['ends_on'], 'starts_on');
+
+        if ($data['event_on'] < $data['starts_on'] || $data['event_on'] > $data['ends_on']) {
+            throw ValidationException::withMessages(['event_on' => 'Tanggal acara harus berada di antara tanggal penerimaan dan pengembalian.']);
+        }
+
+        DB::transaction(function () use ($request, $unit, $data) {
+            RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
+            $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+
+            if ($unit->status !== 'confirmed' || ! in_array($unit->progress, ['waiting', 'production'], true)) {
+                throw ValidationException::withMessages(['jadwal' => 'Jadwal hanya bisa diajukan sebelum papan diserahkan. Untuk unit yang sudah selesai, hubungi admin.']);
+            }
+
+            if ($unit->starts_on->toDateString() === $data['starts_on']
+                && $unit->event_on->toDateString() === $data['event_on']
+                && $unit->ends_on->toDateString() === $data['ends_on']) {
+                throw ValidationException::withMessages(['starts_on' => 'Tanggal yang diajukan sama dengan jadwal sekarang.']);
+            }
+
+            if ($unit->pendingScheduleRequest() !== null) {
+                throw ValidationException::withMessages(['jadwal' => 'Sudah ada pengajuan ubah jadwal yang menunggu keputusan admin.']);
+            }
+
+            // Diperiksa di sini supaya pelanggan tahu lebih awal, dan diperiksa
+            // LAGI saat admin menyetujui — stok bisa berubah di antaranya.
+            $tersedia = app(RentalAvailability::class)->availableForUnit($unit, $data['starts_on'], $data['ends_on']);
+            if ($tersedia < 1) {
+                throw ValidationException::withMessages(['starts_on' => 'Tanggal baru itu sudah habis untuk papan ini. Pilih tanggal lain atau hubungi admin.']);
+            }
+
+            $permintaan = $unit->scheduleRequests()->create([
+                'requested_starts_on' => $data['starts_on'],
+                'requested_event_on' => $data['event_on'],
+                'requested_ends_on' => $data['ends_on'],
+                'reason' => $data['reason'],
+                'status' => RentalUnitScheduleRequest::PENDING,
+            ]);
+
+            app(RentalNotifications::class)->adminsForUnit(
+                $unit,
+                'Pengajuan ubah jadwal',
+                'Pelanggan mengajukan jadwal baru '.$permintaan->periodLabel().' untuk unit '.$unit->product_name.'. Alasan: '.rtrim((string) $data['reason'], ' .').'.'
+            );
+            app(RentalNotifications::class)->customerForUnit(
+                $unit,
+                'Pengajuan jadwal diterima',
+                'Pengajuan jadwal baru '.$permintaan->periodLabel().' sudah masuk. Tanggal lama tetap berlaku sampai admin menyetujui.'
+            );
+        }, 3);
+
+        return back()->with('success', 'Pengajuan ubah jadwal dikirim. Tanggal lama tetap berlaku sampai admin menyetujui.');
+    }
+
+    /**
+     * Pelanggan menarik pengajuannya sendiri.
+     *
+     * Tanpa ini, salah ketik tanggal membuat pelanggan terkunci menunggu admin —
+     * padahal pengajuan itu belum mengubah apa pun. Yang dihapus hanya baris
+     * pengajuan yang masih `pending`.
+     */
+    public function withdrawSchedule(Request $request, RentalUnitScheduleRequest $scheduleRequest)
+    {
+        $unit = $scheduleRequest->unit;
+        abort_unless($unit?->order?->customer_id === $request->user()->id, 403);
+
+        DB::transaction(function () use ($scheduleRequest, $request) {
+            $permintaan = RentalUnitScheduleRequest::lockForUpdate()->findOrFail($scheduleRequest->id);
+            if (! $permintaan->isPending()) {
+                throw ValidationException::withMessages(['jadwal' => 'Pengajuan ini sudah diputuskan, jadi tidak bisa ditarik.']);
+            }
+
+            $permintaan->delete();
+
+            app(RentalNotifications::class)->adminsForUnit(
+                $unit = $permintaan->unit,
+                'Pengajuan jadwal ditarik',
+                'Pelanggan menarik pengajuan ubah jadwal unit '.$unit->product_name.'. Tidak ada yang perlu diputuskan.'
+            );
+        }, 3);
+
+        return back()->with('success', 'Pengajuan ditarik. Jadwal lama tetap berlaku.');
+    }
+
+    /** Admin menyetujui pengajuan: hanya tanggal yang berubah, DP dan nomor pesanan tetap. */
+    public function approveSchedule(Request $request, RentalUnitScheduleRequest $scheduleRequest)
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
+        $unit = DB::transaction(function () use ($request, $scheduleRequest, $data) {
+            $unit = RentalOrderUnit::lockForUpdate()->findOrFail($scheduleRequest->rental_order_unit_id);
+            RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
+
+            $permintaan = RentalUnitScheduleRequest::lockForUpdate()->findOrFail($scheduleRequest->id);
+            if (! $permintaan->isPending()) {
+                throw ValidationException::withMessages(['jadwal' => 'Pengajuan ini sudah diputuskan.']);
+            }
+
+            $baru = [
+                'starts_on' => $permintaan->requested_starts_on->toDateString(),
+                'event_on' => $permintaan->requested_event_on->toDateString(),
+                'ends_on' => $permintaan->requested_ends_on->toDateString(),
+            ];
+
+            $tersedia = app(RentalAvailability::class)->availableForUnit($unit, $baru['starts_on'], $baru['ends_on']);
+            if ($tersedia < 1) {
+                throw ValidationException::withMessages(['jadwal' => 'Tanggal yang diajukan sudah terpakai papan lain. Tolak pengajuan ini dan minta tanggal lain.']);
+            }
+
+            $lama = $unit->starts_on->format('d/m/Y').'–'.$unit->ends_on->format('d/m/Y');
+            $unit->update($baru);
+
+            $permintaan->update([
+                'status' => RentalUnitScheduleRequest::APPROVED,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+                'decision_note' => $data['note'] ?? null,
+            ]);
+
+            $unit->progressEvents()->create([
+                'progress' => $unit->progress,
+                'recorded_by' => $request->user()->id,
+                'note' => 'Jadwal diubah dari '.$lama.' menjadi '.$permintaan->periodLabel().'.'
+                    .(! empty($data['note']) ? ' Catatan admin: '.rtrim((string) $data['note'], ' .').'.' : ''),
+            ]);
+
+            app(RentalNotifications::class)->customerForUnit(
+                $unit,
+                'Jadwal baru disetujui',
+                'Jadwal unit '.$unit->product_name.' sekarang '.$permintaan->periodLabel().'. DP dan nomor pesanan tidak berubah.'
+            );
+
+            return $unit;
+        }, 3);
+
+        app(RentalNotifications::class)->adminsForUnit($unit, 'Jadwal unit diubah', 'Jadwal unit '.$unit->product_name.' sudah diperbarui.');
+
+        return back()->with('success', 'Jadwal disetujui. Tanggal unit diperbarui, DP dan nomor pesanan tetap.');
+    }
+
+    /** Admin menolak pengajuan: tanggal lama tidak berubah, alasannya wajib. */
+    public function rejectSchedule(Request $request, RentalUnitScheduleRequest $scheduleRequest)
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
+
+        DB::transaction(function () use ($request, $scheduleRequest, $data) {
+            $permintaan = RentalUnitScheduleRequest::lockForUpdate()->findOrFail($scheduleRequest->id);
+            if (! $permintaan->isPending()) {
+                throw ValidationException::withMessages(['jadwal' => 'Pengajuan ini sudah diputuskan.']);
+            }
+
+            $permintaan->update([
+                'status' => RentalUnitScheduleRequest::REJECTED,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+                'decision_note' => $data['note'],
+            ]);
+
+            $unit = $permintaan->unit;
+            app(RentalNotifications::class)->customerForUnit(
+                $unit,
+                'Pengajuan jadwal ditolak',
+                'Jadwal baru '.$permintaan->periodLabel().' belum bisa dipakai. Alasan admin: '.rtrim((string) $data['note'], ' .').'. Tanggal lama tetap berlaku.'
+            );
+        }, 3);
+
+        return back()->with('success', 'Pengajuan ditolak dan alasannya dikirim ke pelanggan. Tanggal lama tidak berubah.');
     }
 
     /** Pelanggan memperbaiki data unit sebelum pengerjaan dan sebelum ada pembayaran terverifikasi. */

@@ -160,4 +160,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <script src="{{ $asset('js/berkah-price.js') }}" defer></script>
 @include('layouts.component._form_controls')
 @include('layouts.component._ui_kit')
+{{-- Pembaruan tanpa muat ulang halaman: lonceng, pita kabar, dan potongan
+     halaman yang berubah sendiri. Hanya untuk pengguna yang sudah masuk. --}}
+@include('layouts.component._realtime')
 </body></html>

@@ -27,11 +27,13 @@ class AdminQueueNumbersTest extends TestCase
         );
 
         $aturan = AdminQueues::rules();
-        // Tujuh aturan alur + dua yang bukan pil: pembatalan penjual (keadaan
-        // akhir) dan "hari ini" (satu hari kerja, bukan satu tahap).
-        $this->assertCount(8, $aturan, 'Pembatalan penjual dan antrean hari ini tetap dipantau, tetapi bukan pil alur.');
+        // Tujuh aturan alur + tiga yang bukan pil: pembatalan penjual (keadaan
+        // akhir), "hari ini" (satu hari kerja, bukan satu tahap), dan
+        // "ubah jadwal" (keputusan yang menyela alur, bukan tahap di dalamnya).
+        $this->assertCount(9, $aturan, 'Pembatalan penjual, hari ini, dan ubah jadwal tetap dipantau, tetapi bukan pil alur.');
         $this->assertFalse($aturan['seller_cancelled']['chip'], 'Pembatalan penjual bukan tahap alur, jadi bukan pil.');
         $this->assertFalse($aturan['today']['chip'], 'Hari ini bukan tahap alur, jadi bukan pil.');
+        $this->assertFalse($aturan['schedule']['chip'], 'Keputusan jadwal menyela alur, jadi bukan pil.');
 
         // Setiap antrean punya status filter, label, dan catatan.
         foreach ($aturan as $kunci => $satu) {

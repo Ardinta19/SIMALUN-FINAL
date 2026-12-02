@@ -1,5 +1,6 @@
 @extends('catalog.layout')
 @section('title', 'Detail unit')
+@section('realtime_units', json_encode([['id' => $unit->id, 'url' => route('realtime.unit', $unit)]]))
 @section('content')
 <p><a data-smart-back class="bk-back" href="{{ route('rental.orders.show', $order) }}">← Kembali ke unit pesanan</a></p>
 {{-- Kepala halaman memakai bahasa visual yang sama dengan checkout dan halaman
@@ -26,7 +27,22 @@
      menormalkan radius, garis, dan padding kartu `.card` di dalamnya, sehingga
      halaman unit tidak lagi memakai rupa kartu lama. --}}
 <div class="bk-order-detail"><div class="items">
-<nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div><a href="#unit-info-{{ $unit->id }}">Jadwal &amp; ucapan</a>@if($unit->transportRequired())<a href="#transport-{{ $unit->id }}">Ongkos</a>@endif<a href="#unit-progress-{{ $unit->id }}">Perkembangan</a><a href="#payment-{{ $unit->id }}">Pembayaran</a><a href="#design-{{ $unit->id }}">Desain</a><a href="#rating-{{ $unit->id }}">Rating</a></div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
+@php
+    // Satu daftar untuk navigasi: bagian aktif lebih dulu, sisanya tetap urut
+    // kerja. Disusun di sini supaya navigasi dan lipatan tidak mungkin berbeda
+    // pendapat soal bagian mana yang sedang berlaku.
+    $bagianUnit = array_values(array_filter([
+        ['kunci' => 'info', 'label' => 'Jadwal & ucapan', 'tampil' => true],
+        ['kunci' => 'jadwal', 'label' => 'Ubah jadwal', 'tampil' => $unit->status === 'confirmed' && in_array($unit->progress, ['waiting', 'production'], true)],
+        ['kunci' => 'transport', 'label' => 'Ongkos', 'tampil' => $unit->transportRequired()],
+        ['kunci' => 'progress', 'label' => 'Perkembangan', 'tampil' => true],
+        ['kunci' => 'payment', 'label' => 'Pembayaran', 'tampil' => true],
+        ['kunci' => 'design', 'label' => 'Desain', 'tampil' => true],
+        ['kunci' => 'rating', 'label' => 'Rating', 'tampil' => true],
+    ], fn ($bagian) => $bagian['tampil']));
+    usort($bagianUnit, fn ($a, $b) => ($a['kunci'] === $bagianAktif ? 0 : 1) <=> ($b['kunci'] === $bagianAktif ? 0 : 1));
+@endphp
+<nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div>@foreach($bagianUnit as $bagian)<a href="#{{ $bagian['kunci'] === 'info' ? 'unit-info' : $bagian['kunci'] }}-{{ $unit->id }}"@if($bagian['kunci'] === $bagianAktif) aria-current="true" @endif>{{ $bagian['label'] }}</a>@endforeach</div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
 <article class="card body"><h2>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</h2>
 @php $waAdmin = \App\Support\RentalWhatsApp::adminLink($order, $unit); @endphp
 <div class="bk-progress-wrap">@include('rental._progress_steps', ['unit' => $unit])</div>
@@ -35,14 +51,33 @@
     // mengapa, dan sampai kapan. Hasil yang sama dipakai daftar pesanan dan
     // panel admin, jadi tidak mungkin berbeda.
     $journey = \App\Support\UnitJourney::for($unit, $bayar, (bool) $productRating);
+
+    // Bagian yang sedang berlaku (§3.3). Halaman ini punya tujuh lipatan, dan
+    // membuka semuanya sama buruknya dengan membuka satu pun tidak: pelanggan
+    // harus mencari. Karena itu satu bagian yang relevan dengan langkah
+    // berikutnya dibuka, dan bagian itu juga naik ke urutan pertama pada
+    // navigasi lompat di atas halaman.
+    $bagianAktif = match ($journey['key']) {
+        'schedule_decide' => 'jadwal',
+        'transport_quote', 'transport_approve' => 'transport',
+        'design_review', 'design_upload' => 'design',
+        'payment_retry', 'payment_verify', 'payment_submit' => 'payment',
+        'hand_over', 'mark_return', 'start_work', 'mark_ready' => 'progress',
+        'rating' => 'rating',
+        default => 'info',
+    };
 @endphp
+{{-- Blok ini bergerak sendiri bila keadaan unit berubah (bukti pembayaran
+     masuk, desain disetujui, jadwal diputuskan) tanpa memuat ulang halaman. --}}
+<div data-live-unit="{{ $unit->id }}"><div data-live-journey>
 @include('rental._journey', [
     'journey' => $journey,
     'unit' => $unit,
     'unitNumber' => $unitNumber,
     'order' => $order,
     'waAdmin' => $waAdmin,
-])<details class="unit-section" id="unit-info-{{ $unit->id }}"><summary>Jadwal, ucapan, dan serah terima</summary><p>@if($unit->starts_on->isSameDay($unit->event_on)) Acara dan penerimaan: {{ $unit->event_on->format('d/m/Y') }} @else Penerimaan: {{ $unit->starts_on->format('d/m/Y') }} · Acara: {{ $unit->event_on->format('d/m/Y') }} @endif · Pengembalian: {{ $unit->ends_on->format('d/m/Y') }}</p><p>Untuk {{ $unit->recipient_name }} · {{ $unit->greeting }}</p><p>Permintaan desain: {{ $unit->design_notes ?: 'Tidak ada catatan tambahan' }}</p><p>Penerimaan: {{ $unit->delivery_method === 'delivery' ? 'Diantar penjual' : 'Diambil sendiri' }}@if($unit->delivery_method === 'delivery') · {{ $unit->delivery_address }}@endif</p><p>Pengembalian: {{ $unit->return_method === 'collection' ? 'Diambil kembali penjual' : 'Dikembalikan sendiri' }}@if($unit->return_method === 'collection') · {{ $unit->return_address }}@endif</p>@if($unit->package_name)<p>Paket: {{ $unit->package_name }} · {{ $unit->package_days }} hari</p>@endif<p>Biaya sewa: Rp {{ number_format($unit->rental_amount, 0, ',', '.') }} (belum termasuk ongkos)</p><p>Status: {{ \App\Support\RentalLabels::UNIT_STATUS[$unit->status] ?? $unit->status }}</p>@if($unit->cancel_reason)<p>Alasan: {{ $unit->cancel_reason }}</p>@if($unit->cancel_responsibility === 'seller')<p>Jika ada pembayaran, admin akan menindaklanjuti pengembalian dana.</p>@endif @endif
+])
+</div></div><details class="unit-section" id="unit-info-{{ $unit->id }}" @if($bagianAktif === 'info') open @endif><summary>Jadwal, ucapan, dan serah terima</summary><p><span data-live-dates>@include('rental.unit._dates')</span></p><p>Untuk {{ $unit->recipient_name }} · {{ $unit->greeting }}</p><p>Permintaan desain: {{ $unit->design_notes ?: 'Tidak ada catatan tambahan' }}</p><p>Penerimaan: {{ $unit->delivery_method === 'delivery' ? 'Diantar penjual' : 'Diambil sendiri' }}@if($unit->delivery_method === 'delivery') · {{ $unit->delivery_address }}@endif</p><p>Pengembalian: {{ $unit->return_method === 'collection' ? 'Diambil kembali penjual' : 'Dikembalikan sendiri' }}@if($unit->return_method === 'collection') · {{ $unit->return_address }}@endif</p>@if($unit->package_name)<p>Paket: {{ $unit->package_name }} · {{ $unit->package_days }} hari</p>@endif<p>Biaya sewa: Rp {{ number_format($unit->rental_amount, 0, ',', '.') }} (belum termasuk ongkos)</p><p>Status: {{ \App\Support\RentalLabels::UNIT_STATUS[$unit->status] ?? $unit->status }}</p>@if($unit->cancel_reason)<p>Alasan: {{ $unit->cancel_reason }}</p>@if($unit->cancel_responsibility === 'seller')<p>Jika ada pembayaran, admin akan menindaklanjuti pengembalian dana.</p>@endif @endif
 @if($unit->delivery_university)<p>Universitas pengantaran: {{ $unit->delivery_university }} · Rp {{ number_format($unit->delivery_university_fee, 0, ',', '.') }}</p>@endif @if($unit->return_university)<p>Universitas pengambilan kembali: {{ $unit->return_university }} · Rp {{ number_format($unit->return_university_fee, 0, ',', '.') }}</p>@endif
 @if($unit->status === 'confirmed' && $unit->progress === 'waiting' && (int) $bayar->netPaid === 0)
 <details><summary class="bk-disclosure">Perbaiki nama, ucapan, atau alamat</summary><p class="muted">Perubahan dicatat di riwayat unit dan dikirim ke admin. Setelah ada pembayaran terverifikasi atau desain disetujui, perubahan nama/ucapan/permintaan desain harus melalui admin.</p>
@@ -57,6 +92,7 @@
 </form></details>
 @endif
 </details>
+@include('rental.unit._schedule')
 @if(in_array($unit->status, ['pending', 'confirmed'], true) && in_array($unit->progress, ['waiting', 'production'], true))
 <details class="unit-section" id="cancel-{{ $unit->id }}" @if($errors->has('cancel')) open @endif><summary>Batalkan unit ini</summary>
 @if($unit->progress === 'production')
@@ -90,7 +126,7 @@
 </details>@endif
 @if($unit->payment_review_hold)<p class="notice">Bukti pembayaran atau jadwal khusus sedang ditinjau manual oleh admin.</p>@endif
 @if($unit->cancel_code === 'payment_timeout')<p class="notice">Unit dibatalkan karena tenggat pelunasan. @if($bayar->graceDeadline)Kamu masih dapat mengirim bukti paling lambat {{ $bayar->graceDeadline->format('d/m/Y H:i') }} WIB; kelanjutan memerlukan pembayaran terverifikasi dan pemeriksaan stok oleh admin. Setelah batas itu DP hangus dan unit tidak dapat dilanjutkan.@else Masa toleransi sudah berakhir; DP hangus dan unit tidak dapat dilanjutkan.@endif</p>@endif
-<details class="unit-section" id="unit-progress-{{ $unit->id }}"><summary>Riwayat dan perkembangan</summary>
+<details class="unit-section" id="unit-progress-{{ $unit->id }}" @if($bagianAktif === 'progress') open @endif><summary>Riwayat dan perkembangan</summary>
 @include('rental.cancellation-history')
 @include('rental.progress', ['admin' => false])
 </details>

@@ -75,6 +75,7 @@ final class UnitJourney
      */
     public const CUSTOMER_WAITING = [
         'confirm' => 'Menunggu konfirmasi admin',
+        'schedule_decide' => 'Menunggu persetujuan jadwal baru',
         'transport_quote' => 'Menunggu penawaran ongkos',
         'design_upload' => 'Menunggu pratinjau desain',
         'payment_verify' => 'Bukti pembayaran sedang diperiksa',
@@ -121,7 +122,7 @@ final class UnitJourney
      */
     public static function facts(RentalOrderUnit $unit, ?UnitPaymentState $bayar = null, bool $sudahDirating = false): array
     {
-        $unit->loadMissing(['order', 'previews', 'payments.refunds', 'transportQuoteEvents', 'cancellationEvents']);
+        $unit->loadMissing(['order', 'previews', 'payments.refunds', 'transportQuoteEvents', 'cancellationEvents', 'scheduleRequests']);
 
         $bayar ??= UnitPaymentState::for($unit);
 
@@ -138,6 +139,11 @@ final class UnitJourney
         $permintaanBatal = $eventBatal !== null
             && $eventBatal->action === 'request'
             && $unit->status !== 'cancelled';
+
+        // Pengajuan ubah jadwal yang belum diputuskan. Tanggal unit TIDAK
+        // berubah selama pengajuan menunggu; yang berubah hanya siapa yang
+        // harus bergerak.
+        $permintaanJadwal = $unit->pendingScheduleRequest();
 
         $hariIni = now('Asia/Jakarta')->toDateString();
 
@@ -161,6 +167,12 @@ final class UnitJourney
             'can_submit' => $bayar->canSubmit,
             'late_eligible' => $bayar->lateEligible,
             'cancel_requested' => $permintaanBatal,
+            'schedule_pending' => $permintaanJadwal !== null,
+            'schedule_dates' => $permintaanJadwal === null ? null : [
+                'starts_on' => $permintaanJadwal->requested_starts_on->toDateString(),
+                'event_on' => $permintaanJadwal->requested_event_on->toDateString(),
+                'ends_on' => $permintaanJadwal->requested_ends_on->toDateString(),
+            ],
             'cancel_code' => $unit->cancel_code,
             'cancel_responsibility' => $unit->cancel_responsibility,
             'rated' => $sudahDirating,
@@ -195,6 +207,7 @@ final class UnitJourney
             'payable' => null, 'outstanding' => null, 'net_paid' => 0,
             'can_submit' => false, 'late_eligible' => false,
             'cancel_requested' => false, 'cancel_code' => null, 'cancel_responsibility' => null,
+            'schedule_pending' => false, 'schedule_dates' => null,
             'rated' => false, 'starts_on' => null, 'ends_on' => null, 'event_on' => null,
             'hari_ini' => null, 'confirmation_deadline' => null, 'design_deadline' => null, 'payment_deadline' => null,
         ];
@@ -264,6 +277,24 @@ final class UnitJourney
                 'Tanggal sudah ditahan, tetapi belum dipastikan. Pelanggan tidak perlu berbuat apa pun sampai admin memutuskan.',
                 'confirm',
                 self::deadline($f['confirmation_deadline'], 'Batas konfirmasi')
+            );
+        }
+
+        // 3. Ada pengajuan ubah jadwal yang menunggu keputusan admin.
+        //
+        // Diletakkan sebelum ongkos dan desain: tanggal menentukan semuanya —
+        // ongkos dan jadwal kerja dihitung dari tanggal, jadi menyetujui
+        // tanggal lebih dulu mencegah pekerjaan dilakukan untuk tanggal yang
+        // akhirnya batal.
+        if ($f['schedule_pending']) {
+            $tanggal = $f['schedule_dates'] ?? [];
+            $periode = ($tanggal['starts_on'] ?? '') === '' ? '' : self::tanggal($tanggal['starts_on'])
+                .'–'.self::tanggal((string) ($tanggal['ends_on'] ?? $tanggal['starts_on']));
+
+            return $buat(
+                3, 'schedule_decide', self::ADMIN, 'Setujui ubah jadwal',
+                'Pelanggan mengajukan jadwal baru '.$periode.'. Tanggal lama tetap berlaku sampai diputuskan.',
+                'schedule-decide'
             );
         }
 
@@ -404,6 +435,12 @@ final class UnitJourney
      * bisa dijalankan tanpa Laravel (pemeriksa berkas di `tools/` dan suite
      * tanpa basis data), dan keduanya butuh hasil yang sama persis.
      */
+    /** "10/12/2026" dari "2026-12-10"; dipakai kalimat sebab. */
+    private static function tanggal(string $iso): string
+    {
+        return (new \DateTimeImmutable(substr($iso, 0, 10)))->format('d/m/Y');
+    }
+
     private static function hariSejak(?string $tanggal, ?string $sekarang): ?int
     {
         if ($tanggal === null || $sekarang === null) {

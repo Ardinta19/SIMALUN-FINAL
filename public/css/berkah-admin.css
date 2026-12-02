@@ -4930,3 +4930,17 @@ html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
     .adm-dayqueue__action .adm-btn { width: 100%; }
     .adm-dayqueue__wait { max-width: none; }
 }
+
+/* ==========================================================================
+   Pembaruan langsung (putaran 57)
+   --------------------------------------------------------------------------
+   Dua kelas di bawah dipakai lapisan pembaruan tanpa muat ulang halaman:
+   lencana angka pada lonceng topbar dan wadah baris kabar baru di kotak masuk.
+   Diletakkan di sini, bukan di <style> halaman, karena keduanya hanya ada di
+   panel admin dan harus ikut aturan tema admin (bukan tema pelanggan).
+   ========================================================================== */
+.adm-iconbtn{position:relative}
+.adm-iconbtn__badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--adm-danger-solid);color:#fff;font-size:var(--adm-fs-2xs);font-weight:800;line-height:1;border:2px solid var(--adm-surface)}
+.adm-notif__live{display:flex;flex-direction:column}
+.adm-notif__live:empty{display:none}
+.adm-notif__live .adm-notif{border-top:1px solid var(--adm-line)}

@@ -3509,3 +3509,160 @@ Untuk memeriksa seluruh basis data sekaligus: `php artisan simalun:check-migrati
    "Batalkan unit ini" dengan peringatan bahwa DP menutup bahan.
 7. **Animasi** → gulir daftar 20 pesanan; kartu kesembilan dan seterusnya muncul
    tanpa jeda tambahan.
+
+### 57.7 Ubah jadwal tanpa membatalkan pesanan + pembaruan tanpa muat ulang (putaran 57)
+
+Dua hal dikerjakan bersamaan karena keduanya menjawab keluhan yang sama:
+**pelanggan dan admin tidak boleh menebak keadaan terbaru.**
+
+#### A. Ubah jadwal (§7.3)
+
+Sebelumnya, acara yang bergeser hanya bisa diselesaikan dengan membatalkan unit
+(DP hangus) lalu memesan ulang — mahal, dan nomor pesanan berubah.
+
+Sekarang:
+
+| Hal | Perilaku |
+|---|---|
+| Siapa boleh mengajukan | Pelanggan pemilik pesanan, untuk unit `confirmed` dengan progres `waiting`/`production` (belum diserahkan) |
+| Yang dibuat | Satu baris `rental_unit_schedule_requests` berstatus `pending` |
+| Tanggal unit | **Tidak berubah** sampai admin menyetujui |
+| Nomor pesanan & DP | Tidak disentuh sama sekali |
+| Ketersediaan | Diperiksa **dua kali**: saat diajukan (`availableForUnit()`), dan lagi saat disetujui — stok bisa habis di antaranya |
+| Pengajuan ganda | Ditolak selama masih ada satu yang `pending` |
+| Tanggal sama | Ditolak dengan pesan di kolom tanggal mulai |
+| Acara di luar rentang | Ditolak di kolom tanggal acara |
+| Penolakan | Wajib beralasan (`note`), tanggal tidak berubah |
+| Persetujuan | Hanya tiga kolom tanggal unit yang berubah + catatan riwayat "Jadwal diubah dari … menjadi …" |
+| Menarik pengajuan | Pelanggan boleh menarik sendiri selama masih `pending` (salah ketik tidak mengunci) |
+
+Tabel baru: `rental_unit_schedule_requests` (migrasi
+`2026_12_03_200000_…`), dengan indeks `['rental_order_unit_id', 'status']` —
+indeks itu yang membuat pertanyaan "ada pengajuan menunggu?" murah sekaligus
+menegaskan bentuk datanya.
+
+Di layar:
+
+- **Halaman unit pelanggan** → bagian **Ubah jadwal** (`#jadwal-{id}`) memuat
+  jadwal yang sedang berlaku, formulir tiga tanggal + alasan, dan — selama
+  menunggu — kalimat "jadwal lama tetap dipakai" beserta tombol menarik
+  pengajuan. Tautan bagian di atas halaman ikut menyebutnya.
+- **Panel admin** → blok keputusan di puncak kartu unit: tanggal yang diajukan,
+  alasan pelanggan, tombol **Setujui** (catatan opsional) dan **Tolak** (alasan
+  wajib).
+- **`UnitJourney`** → aturan baru bernomor 3, **sebelum** ongkos: tanggal
+  menentukan ongkos dan jadwal kerja, jadi keputusan jadwal didahulukan.
+- **Antrean admin** → `schedule` ("Ubah jadwal") ikut dipantau di dasbor dan
+  bisa disaring lewat daftar pesanan, tetapi **bukan** pil alur: keputusan ini
+  menyela alur, bukan satu tahap di dalamnya.
+
+#### B. Bagian yang sedang berlaku: naik dan terbuka (§3.3)
+
+Halaman unit punya tujuh lipatan (`<details>`). Sebelumnya semuanya tertutup,
+sehingga pelanggan yang datang untuk satu hal — misalnya membayar — harus
+menebak lipatan mana yang berisi hal itu.
+
+Sekarang satu bagian **terbuka** dan **naik ke urutan pertama** pada navigasi
+lompat di atas halaman. Bagian mana ditentukan oleh `UnitJourney`: langkah
+berikutnya menunjuk bagiannya sendiri (`schedule_decide` → Ubah jadwal,
+`transport_*` → Ongkos, `design_*` → Desain, `payment_*` → Pembayaran,
+`hand_over`/`mark_return` → Perkembangan, `rating` → Rating, sisanya → Jadwal &
+ucapan). Daftar navigasi disusun dari satu array yang sama, jadi navigasi dan
+lipatan tidak mungkin berbeda pendapat.
+
+Bagian **Batalkan unit** sengaja tidak pernah terbuka sendiri: itu tindakan
+merusak, bukan langkah yang dianjurkan.
+
+#### C. Judul/langkah notifikasi dari satu sumber
+
+`RentalNotifications` tidak lagi membiarkan pemanggil menulis sendiri kalimat
+"langkah berikutnya". Setelah pesan peristiwa tersusun, layanan menambahkan satu
+kalimat penutup dari `UnitJourney` (untuk pelanggan: `customerLabel()`; untuk
+admin: `label`). Judul tetap menyebut **peristiwa** — itu yang benar untuk
+sebuah kabar — tetapi kalimat penutupnya tidak mungkin lagi menyuruh langkah
+yang sudah selesai.
+
+#### D. Pembaruan tanpa muat ulang halaman
+
+**Mekanisme yang dipilih: penjajakan berkala (polling) 20 detik, bukan
+SSE/WebSocket.** Hosting produksi hanya PHP biasa: tanpa proses pekerja tetap,
+tanpa Redis, dan setiap koneksi menganggur akan diputus oleh server web.
+Penjajakan JSON kecil tetap bekerja di sana, hemat, dan cukup cepat untuk
+kebutuhan kabar pesanan.
+
+Tiga bagian yang bergerak sendiri:
+
+1. **Lonceng** (`GET /notifikasi/terkini`) — angka belum dibaca di navigasi
+   pelanggan (header + busur) dan **topbar admin** (dulu tidak ada angkanya sama
+   sekali), plus pita kabar (`toast`) berisi judul, isi, dan tautan. Daftar
+   notifikasi juga menerima baris baru di puncak tanpa memuat ulang; barisnya
+   memakai partial yang sama dengan baris server (`_realtime_item`), jadi tidak
+   ada dua rupa untuk kabar yang sama.
+2. **Halaman unit pelanggan** (`GET /sewa/unit/{unit}/ringkas`) — blok
+   "langkah berikutnya" dan kalimat tanggal diganti bila sidik jari unit
+   berubah.
+3. **Detail pesanan admin** (`GET /admin/sewa/unit/{unit}/ringkas`) — stepper
+   lima tahap dan panel tindakan dihitung ulang di server, lalu diganti.
+
+Aturan yang dipegang supaya tidak terasa seperti halaman yang berkedip:
+
+- **Tidak ada muat ulang paksa.** Yang diganti hanya potongan yang berubah,
+  dengan animasi pudar 280 ms; `prefers-reduced-motion` mematikannya.
+- **Isian yang sedang diketik tidak pernah hilang.** Bila panel tindakan
+  difokus atau ada kolom yang sudah diisi, penggantian ditunda dan pengguna
+  diberi tahu lewat pita kecil.
+- **Hemat dan sopan.** Berhenti saat tab disembunyikan, menyapa lagi saat tab
+  aktif/fokus/online, satu permintaan sekaligus per unit, dan berhenti saat
+  formulir dikirim (dilanjutkan 8 detik kemudian).
+- **Tidak menandai kabar sebagai dibaca.** Membaca daftar bukan tindakan;
+  lonceng yang menghapus angkanya sendiri akan menyembunyikan kabar yang belum
+  dibuka.
+
+Batas yang jujur: yang bergerak sendiri adalah **lonceng, langkah berikutnya,
+tanggal, stepper, dan panel tindakan admin**. Isi bagian lain (mis. daftar
+pembayaran) masih diperbarui saat halaman dimuat ulang — tetapi setiap
+perubahannya selalu disertai kabar di lonceng, jadi tidak ada perubahan yang
+tanpa pemberitahuan.
+
+#### E. Tes
+
+- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 141 pernyataan, tanpa
+  basis data: skema, model, dua pemeriksaan ketersediaan, larangan menyentuh DP,
+  aturan journey baru, keputusan admin, penarikan, sidik jari, penjaga skrip
+  (tab tersembunyi, isian aktif, tanpa muat ulang), dan pemasangan lapisan di
+  kedua kerangka.
+- `tests/Feature/ChangeScheduleFlowTest.php` — ujung ke ujung dengan basis data:
+  pengajuan tidak memindahkan tanggal, persetujuan memindahkan tiga tanggal
+  tanpa mengubah status/DP, penolakan wajib beralasan, penarikan hanya pemilik.
+- Suite sumber: **5324 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
+  lingkungan tanpa `vendor/` — kelas Laravel yang tidak ada di harness, bukan
+  kode aplikasi). `lint-blade`: 98 view bersih.
+
+#### F. Cara memeriksa di mesin pemilik
+
+```powershell
+cd "D:\Berkah kreatif\berkah-preview"
+git pull --ff-only origin arena/abd2ecb2-simalun-final
+php artisan simalun:check-migrations
+php artisan migrate
+php artisan config:clear
+php artisan view:clear
+```
+
+Lalu, dengan dua jendela peramban (admin + pelanggan):
+
+1. **Ubah jadwal** — buka unit terkonfirmasi sebagai pelanggan, buka bagian
+   **Ubah jadwal**, ajukan tanggal baru + alasan. Halaman *tidak* berubah
+   tanggalnya; muncul "Menunggu keputusan admin".
+2. **Kabar langsung** — tanpa memuat ulang, lonceng admin bertambah dalam ±20
+   detik dan pita kabar muncul.
+3. **Keputusan admin** — buka pesanan yang sama sebagai admin: blok keputusan
+   ada di puncak kartu unit. Setujui dengan catatan. Halaman pelanggan yang
+   masih terbuka mengganti tanggalnya sendiri dan menampilkan pita
+   "Pesananmu diperbarui".
+4. **Tolak** — ajukan lagi, lalu tolak tanpa alasan: formulir menolak. Isi
+   alasan: tanggal lama tetap, pengajuan baru bisa dibuat.
+5. **Uji isian** — mulai mengetik di catatan admin, lalu picu perubahan dari
+   jendela pelanggan: panel tidak diganti, muncul pita "sedang kamu isi".
+6. **Hemat** — pindahkan tab ke latar belakang 1 menit; tidak ada permintaan
+   berulang di tab Network sampai tab kembali aktif.

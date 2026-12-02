@@ -210,6 +210,22 @@ class RentalOrderUnit extends Model
                 ->orWhereNotNull('transport_approved_at'));
     }
 
+    /** Pengajuan ubah jadwal, terbaru lebih dulu (lihat §7.3 dokumen alur). */
+    public function scheduleRequests(): HasMany
+    {
+        return $this->hasMany(RentalUnitScheduleRequest::class)->latest('id');
+    }
+
+    /** Pengajuan yang masih menunggu keputusan admin, bila ada. */
+    public function pendingScheduleRequest(): ?RentalUnitScheduleRequest
+    {
+        $daftar = $this->relationLoaded('scheduleRequests')
+            ? $this->scheduleRequests
+            : $this->scheduleRequests()->get();
+
+        return $daftar->first(fn ($permintaan) => $permintaan->status === RentalUnitScheduleRequest::PENDING);
+    }
+
     public function previews(): HasMany { return $this->hasMany(RentalDesignPreview::class)->orderByDesc('version'); }
     /** Item tambahan yang dipilih pelanggan untuk unit ini. */
     public function addons(): HasMany { return $this->hasMany(RentalOrderUnitAddon::class)->orderBy('id'); }

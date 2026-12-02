@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 @section('back', route('admin.rental.orders'))
 @section('title', 'Detail pesanan admin')
+@section('realtime_units', json_encode($order->units->map(fn ($u) => ['id' => $u->id, 'url' => route('realtime.admin-unit', $u)])->values()->all()))
 @section('crumbs')<a href="{{ route('admin.rental.orders') }}">Pesanan sewa</a><span class="adm-crumbs__sep" aria-hidden="true">/</span><strong>Detail pesanan</strong>@endsection
 @section('content')
 @php
@@ -93,11 +94,16 @@
         {{-- Lima tahap sekaligus, langsung di bawah judul unit. Dulu urutan ini
              hanya ada di lipatan "Riwayat dan perkembangan" di dasar kartu,
              sehingga admin harus menggulir untuk tahu unit sudah sampai mana. --}}
-        @include('rental._unit_trail', ['unit' => $unit])
+        {{-- Dua bagian ini bergerak sendiri: stepper lima tahap dan panel
+             tindakan. Panelnya tidak diganti saat admin sedang mengisi
+             catatan (dijaga di sisi peramban). --}}
+        <div data-live-unit="{{ $unit->id }}">
+            <div data-live-journey>@include('rental._unit_trail', ['unit' => $unit])</div>
 
-        @if(! ($unit->status === 'confirmed' && ($unit->progress ?: 'waiting') === 'returned'))
-            @include('rental.admin-next-step', ['unit' => $unit])
-        @endif
+            @if(! ($unit->status === 'confirmed' && ($unit->progress ?: 'waiting') === 'returned'))
+                <div data-live-nextstep>@include('rental.admin-next-step', ['unit' => $unit])</div>
+            @endif
+        </div>
 
         <div class="adm-grid adm-grid--3 adm-mt-4">
             <div>

@@ -141,6 +141,7 @@ class DashboardController extends Controller
         }
 
         $rentalPending = $angkaAntrean['pending'];
+        $rentalSchedule = $angkaAntrean['schedule'] ?? 0;
         $rentalPaymentPending = $angkaAntrean['payment'];
         $rentalReview = $angkaAntrean['review'];
         $rentalQuoteNeeded = $angkaAntrean['transport'];
@@ -153,7 +154,7 @@ class DashboardController extends Controller
         // jumlah unit. Baris pembatalan penjual ikut dihitung karena tampil di
         // daftar tugas yang sama.
         $ringkasanAntrean = \App\Support\AdminQueues::summary([
-            'pending', 'payment', 'return_overdue', 'review', 'transport', 'design', 'seller_cancelled',
+            'pending', 'schedule', 'payment', 'return_overdue', 'review', 'transport', 'design', 'seller_cancelled',
         ]);
 
         // Denyut penjadwal: satu-satunya cara admin tahu tugas otomatis masih
@@ -221,7 +222,7 @@ class DashboardController extends Controller
         $hariIniLabel = $hariIni->locale('id')->translatedFormat('l, d F Y');
 
         return view('roles.admin.dashboard', compact(
-            'rentalPending', 'rentalActive', 'rentalPaymentPending', 'rentalReview', 'rentalQuoteNeeded', 'rentalDesignNeeded', 'rentalSellerCancelled',
+            'rentalPending', 'rentalSchedule', 'rentalActive', 'rentalPaymentPending', 'rentalReview', 'rentalQuoteNeeded', 'rentalDesignNeeded', 'rentalSellerCancelled',
             'rentalWaitingDesign', 'rentalWaitingTransport', 'rentalWaitingGrace', 'rentalReturnOverdue',
             'rentalWaitingDesignSince', 'rentalWaitingTransportSince', 'rentalWaitingGraceNearest', 'recentRentalOrders',
             'rentalPendingNearest', 'paymentPendingOldest',

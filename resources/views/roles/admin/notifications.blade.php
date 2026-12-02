@@ -193,6 +193,11 @@
         <span class="adm-help">Halaman {{ $notifications->currentPage() }} dari {{ max(1, $notifications->lastPage()) }}</span>
     </div>
 
+    {{-- Kabar yang tiba saat halaman terbuka disisipkan di sini, di atas
+         kelompok tanggal. Begitu halaman dimuat ulang, barisnya berpindah ke
+         kelompok tanggal yang benar. --}}
+    <div class="adm-notif__live" data-live-notif-list aria-live="polite"></div>
+
     @forelse($perHari as $tanggal => $kabar)
         <div class="adm-notif__day" aria-labelledby="notif-hari-{{ $tanggal }}">
             <div class="adm-notif__dayhead">
@@ -211,6 +216,7 @@
                     $belum = is_null($notif->read_at);
                 @endphp
                 <a href="{{ route('admin.notifications.open', $notif->id) }}"
+                   data-notif-id="{{ $notif->id }}"
                    class="adm-notif {{ $belum ? 'is-unread' : '' }}"
                    @if($belum) aria-label="{{ $judulNotif }} (belum dibaca)" @endif>
                     <span class="adm-notif__icon" aria-hidden="true">

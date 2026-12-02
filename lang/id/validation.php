@@ -234,6 +234,9 @@ return [
         'payments.*' => 'bukti pembayaran',
         'units.*.package_id' => 'paket',
         'starts_on' => 'tanggal mulai acara',
+        // Formulir ubah jadwal (§7.3) memakai kunci tanpa awalan `units.*`.
+        'event_on' => 'tanggal acara',
+        'reason' => 'alasan',
         'ends_on' => 'tanggal pengembalian',
         'units.*.starts_on' => 'tanggal acara',
         'units.*.event_on' => 'tanggal acara',

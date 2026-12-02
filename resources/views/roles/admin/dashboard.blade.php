@@ -40,6 +40,10 @@
                 : null,
         ],
         [
+            'route' => 'admin.rental.orders', 'status' => 'schedule', 'icon' => 'time', 'count' => $rentalSchedule,
+            'text' => 'pengajuan ubah jadwal menunggu keputusan', 'short' => 'Ubah jadwal', 'note' => null,
+        ],
+        [
             'route' => 'admin.rental.orders', 'status' => 'payment_pending', 'icon' => 'payment', 'count' => $rentalPaymentPending,
             'text' => 'bukti menunggu pemeriksaan', 'short' => 'Bukti bayar',
             'note' => $paymentPendingOldest

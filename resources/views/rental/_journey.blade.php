@@ -46,6 +46,10 @@
                 <a class="btn" href="#transport-{{ $unit->id }}">Periksa ongkos</a>
                 @break
 
+            @case('schedule-decide')
+                <a class="btn" href="#jadwal-{{ $unit->id }}">Lihat pengajuan jadwal</a>
+                @break
+
             @case('design-review')
                 <a class="btn" href="#design-{{ $unit->id }}">Periksa pratinjau</a>
                 @break

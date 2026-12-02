@@ -70,6 +70,10 @@
         );
     }
 
+    // Pengajuan ubah jadwal yang belum diputuskan (§7.3). Tanggal unit belum
+    // berubah; yang dibutuhkan hanya keputusan admin.
+    $permintaanJadwal = $unit->pendingScheduleRequest();
+
     // Papan yang lewat tanggal kembali: admin diarahkan menghubungi pelanggan
     // lebih dulu, bukan langsung menandai "kembali" tanpa kabar.
     $pelangganWa = $unit->progress === 'handed_over'
@@ -142,6 +146,34 @@
                 <div><button class="btn secondary" type="submit">Lanjutkan unit</button></div>
             </form>
         @elseif($nextStep)
+            @if($permintaanJadwal)
+                {{-- Keputusan jadwal di utama panel: tanggal menentukan ongkos
+                     dan jadwal kerja, jadi menundanya membuat pekerjaan bisa
+                     berjalan untuk tanggal yang akhirnya ditolak. --}}
+                <div class="adm-next__inline">
+                    <p class="adm-help adm-flat">
+                        <strong>Pengajuan ubah jadwal.</strong>
+                        {{ $permintaanJadwal->periodLabel() }} (acara {{ $permintaanJadwal->requested_event_on->format('d/m/Y') }}).
+                        @if($permintaanJadwal->reason) Alasan pelanggan: {{ $permintaanJadwal->reason }}@endif
+                    </p>
+                    <form class="adm-stack" method="post" action="{{ route('admin.rental.schedule.approve', $permintaanJadwal) }}">
+                        @csrf
+                        <div class="adm-field">
+                            <label for="jadwal-note-{{ $unit->id }}">Catatan persetujuan (opsional)</label>
+                            <input id="jadwal-note-{{ $unit->id }}" name="note" maxlength="500" placeholder="Contoh: Tanggal baru tersedia, ongkos menyesuaikan.">
+                        </div>
+                        <div><button class="btn" type="submit">Setujui jadwal baru</button></div>
+                    </form>
+                    <form class="adm-stack" method="post" action="{{ route('admin.rental.schedule.reject', $permintaanJadwal) }}">
+                        @csrf
+                        <div class="adm-field">
+                            <label for="jadwal-reject-{{ $unit->id }}">Alasan penolakan (wajib, dikirim ke pelanggan)</label>
+                            <input id="jadwal-reject-{{ $unit->id }}" name="note" maxlength="500" required placeholder="Contoh: Tanggal itu sudah terpakai papan lain.">
+                        </div>
+                        <div><button class="btn secondary" type="submit">Tolak pengajuan</button></div>
+                    </form>
+                </div>
+            @endif
             @if($nextStepBlocker && $nextStepAnchor === 'desain' && $unit->progress === 'waiting')
                 {{-- Penghalangnya pratinjau desain: form unggahnya ditaruh di sini
                      supaya admin tidak perlu menggulir ke lipatan bawah lalu

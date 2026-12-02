@@ -41,8 +41,16 @@
         <a class="adm-iconbtn adm-iconbtn--optional" href="{{ route('admin.help') }}" aria-label="Panduan admin" title="Panduan admin">
             @include('layouts.component._icon', ['name' => 'help', 'size' => 18])
         </a>
-        <a class="adm-iconbtn" href="{{ route('admin.notifications') }}" aria-label="Notifikasi admin" title="Notifikasi">
+        @php $admUnread = \App\Support\NavCounts::unreadNotifications(); @endphp
+        <a class="adm-iconbtn" href="{{ route('admin.notifications') }}" title="Notifikasi"
+           data-live-notif-label="Notifikasi admin"
+           aria-label="Notifikasi admin{{ $admUnread ? ', '.$admUnread.' belum dibaca' : '' }}">
             @include('layouts.component._icon', ['name' => 'bell', 'size' => 18])
+            {{-- Angka ini dulu tidak ada sama sekali di topbar: admin hanya tahu
+                 ada kabar setelah membuka halaman notifikasi. Sekarang ikut
+                 bergerak sendiri lewat penjajakan. --}}
+            <span class="adm-iconbtn__badge" data-live-notif-count data-value="{{ $admUnread }}"
+                  @if(! $admUnread) hidden @endif>{{ $admUnread > 99 ? '99+' : $admUnread }}</span>
         </a>
         <a class="adm-iconbtn adm-iconbtn--optional" href="{{ route('welcome') }}" aria-label="Lihat katalog publik" title="Lihat katalog publik" target="_blank" rel="noopener">
             @include('layouts.component._icon', ['name' => 'eye', 'size' => 18])

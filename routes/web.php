@@ -18,6 +18,7 @@ use App\Http\Controllers\RentalCatalogController;
 use App\Http\Controllers\RentalFeedbackController;
 use App\Http\Controllers\RentalCartController;
 use App\Http\Controllers\RentalOrderController;
+use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\RentalDesignController;
 use App\Http\Controllers\RentalPaymentController;
 use App\Http\Controllers\RentalProgressController;
@@ -123,6 +124,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:customer')
         ->name('profile.primary-address');
 
+    // Penjajakan pembaruan untuk lonceng: semua peran yang sudah masuk.
+    Route::get('/notifikasi/terkini', [RealtimeController::class, 'notifications'])
+        ->middleware('throttle:120,1')->name('realtime.notifications');
+
     Route::get('/pembayaran-sewa/qris', [RentalPaymentSettingController::class, 'qris'])->name('rental.payment.qris');
     Route::get('/ringkasan-sewa/{order}', [RentalReceiptController::class, 'show'])->name('rental.receipt');
     Route::get('/pembayaran-sewa/{payment}/bukti', [RentalPaymentController::class, 'proof'])->name('rental.payment.proof');
@@ -138,6 +143,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/sewa/unit/{unit}/tolak-ongkos', [RentalOrderController::class, 'rejectTransport'])->name('rental.transport.reject');
         Route::post('/sewa/unit/{unit}/batal', [RentalOrderController::class, 'cancelByCustomer'])->name('rental.cancel.customer');
         Route::post('/sewa/unit/{unit}/ubah-data', [RentalOrderController::class, 'updateUnitDetails'])->name('rental.unit.update');
+        // Ubah jadwal (§7.3): mengajukan tanggal baru tanpa membatalkan pesanan.
+        Route::post('/sewa/unit/{unit}/jadwal', [RentalOrderController::class, 'requestSchedule'])->middleware('throttle:10,1')->name('rental.schedule.request');
+        Route::post('/sewa/jadwal/{scheduleRequest}/tarik', [RentalOrderController::class, 'withdrawSchedule'])->name('rental.schedule.withdraw');
         Route::post('/sewa/unit/{unit}/pesan-ulang', [RentalOrderController::class, 'reorder'])->name('rental.unit.reorder');
         Route::post('/sewa/unit/{unit}/pembayaran', [RentalPaymentController::class, 'store'])->middleware('throttle:10,1')->name('rental.payment.store');
         Route::post('/preview-desain/{preview}/respons', [RentalDesignController::class, 'respond'])->name('rental.design.respond');
@@ -147,6 +155,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/sewa', [RentalOrderController::class, 'index'])->name('rental.orders.index');
         Route::get('/sewa/{order}', [RentalOrderController::class, 'show'])->name('rental.orders.show');
         Route::get('/sewa/{order}/unit/{unit}', [RentalOrderController::class, 'customerUnit'])->name('rental.orders.unit');
+        // Pembaruan tanpa muat ulang halaman unit: sidik jari keadaan + potongan HTML.
+        Route::get('/sewa/unit/{unit}/ringkas', [RealtimeController::class, 'unit'])
+            ->middleware('throttle:120,1')->name('realtime.unit');
     });
 
     Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {
@@ -193,6 +204,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/sewa/unit/{unit}/confirm', [RentalOrderController::class, 'confirm'])->name('rental.confirm');
         Route::post('/sewa/unit/{unit}/lanjutkan', [RentalOrderController::class, 'resume'])->name('rental.resume');
         Route::post('/sewa/unit/{unit}/cancel', [RentalOrderController::class, 'cancel'])->name('rental.cancel');
+        // Keputusan atas pengajuan ubah jadwal. Rute ber-parameter model
+        // (`{scheduleRequest}`) supaya 404 otomatis untuk id yang tidak ada.
+        Route::post('/sewa/jadwal/{scheduleRequest}/setujui', [RentalOrderController::class, 'approveSchedule'])->name('rental.schedule.approve');
+        Route::post('/sewa/jadwal/{scheduleRequest}/tolak', [RentalOrderController::class, 'rejectSchedule'])->name('rental.schedule.reject');
         Route::get('/universitas', [RentalUniversityController::class, 'index'])->name('rental.universities.index');
         Route::post('/universitas', [RentalUniversityController::class, 'store'])->name('rental.universities.store');
         Route::put('/universitas/{university}', [RentalUniversityController::class, 'update'])->name('rental.universities.update');
@@ -238,6 +253,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/buku-kas/{entry}', [RentalCashBookController::class, 'update'])->name('rental.cashbook.update');
         Route::delete('/buku-kas/{entry}', [RentalCashBookController::class, 'destroy'])->name('rental.cashbook.destroy');
         Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
+
+        Route::get('/sewa/unit/{unit}/ringkas', [RealtimeController::class, 'adminUnit'])
+            ->middleware('throttle:120,1')->name('realtime.admin-unit');
 
         Route::get('/notifications', [NotificationController::class, 'adminIndex'])->name('notifications');
         Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');

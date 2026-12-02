@@ -299,7 +299,7 @@ Usulan:
 - Tombol dinonaktifkan saat dikirim (sekarang sudah ada `data-bk-press`, perlu
   dipastikan berlaku untuk unggahan berkas yang lambat).
 
-### 7.3 Ubah tanggal tanpa membatalkan pesanan
+### 7.3 Ubah tanggal tanpa membatalkan pesanan — **sudah dikerjakan (putaran 57)**
 
 Sekarang jadwal hanya bisa diperbaiki selama `confirmed + waiting + belum ada
 pembayaran`. Setelah itu pelanggan harus menghubungi admin, dan satu-satunya
@@ -310,6 +310,13 @@ Usulan: aksi **"Ajukan ubah jadwal"** kapan pun unit belum diserahkan. Ia
 membuat tugas admin ("Setujui ubah jadwal"), memeriksa ketersediaan tanggal
 baru, dan bila disetujui hanya dua kolom tanggal yang berubah. Nomor pesanan
 tetap, riwayat tercatat, dan DP tidak hangus.
+
+**Hasilnya (putaran 57):** tabel `rental_unit_schedule_requests`, tiga aksi
+(`requestSchedule`, `approveSchedule`, `rejectSchedule`) plus penarikan oleh
+pelanggan, bagian **Ubah jadwal** di halaman unit, blok keputusan di panel
+admin, aturan `schedule_decide` di `UnitJourney` (sebelum ongkos), dan antrean
+"Ubah jadwal" di dasbor admin. Ketersediaan diperiksa dua kali — saat diajukan
+dan saat disetujui. Rincian + cara memeriksa: `docs/AUDIT-59.md` §57.7.
 
 ### 7.4 Admin lapangan: satu lembar kerja, bukan enam layar
 

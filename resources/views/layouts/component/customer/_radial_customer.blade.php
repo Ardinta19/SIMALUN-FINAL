@@ -70,7 +70,7 @@
         <span class="customer-nav__icon customer-radial__trigger">
             <span class="customer-radial__face customer-radial__face--menu">@include('layouts.component._icon', ['name' => 'menu', 'size' => 24])</span>
             <span class="customer-radial__face customer-radial__face--close">@include('layouts.component._icon', ['name' => 'close', 'size' => 24])</span>
-            @if($isCustomer && $unreadNotif)<span class="customer-nav__badge" aria-hidden="true">{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>@endif
+            @if($isCustomer)<span class="customer-nav__badge" data-live-notif-count aria-hidden="true" @if(! $unreadNotif) hidden @endif>{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>@endif
         </span>
         <span class="customer-nav__label">Menu</span>
     </summary>

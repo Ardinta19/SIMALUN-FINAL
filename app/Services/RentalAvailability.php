@@ -143,6 +143,46 @@ class RentalAvailability
         return $result;
     }
 
+    /**
+     * Sisa slot untuk UNIT YANG SUDAH ADA pada rentang tanggal lain.
+     *
+     * Dipakai saat pelanggan mengajukan ubah jadwal dan saat admin menyetujui.
+     * Dua bedanya dengan `minimumAvailable()`:
+     *
+     *  - reservasi unit itu sendiri dikecualikan (kalau tidak, tanggal barunya
+     *    selalu terlihat "penuh" oleh dirinya sendiri);
+     *  - varian warna unit ikut dihitung, bukan varian terbaik — papan yang
+     *    sudah dicat merah tidak boleh dianggap tersedia karena warna biru
+     *    masih ada.
+     *
+     * Hasil 0 berarti tanggal baru tidak bisa dipakai unit ini.
+     */
+    public function availableForUnit(RentalOrderUnit $unit, string $startsOn, string $endsOn): int
+    {
+        $product = $unit->product ?? RentalProduct::find($unit->rental_product_id);
+
+        if (! $product instanceof RentalProduct) {
+            return 0;
+        }
+
+        $rows = RentalOrderUnit::where('rental_product_id', $product->id)
+            ->whereIn('status', RentalOrderUnit::RESERVING_STATUSES)
+            ->where('id', '!=', $unit->id)
+            ->where('starts_on', '<=', $endsOn)
+            ->where('ends_on', '>=', $startsOn)
+            ->get(['rental_product_variant_id', 'starts_on', 'ends_on']);
+
+        $variantId = (int) ($unit->rental_product_variant_id ?? 0);
+
+        if ($variantId > 0) {
+            $stock = (int) ($this->stockForVariant($product, $variantId) ?? 0);
+
+            return $this->minimumFromStock($stock, $rows->where('rental_product_variant_id', $variantId), $startsOn, $endsOn);
+        }
+
+        return $this->minimumFromStock((int) $product->stock, $rows, $startsOn, $endsOn);
+    }
+
     private function minimumFromStock(int $stock, $overlaps, string $startsOn, string $endsOn): int
     {
         $events = [];
