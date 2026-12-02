@@ -128,9 +128,16 @@ class AdminFlowTest extends TestCase
     {
         $panel = (string) file_get_contents(resource_path('views/rental/admin-next-step.blade.php'));
 
+        // Putaran 56: tabel label tindakan pindah ke `UnitJourney::PROGRESS_ACTIONS`
+        // supaya panel admin dan halaman pelanggan tidak lagi punya dua daftar
+        // yang bisa melenceng. Panel wajib MEMBACA tabel itu, bukan menyalinnya.
+        $journey = (string) file_get_contents(app_path('Support/UnitJourney.php'));
+
         foreach (['Mulai pengerjaan', 'Tandai siap diserahkan', 'Tandai sudah diserahkan', 'Tandai sudah dikembalikan'] as $label) {
-            $this->assertStringContainsString($label, $panel, "Label tindakan {$label} hilang.");
+            $this->assertStringContainsString($label, $journey, "Label tindakan {$label} hilang dari UnitJourney.");
         }
+
+        $this->assertStringContainsString('UnitJourney::PROGRESS_ACTIONS', $panel, 'Panel admin harus membaca label dari UnitJourney.');
 
         // Penghalang diberi tautan ke bagian yang harus dibereskan lebih dulu.
         $this->assertStringContainsString('Pratinjau desain belum disetujui pelanggan.', $panel);

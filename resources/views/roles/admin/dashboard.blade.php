@@ -481,6 +481,10 @@
                 </a>
             </div>
             <p class="adm-help adm-flat dash-today__foot">
+                @if($hariIniAntrean > 0)
+                    <a href="{{ route('admin.rental.orders', ['status' => 'today']) }}">Antrean hari ini</a>
+                    · {{ $hariIniAntrean }} pekerjaan yang bisa ditandai sekarang.
+                @endif
                 <a href="{{ route('admin.rental.schedule') }}">Buka jadwal sewa</a> untuk melihat seluruh tanggal.
             </p>
         </section>

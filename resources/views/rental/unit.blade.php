@@ -30,29 +30,19 @@
 <article class="card body"><h2>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</h2>
 @php $waAdmin = \App\Support\RentalWhatsApp::adminLink($order, $unit); @endphp
 <div class="bk-progress-wrap">@include('rental._progress_steps', ['unit' => $unit])</div>
-@if($waAdmin)<p><a class="btn secondary" href="{{ $waAdmin }}" target="_blank" rel="noopener noreferrer">Tanya admin via WhatsApp</a></p>@endif
-<section class="notice" aria-label="Langkah berikutnya untuk unit {{ $unitNumber }}"><strong>Langkah berikutnya</strong>
-@if($unit->status === 'pending')<p>Menunggu konfirmasi admin. Tanggal sudah ditahan sampai tenggat konfirmasi.</p>
-@elseif($unit->status === 'cancelled')<p>Unit ini dibatalkan. Periksa alasan dan tindak lanjut di bawah.</p>@if($bayar->lateEligible && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)<p><a class="btn secondary" href="#payment-{{ $unit->id }}">Lihat pilihan pembayaran terlambat</a></p>@endif
-<form method="post" action="{{ route('rental.unit.reorder', $unit) }}">@csrf<p><button type="submit" class="btn secondary">Pesan ulang unit ini</button></p><p class="muted">Isian unit disalin ke keranjang; pilih tanggal baru di checkout.</p></form>
-@else
-@if($unit->transportRequired() && !$unit->transport_approved_at)
-<p>{{ $unit->transport_quote === null ? 'Menunggu penawaran ongkos dari admin.' : 'Penawaran ongkos siap diperiksa dan disetujui.' }}</p><p><a class="btn secondary" href="#transport-{{ $unit->id }}">Lihat ongkos</a></p>
-@endif
-@if($unit->progress === 'waiting')
-@if(!$latestPreview)<p>Menunggu pratinjau desain dari admin.</p>
-@elseif($latestPreview->status === 'pending')@if($bayar->designOverridden)<p>Admin memulai pengerjaan dengan pratinjau ini tanpa persetujuan karena batas respons terlewati. Kamu tetap dapat menyetujui atau meminta revisi.</p>@else<p>Pratinjau desain siap diperiksa. Setujui atau minta revisi.</p>@if($bayar->designDeadline)<p class="muted">Batas respons desain: {{ $bayar->designDeadline->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB.</p>@endif
-@endif<p><a class="btn secondary" href="#design-{{ $unit->id }}">Periksa pratinjau</a></p>
-@elseif($latestPreview->status === 'revision')<p>Permintaan revisi sudah dikirim; tunggu pratinjau berikutnya.</p>
-@elseif($latestPreview->status === 'approved')<p>Desain disetujui; tunggu admin memulai pengerjaan.</p>@endif
-@endif
-@if($bayar->payable !== null && $bayar->netPaid < $bayar->payable)
-@if($bayar->pendingAmount > 0)<p>Ada bukti pembayaran menunggu pemeriksaan admin.</p>@endif
-@if($bayar->canSubmit && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)<p>Kamu dapat membayar bertahap. Periksa sisa dan batas pelunasan.</p><p><a class="btn secondary" href="#payment-{{ $unit->id }}">Lihat pembayaran</a></p>@endif
-@endif
-@if($unit->progress !== 'waiting')<p>{{ ['production' => 'Papan sedang dikerjakan.', 'ready' => 'Papan siap diserahkan.', 'handed_over' => 'Papan sudah diserahkan.', 'returned' => 'Papan sudah dikembalikan.'][$unit->progress] ?? 'Perkembangan unit dapat dilihat di bawah.' }}</p><p><a class="btn secondary" href="#unit-progress-{{ $unit->id }}">Lihat perkembangan</a>@if($unit->progress === 'returned' && !$productRating) · <a href="#rating-{{ $unit->id }}">Beri rating produk</a>@endif</p>@endif
-@endif
-</section><details class="unit-section" id="unit-info-{{ $unit->id }}"><summary>Jadwal, ucapan, dan serah terima</summary><p>@if($unit->starts_on->isSameDay($unit->event_on)) Acara dan penerimaan: {{ $unit->event_on->format('d/m/Y') }} @else Penerimaan: {{ $unit->starts_on->format('d/m/Y') }} · Acara: {{ $unit->event_on->format('d/m/Y') }} @endif · Pengembalian: {{ $unit->ends_on->format('d/m/Y') }}</p><p>Untuk {{ $unit->recipient_name }} · {{ $unit->greeting }}</p><p>Permintaan desain: {{ $unit->design_notes ?: 'Tidak ada catatan tambahan' }}</p><p>Penerimaan: {{ $unit->delivery_method === 'delivery' ? 'Diantar penjual' : 'Diambil sendiri' }}@if($unit->delivery_method === 'delivery') · {{ $unit->delivery_address }}@endif</p><p>Pengembalian: {{ $unit->return_method === 'collection' ? 'Diambil kembali penjual' : 'Dikembalikan sendiri' }}@if($unit->return_method === 'collection') · {{ $unit->return_address }}@endif</p>@if($unit->package_name)<p>Paket: {{ $unit->package_name }} · {{ $unit->package_days }} hari</p>@endif<p>Biaya sewa: Rp {{ number_format($unit->rental_amount, 0, ',', '.') }} (belum termasuk ongkos)</p><p>Status: {{ \App\Support\RentalLabels::UNIT_STATUS[$unit->status] ?? $unit->status }}</p>@if($unit->cancel_reason)<p>Alasan: {{ $unit->cancel_reason }}</p>@if($unit->cancel_responsibility === 'seller')<p>Jika ada pembayaran, admin akan menindaklanjuti pengembalian dana.</p>@endif @endif
+@php
+    // Satu sumber jawaban: sekarang siapa yang harus bergerak, apa langkahnya,
+    // mengapa, dan sampai kapan. Hasil yang sama dipakai daftar pesanan dan
+    // panel admin, jadi tidak mungkin berbeda.
+    $journey = \App\Support\UnitJourney::for($unit, $bayar, (bool) $productRating);
+@endphp
+@include('rental._journey', [
+    'journey' => $journey,
+    'unit' => $unit,
+    'unitNumber' => $unitNumber,
+    'order' => $order,
+    'waAdmin' => $waAdmin,
+])<details class="unit-section" id="unit-info-{{ $unit->id }}"><summary>Jadwal, ucapan, dan serah terima</summary><p>@if($unit->starts_on->isSameDay($unit->event_on)) Acara dan penerimaan: {{ $unit->event_on->format('d/m/Y') }} @else Penerimaan: {{ $unit->starts_on->format('d/m/Y') }} · Acara: {{ $unit->event_on->format('d/m/Y') }} @endif · Pengembalian: {{ $unit->ends_on->format('d/m/Y') }}</p><p>Untuk {{ $unit->recipient_name }} · {{ $unit->greeting }}</p><p>Permintaan desain: {{ $unit->design_notes ?: 'Tidak ada catatan tambahan' }}</p><p>Penerimaan: {{ $unit->delivery_method === 'delivery' ? 'Diantar penjual' : 'Diambil sendiri' }}@if($unit->delivery_method === 'delivery') · {{ $unit->delivery_address }}@endif</p><p>Pengembalian: {{ $unit->return_method === 'collection' ? 'Diambil kembali penjual' : 'Dikembalikan sendiri' }}@if($unit->return_method === 'collection') · {{ $unit->return_address }}@endif</p>@if($unit->package_name)<p>Paket: {{ $unit->package_name }} · {{ $unit->package_days }} hari</p>@endif<p>Biaya sewa: Rp {{ number_format($unit->rental_amount, 0, ',', '.') }} (belum termasuk ongkos)</p><p>Status: {{ \App\Support\RentalLabels::UNIT_STATUS[$unit->status] ?? $unit->status }}</p>@if($unit->cancel_reason)<p>Alasan: {{ $unit->cancel_reason }}</p>@if($unit->cancel_responsibility === 'seller')<p>Jika ada pembayaran, admin akan menindaklanjuti pengembalian dana.</p>@endif @endif
 @if($unit->delivery_university)<p>Universitas pengantaran: {{ $unit->delivery_university }} · Rp {{ number_format($unit->delivery_university_fee, 0, ',', '.') }}</p>@endif @if($unit->return_university)<p>Universitas pengambilan kembali: {{ $unit->return_university }} · Rp {{ number_format($unit->return_university_fee, 0, ',', '.') }}</p>@endif
 @if($unit->status === 'confirmed' && $unit->progress === 'waiting' && (int) $bayar->netPaid === 0)
 <details><summary class="bk-disclosure">Perbaiki nama, ucapan, atau alamat</summary><p class="muted">Perubahan dicatat di riwayat unit dan dikirim ke admin. Setelah ada pembayaran terverifikasi atau desain disetujui, perubahan nama/ucapan/permintaan desain harus melalui admin.</p>
@@ -67,13 +57,17 @@
 </form></details>
 @endif
 </details>
-@if(in_array($unit->status, ['pending', 'confirmed'], true) && $unit->progress === 'waiting')
+@if(in_array($unit->status, ['pending', 'confirmed'], true) && in_array($unit->progress, ['waiting', 'production'], true))
 <details class="unit-section" id="cancel-{{ $unit->id }}" @if($errors->has('cancel')) open @endif><summary>Batalkan unit ini</summary>
-<p class="muted">Pembatalan langsung melepas tanggal. DP mengikuti ketentuan dan tidak dikembalikan otomatis; bila sudah ada pembayaran, admin akan menindaklanjuti pengembalian dana secara manual.</p>
+@if($unit->progress === 'production')
+<p class="muted">Pengerjaan sudah berjalan, jadi pembatalan sekarang memakai DP untuk menutup bahan dan tenaga yang sudah dipakai. Bila pembayaranmu melebihi DP, admin akan menindaklanjuti sisanya. Tanggal akan dilepas dan papan dihentikan.</p>
+@else
+<p class="muted">Pembatalan langsung melepas tanggal. DP tidak dikembalikan otomatis; bila sudah ada pembayaran, admin akan menindaklanjuti pengembalian dana secara manual.</p>
+@endif
 <form class="stack" method="post" action="{{ route('rental.cancel.customer', $unit) }}">@csrf
 <label>Alasan pembatalan<textarea placeholder="Contoh: Acara ditunda ke bulan depan." name="reason" maxlength="500" required @error('reason') aria-invalid="true" aria-describedby="cancel-reason-error" @enderror rows="4">{{ is_scalar(old('reason')) ? old('reason') : '' }}</textarea></label>@error('reason')<p class="bk-field-error" id="cancel-reason-error" role="alert">{{ $message }}</p>@enderror
 @error('cancel')<p class="bk-field-error" role="alert">{{ $message }}</p>@enderror
-<label><input type="checkbox" name="confirmed" value="1" required> Saya memahami DP tidak dikembalikan dan tanggal akan dilepas.</label>
+<label><input type="checkbox" name="confirmed" value="1" required> {{ $unit->progress === 'production' ? 'Saya memahami DP dipakai menutup bahan, dan tanggal akan dilepas.' : 'Saya memahami DP tidak dikembalikan dan tanggal akan dilepas.' }}</label>
 <p><button type="submit" class="btn secondary">Batalkan unit</button></p>
 </form></details>
 @endif
@@ -125,8 +119,18 @@
 @forelse($unit->payments as $payment)<div class="card body bk-row-card"><p>Rp {{ number_format($payment->amount, 0, ',', '.') }} · {{ \App\Support\RentalLabels::paymentStatus($payment->status) }}</p><a class="btn secondary" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a> @foreach($payment->corrections as $correction)<p>Koreksi nominal: Rp {{ number_format($correction->old_amount, 0, ',', '.') }} → Rp {{ number_format($correction->new_amount, 0, ',', '.') }} · {{ $correction->reason }}</p>@endforeach
 @foreach($payment->refunds as $refund)<p>Pengembalian Rp {{ number_format($refund->amount, 0, ',', '.') }} · {{ $refund->refunded_at->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB · {{ $refund->reason }}</p>@endforeach
 @if($payment->admin_note)<p>Alasan: {{ $payment->admin_note }}</p>@endif</div>@empty<p class="muted">Belum ada pembayaran.</p>@endforelse
-@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)@php $remaining = $bayar->payable - $bayar->netPaid - $bayar->pendingAmount; @endphp
-<form class="stack" method="post" action="{{ route('rental.payment.store', $unit) }}" enctype="multipart/form-data">@csrf<p class="muted">Sisa tagihan unit ini: <strong>Rp {{ number_format($remaining, 0, ',', '.') }}</strong>. Pembayaran sebagian (DP) diperbolehkan; isi nominal yang kamu kirim.</p><label for="payment-amount">Nominal pembayaran (Rp)</label><input placeholder="Contoh: 250000" id="payment-amount" type="number" inputmode="numeric" name="amount" value="{{ is_scalar(old('amount')) ? old('amount') : '' }}" min="1" max="{{ min(100000000, $bayar->payable - $bayar->netPaid - $bayar->pendingAmount) }}" required @error('amount') aria-invalid="true" aria-describedby="amount-error" @enderror>@error('amount')<p class="bk-field-error" id="amount-error" role="alert">{{ $message }}</p>@enderror<p><button type="button" class="btn secondary" data-fill-remaining="{{ min(100000000, $remaining) }}" hidden>Isi sisa tagihan</button></p><label for="payment-proof">Bukti pembayaran (JPG, PNG, WebP; maksimal 5 MB)</label><input id="payment-proof" type="file" name="proof" accept="image/jpeg,image/png,image/webp" required @error('proof') aria-invalid="true" aria-describedby="proof-error" @enderror>@error('proof')<p class="bk-field-error" id="proof-error" role="alert">{{ $message }}</p>@enderror @if($errors->hasAny(['amount', 'proof', 'payment']))<p class="muted">Pilih ulang berkas bukti sebelum mengirim kembali; browser tidak menyimpannya setelah halaman dimuat ulang.</p>@endif<p><button type="submit" class="btn">Kirim bukti</button></p></form>@endif
+@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)@php
+    $remaining = $bayar->payable - $bayar->netPaid - $bayar->pendingAmount;
+    // Pembayaran pertama punya lantai (DP minimal); sesudahnya bebas sampai lunas.
+    $pembayaranPertama = $bayar->netPaid === 0 && $bayar->pendingAmount === 0;
+    $dpMinimum = \App\Support\DepositPolicy::minimum($bayar->payable);
+@endphp
+<form class="stack" method="post" action="{{ route('rental.payment.store', $unit) }}" enctype="multipart/form-data">@csrf<p class="muted">Sisa tagihan unit ini: <strong>Rp {{ number_format($remaining, 0, ',', '.') }}</strong>.
+@if($pembayaranPertama)
+    Pembayaran pertama minimal <strong>Rp {{ number_format($dpMinimum, 0, ',', '.') }}</strong> ({{ \App\Support\DepositPolicy::PERCENT }}% dari total); langsung lunas juga boleh.
+@else
+    Pembayaran berikutnya bebas nominalnya, sampai lunas sebelum serah terima.
+@endif</p><label for="payment-amount">Nominal pembayaran (Rp)</label><input placeholder="Contoh: 250000" id="payment-amount" type="number" inputmode="numeric" name="amount" value="{{ is_scalar(old('amount')) ? old('amount') : '' }}" min="{{ $pembayaranPertama ? max(1, $dpMinimum) : 1 }}" max="{{ min(100000000, $bayar->payable - $bayar->netPaid - $bayar->pendingAmount) }}" required @error('amount') aria-invalid="true" aria-describedby="amount-error" @enderror>@error('amount')<p class="bk-field-error" id="amount-error" role="alert">{{ $message }}</p>@enderror<p><button type="button" class="btn secondary" data-fill-remaining="{{ min(100000000, $remaining) }}" hidden>Isi sisa tagihan</button></p><label for="payment-proof">Bukti pembayaran (JPG, PNG, WebP; maksimal 5 MB)</label><input id="payment-proof" type="file" name="proof" accept="image/jpeg,image/png,image/webp" required @error('proof') aria-invalid="true" aria-describedby="proof-error" @enderror>@error('proof')<p class="bk-field-error" id="proof-error" role="alert">{{ $message }}</p>@enderror @if($errors->hasAny(['amount', 'proof', 'payment']))<p class="muted">Pilih ulang berkas bukti sebelum mengirim kembali; browser tidak menyimpannya setelah halaman dimuat ulang.</p>@endif<p><button type="submit" class="btn">Kirim bukti</button></p></form>@endif
 </details>
 <details class="unit-section" id="design-{{ $unit->id }}" @if(($latestPreview && $latestPreview->status === 'pending') || $errors->hasAny(['decision', 'note', 'design'])) open @endif><summary>Pratinjau desain</summary>
 @if($bayar->designDeadline && $latestPreview && $latestPreview->status === 'pending')<p>Batas respons desain: {{ $bayar->designDeadline->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB. Setelah batas ini admin boleh memulai pengerjaan dengan catatan tanpa persetujuan.</p>@endif

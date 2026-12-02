@@ -4,7 +4,15 @@ Dokumen diskusi (belum dikerjakan). Tujuannya menjawab satu pertanyaan: **kenapa
 pelanggan dan admin masih harus menebak, dan bagaimana menghilangkannya tanpa
 menambah layar baru.**
 
-Status: usulan putaran 54. Ditulis setelah menelusuri kode, bukan tangkapan layar.
+Status: usulan putaran 54, **dikerjakan putaran 56**. Ditulis setelah menelusuri
+kode, bukan tangkapan layar.
+
+Bagian 2, 3.1–3.5, dan 7.7 sudah menjadi kode. Bagian 3.3 (urutan bagian diubah
+di DOM) **belum** dikerjakan: urutan halaman unit masih seperti dulu, karena
+memindahkan blok di DOM memerlukan pemecahan halaman menjadi partial yang lebih
+besar dan itu belum diuji di lingkungan tanpa basis data. Yang sudah berubah:
+blok "Langkah berikutnya" sekarang satu blok `UnitJourney`, bukan rantai `@if`
+2.900 karakter.
 
 ---
 
@@ -56,23 +64,54 @@ Aturan penilaian (berhenti di yang pertama cocok — tidak pernah ada dua jawaba
 
 | # | Keadaan | actor | Label |
 |---|---|---|---|
-| 1 | `status = cancelled` | none | "Dibatalkan" (+ tombol lanjutkan/pesan ulang bila masih boleh) |
+| 1 | `status = cancelled` | none | "Dibatalkan" (+ bukti terlambat / pesan ulang bila masih boleh) |
 | 2 | `status = pending` | **admin** | "Konfirmasi unit" |
-| 3 | ongkos wajib & belum disetujui pelanggan | **customer** | "Setujui ongkos" |
-| 4 | ada pratinjau berstatus `pending` | **customer** | "Tinjau pratinjau desain" |
-| 5 | desain belum ada / revisi & `progress = waiting` | **admin** | "Unggah pratinjau desain" |
-| 6 | bukti pembayaran ditolak | **customer** | "Kirim ulang bukti" |
-| 7 | ada bukti menunggu pemeriksaan | **admin** | "Verifikasi bukti bayar" |
-| 8 | tagihan belum tertutup & masih boleh kirim | **customer** | "Kirim bukti bayar · sisa Rp X" |
-| 9 | `progress = waiting` & desain disetujui | **admin** | "Mulai pengerjaan" |
-| 10 | `progress = production` | **admin** | "Tandai siap diserahkan" |
-| 11 | `progress = ready` & lunas | **admin** | "Tandai sudah diserahkan" |
-| 12 | `progress = handed_over` (lewat `ends_on`) | **admin** | "Tandai sudah dikembalikan" |
-| 13 | `progress = returned` | **customer** | "Beri rating" (sekali saja) |
+| 3 | ongkos wajib & **belum ditawar** | **admin** | "Kirim penawaran ongkos" |
+| 4 | ongkos sudah ditawar, belum disetujui | **customer** | "Setujui ongkos" |
+| 5 | ada pratinjau berstatus `pending` | **customer** | "Tinjau pratinjau desain" |
+| 6 | desain belum ada / revisi & `progress = waiting` | **admin** | "Unggah pratinjau desain" / "Unggah pratinjau revisi" |
+| 7 | bukti pembayaran ditolak | **customer** | "Kirim ulang bukti bayar" |
+| 8 | ada bukti menunggu pemeriksaan | **admin** | "Verifikasi bukti bayar" |
+| 9 | tagihan belum tertutup & masih boleh kirim | **customer** | "Kirim bukti bayar" (sisa + DP minimal di kalimat sebab) |
+| 10 | `progress = waiting` & desain disetujui | **admin** | "Mulai pengerjaan" |
+| 11 | `progress = production` | **admin** | "Tandai siap diserahkan" |
+| 12 | `progress = ready` | **admin** | "Tandai sudah diserahkan" (sebabnya menyebut tagihan bila belum lunas) |
+| 13 | `progress = handed_over` | **admin** | "Tandai sudah dikembalikan" (+ "Lewat N hari" & ajakan menghubungi pelanggan) |
+| 14 | `progress = returned` | **customer** | "Beri rating" (sekali saja), lalu "Selesai" |
 
-Kelas ini menjadi **satu-satunya** sumber untuk: isi antrean admin, chip di daftar
-pesanan, panel "Langkah berikutnya" di halaman unit, judul notifikasi, dan angka
-di dasbor. Tidak ada lagi dua tempat yang bisa berbeda.
+Perubahan dari usulan: **ongkos dipisah menjadi dua baris** (3 dan 4). Usulan
+awal menggabungkannya, dan akibatnya unit yang ongkosnya belum ditawar menyuruh
+pelanggan "menyetujui" sesuatu yang belum ada — sekaligus menyembunyikan tugas
+admin itu dari panel. Pemisahan ini juga membuat panel admin punya tombol yang
+benar ("Kirim penawaran ongkos"), bukan tombol mati.
+
+Kelas ini menjadi **satu-satunya** sumber untuk: blok "Langkah berikutnya" di
+halaman unit, chip di daftar pesanan (lewat `CustomerActions::chip()`), panel
+"Langkah berikutnya" di halaman pesanan admin, label tombol pengerjaan
+(`PROGRESS_ACTIONS`), dan kalimat status di pesan WhatsApp
+(`RentalWhatsApp::state()`).
+
+Satu hal yang tidak bisa diseragamkan begitu saja: **kata gantinya**. Di halaman
+pelanggan, `actor = customer` berarti "Menunggu kamu"; di halaman admin, unit
+yang sama berarti "Menunggu pelanggan". Karena itu ada dua peta kosakata
+(`VOCABULARY` dan `VOCABULARY_ADMIN`) dengan satu fungsi pemilih
+`vocabularyFor($actor, $audiens)`, bukan dua kelas.
+
+Satu keadaan lagi yang perlu disebut terus terang: **dua pihak bisa bergerak
+sekaligus**. Unit dengan desain disetujui dan tagihan belum lunas punya dua
+langkah yang sama-sama sah — pelanggan membayar, admin mulai mengerjakan
+(pengerjaan hanya mensyaratkan desain disetujui). Journey memilih satu (uang,
+karena itu yang menahan serah terima) dan panel admin menambahkan satu kalimat:
+"Pengerjaan tidak menunggu pelunasan: tombol Mulai pengerjaan di bawah sudah
+bisa dipakai sekarang."
+
+Catatan jujur tentang batasnya: daftar pesanan pelanggan **tidak** memanggil
+`UnitJourney::for()` per unit. Halaman itu hanya memuat tiga kolom unit (id, nama,
+varian) supaya 20 kartu tetap ringan, sedangkan penilaian journey memerlukan
+pembayaran, pratinjau, dan tanggal. Karena itu chip daftar memakai angka
+`withCount` yang sudah ada (`CustomerActions::chip()`), dengan kosakata dan
+urutan yang diambil dari `UnitJourney`. Chip bisa lebih ringkas daripada halaman
+unit; ia tidak bisa *berbeda arti*.
 
 ---
 
@@ -91,6 +130,19 @@ Pelanggan tidak perlu tahu `payment_review_hold`. Tiga kata cukup:
 Istilah rinci (menunggu konfirmasi, dalam pengerjaan, …) tetap dipakai — tetapi
 sebagai **tahap** ("Tahap 2 dari 5 · Dalam pengerjaan"), bukan sebagai pengganti
 jawaban "sekarang siapa".
+
+Hal yang sama berlaku untuk judul: label `fromFacts()` adalah **kalimat kerja**
+("Unggah pratinjau desain") karena itu yang dibutuhkan panel admin. Di halaman
+pelanggan, `UnitJourney::customerLabel()` mengubahnya menjadi kalimat menunggu
+("Menunggu pratinjau desain") — pelanggan tidak pernah disuruh mengerjakan tugas
+admin, tetapi aturannya tetap satu.
+
+Satu kata tambahan dipakai **hanya di daftar pesanan**: **Sedang berjalan**.
+Chip daftar dihitung dari `withCount` (satu kueri untuk 20 kartu), dan dengan
+angka itu saja tidak selalu bisa dibuktikan siapa yang ditunggu — misalnya unit
+yang sudah dikonfirmasi, sudah mencicil sebagian, dan belum lunas. Menulis
+"Menunggu admin" di situ akan mengulang bug yang sedang diperbaiki; "Sedang
+berjalan" selalu benar, dan halaman pesanan menyebut langkah tepatnya.
 
 ### 3.2 Satu layar = satu tombol utama
 
@@ -143,6 +195,23 @@ dan setiap baris membawa tombol aksinya sendiri:
 
 Yang hilang: admin tidak perlu lagi menebak mana yang lebih dulu, dan antrean
 "hari ini" (serah terima/kembali) tidak lagi terpisah di lembar harian.
+
+### 3.6 Dua perubahan kecil yang terasa sepanjang hari
+
+**Antrean "hari ini" sebagai panel, bukan pil.** Daftar pesanan admin sekarang
+membuka dengan panel `Hari ini`: unit yang harus diserahkan atau diterima
+kembali hari ini (atau sudah lewat), urut dari yang paling terlambat, lengkap
+dengan tombol cepat "Tandai diserahkan"/"Tandai kembali" **hanya bila** langkah
+itu memang sudah boleh ditekan menurut `UnitJourney`. Selebihnya panel menyebut
+apa yang masih ditunggu. Tombol cepat untuk unit yang belum lunas justru
+menghasilkan galat; itu jenis tombol yang membuat admin berhenti memercayai
+tombol.
+
+**Reveal dibatasi delapan kartu.** Animasi masuk dulu memakai jeda bertingkat
+sampai 12 kartu (`Math.min(index, 12)` = 780 ms untuk kartu terakhir). Pada daftar
+20 pesanan, kartu di bawah terasa "menyusul" jauh setelah halaman selesai
+digambar. Sekarang jeda berhenti di kartu kedelapan, dan kartu kesembilan dan
+seterusnya muncul tanpa jeda tambahan (`data-adm-reveal-fast`).
 
 ---
 
@@ -275,14 +344,16 @@ sumber (data sudah ada: `RentalUnitProgressEvent`, `RentalPayment`,
   UTC, tanggal acara disimpan sebagai tanggal WIB**. Ini mencegah bug tenggat
   yang hanya muncul menjelang tengah malam.
 
-### 7.7 Aturan yang belum tertulis (perlu keputusanmu)
+### 7.7 Aturan yang dulu belum tertulis — **sudah diputuskan dan dikerjakan**
 
-| Keadaan | Sekarang | Perlu diputuskan |
+| Keadaan | Keputusan | Kode |
 |---|---|---|
-| Pelanggan minta batal ketika papan sudah dikerjakan | tidak bisa (tombol hanya saat `waiting`) | boleh atau tidak? siapa menanggung bahan? |
-| Admin ingin batal karena stok habis | ada `seller_cancelled` | pengembalian DP otomatis atau manual? |
-| Acara lewat tetapi papan belum kembali | `return_overdue` + penutupan otomatis harian | siapa yang menghubungi pelanggan lebih dulu? |
-| Dua pelanggan mengonfirmasi unit terakhir di tanggal sama | dicek saat konfirmasi | tampilkan sisa unit di panel konfirmasi? |
+| Pelanggan minta batal ketika papan sudah dikerjakan | **Boleh** selama `progress = waiting` **atau** `production`. Saat pengerjaan berjalan, DP dipakai menutup bahan dan tenaga; sisanya di atas DP ditindaklanjuti admin. Papan yang sudah `ready`/`handed_over` tidak bisa dibatalkan sendiri — alasannya disebut, bukan "tidak bisa". | `RentalOrderController::cancelByCustomer()`, `rental/unit.blade.php` bagian "Batalkan unit ini" |
+| Admin ingin batal karena stok habis | Pengembalian dana **manual**, tetapi tidak boleh tanpa jejak: nominal terverifikasi dicatat di peristiwa pembatalan ("… perlu dikembalikan manual oleh admin"), pelanggan menerima pesan bahwa uangnya akan kembali, dan unit masuk antrean `seller_cancelled`. | `RentalOrderController::cancel()` |
+| Acara lewat tetapi papan belum kembali | **Admin menghubungi pelanggan lebih dulu.** Kalimat sebab di panel admin menyebut "Lewat N hari … hubungi pelanggan lebih dulu", dan panelnya menyediakan tautan WhatsApp ke pelanggan. Penutupan otomatis harian tetap berjalan. | `UnitJourney` aturan 13, `admin-next-step.blade.php` |
+| Dua pelanggan mengonfirmasi unit terakhir di tanggal sama | **Ya**, panel konfirmasi menyebut sisa unit untuk tanggal itu ("Sisa unit untuk 10/12/2026–11/12/2026: 2 termasuk unit ini"), dihitung lewat `RentalAvailability::minimumAvailable()` — sumber yang sama dengan penjaga konfirmasi. Bila sisanya 0, panel memberi tahu bahwa konfirmasi akan ditolak. | `admin-next-step.blade.php` |
+| Seberapa kecil pembayaran pertama boleh | **DP minimal 30% dengan lantai Rp 10.000**, atau lunas sekaligus. Cicilan kedua dan seterusnya bebas. Sebelumnya `amount` hanya `min:1`, sehingga Rp 1 bisa mengunci tanggal. | `App\Support\DepositPolicy`, `RentalPaymentController::store()` |
+| Di mana pekerjaan "hari ini" dilihat | Antrean tersendiri (`?status=today` + panel di puncak daftar pesanan), bukan pil ketujuh: penjumlahan pil tidak boleh menghitung unit yang sama dua kali. | `AdminQueues::today()`, `todaySplit()` |
 
 ### 7.8 Yang **tidak** saya sarankan
 

@@ -66,10 +66,15 @@ class CustomerOrderActionsTest extends TestCase
     {
         $view = $this->baca('resources/views/rental/index.blade.php');
 
-        $this->assertStringContainsString('CustomerActions::fromCounts($order)', $view);
-        $this->assertStringContainsString('Menunggu tindakanmu', $view);
+        // Sejak putaran 56 kartu memakai `chip()`: satu chip per pesanan yang
+        // menyebut SIAPA yang ditunggu, bukan daftar keadaan tanpa arah.
+        $this->assertStringContainsString('CustomerActions::chip($order)', $view);
         $this->assertStringContainsString('class="bk-order-actions"', $view);
+        $this->assertStringContainsString('$chipPesanan[\'vocabulary\']', $view);
         $this->assertStringContainsString("route('rental.orders.show', \$order)", $view);
+        // Frasa lama tidak bertahan sebagai judul: kosakatanya kini milik
+        // `UnitJourney` supaya daftar dan halaman unit tidak berbeda kata.
+        $this->assertStringNotContainsString('Menunggu tindakanmu', $view);
     }
 
     public function test_label_dan_alias_tidak_bisa_berbeda(): void
@@ -100,8 +105,66 @@ class CustomerOrderActionsTest extends TestCase
         $chip = CustomerActions::fromCounts($pesanan);
 
         $this->assertSame(1, count($chip));
-        $this->assertSame('Desain menunggu tinjauanmu', $chip[0]['label']);
+        // Label berupa kalimat kerja: yang dibaca pelanggan adalah apa yang
+        // harus ia lakukan, bukan nama keadaan di basis data.
+        $this->assertSame('Tinjau desain', $chip[0]['label']);
         $this->assertSame(2, $chip[0]['jumlah']);
+    }
+
+    public function test_chip_menyebut_siapa_yang_ditunggu(): void
+    {
+        $pesanan = (object) [
+            'rejected_payment_count' => 0,
+            'awaiting_transport_count' => 0,
+            'awaiting_design_count' => 0,
+            'pending_units_count' => 1,
+            'confirmed_units_count' => 0,
+            'done_units_count' => 0,
+            'cancelled_units_count' => 0,
+            'units_count' => 1,
+        ];
+
+        $chip = CustomerActions::chip($pesanan);
+        $this->assertSame('admin', $chip['actor']);
+        $this->assertSame('Menunggu admin', $chip['vocabulary']);
+        $this->assertSame('Konfirmasi unit', $chip['label']);
+
+        // Ada yang bisa dikerjakan pelanggan: itu yang didahulukan.
+        $pesanan->awaiting_design_count = 1;
+        $chip = CustomerActions::chip($pesanan);
+        $this->assertSame('customer', $chip['actor']);
+        $this->assertSame('Menunggu kamu', $chip['vocabulary']);
+        $this->assertSame('Tinjau desain', $chip['label']);
+
+        // Semua papan sudah kembali: chip penutup, bukan chip tugas.
+        $pesanan->awaiting_design_count = 0;
+        $pesanan->pending_units_count = 0;
+        $pesanan->confirmed_units_count = 1;
+        $pesanan->done_units_count = 1;
+        $chip = CustomerActions::chip($pesanan);
+        $this->assertSame('none', $chip['actor']);
+        $this->assertSame('Selesai', $chip['vocabulary']);
+
+        // Belum ada bukti bayar sama sekali: itu tindakan pelanggan.
+        $pesanan->awaiting_design_count = 0;
+        $pesanan->unpaid_units_count = 1;
+        $chip = CustomerActions::chip($pesanan);
+        $this->assertSame('customer', $chip['actor']);
+        $this->assertSame('Kirim bukti bayar', $chip['label']);
+
+        // Terkonfirmasi tetapi chip tidak bisa membuktikan siapa yang ditunggu
+        // (mungkin pelanggan belum mencicil): sebut "Sedang berjalan", jangan
+        // menulis "Menunggu admin" yang bisa salah.
+        $pesanan->unpaid_units_count = 0;
+        $pesanan->pending_units_count = 0;
+        $pesanan->confirmed_units_count = 1;
+        $pesanan->done_units_count = 0;
+        $chip = CustomerActions::chip($pesanan);
+        $this->assertSame('none', $chip['actor']);
+        $this->assertSame('Sedang berjalan', $chip['vocabulary']);
+
+        // Tidak ada unit: tidak ada chip.
+        $this->assertNull(CustomerActions::chip((object) []));
     }
 
     public function test_css_chip_dan_sasaran_sentuhnya_ada(): void

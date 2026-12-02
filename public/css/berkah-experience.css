@@ -3212,6 +3212,40 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
     text-decoration: none;
 }
 
+/* Warna chip mengikuti siapa yang ditunggu, bukan hanya "ada sesuatu".
+   Dulu semua chip merah, sehingga "menunggu admin" terlihat sama seperti
+   "menunggu kamu" — pelanggan menekan kartu berharap menemukan tombol. */
+.bk-order-actions[data-tone="admin"] {
+    background: #f6f1ef;
+    border-color: #e7dcd8;
+}
+
+.bk-order-actions[data-tone="admin"] .bk-order-actions__title { color: #6f5257; }
+.bk-order-actions[data-tone="admin"] .bk-order-actions__list a { color: #5f4348; border-color: #e4d7d2; }
+
+.bk-order-actions[data-tone="jalan"] {
+    background: #f6f1ef;
+    border-color: #e7dcd8;
+}
+
+.bk-order-actions[data-tone="jalan"] .bk-order-actions__title { color: #6f5257; }
+.bk-order-actions[data-tone="jalan"] .bk-order-actions__list a { color: #5f4348; border-color: #e4d7d2; }
+
+.bk-order-actions[data-tone="selesai"] {
+    background: #eef6f1;
+    border-color: #d6e8dd;
+}
+
+.bk-order-actions[data-tone="selesai"] .bk-order-actions__title { color: #276a4e; }
+.bk-order-actions[data-tone="selesai"] .bk-order-actions__list a { color: #276a4e; border-color: #d3e6da; }
+
+.bk-order-actions[data-tone="batal"] {
+    background: #f8f1f0;
+    border-color: #ead9d5;
+}
+
+.bk-order-actions[data-tone="batal"] .bk-order-actions__title { color: #7c4a45; }
+
 .bk-order-actions__list a:focus-visible {
     outline: 3px solid #bc5b75;
     outline-offset: 3px;
@@ -3478,3 +3512,127 @@ html[data-theme="dark"] .bk-experience .grid .bk-product-card {
 html[data-theme="dark"] .bk-gallery__thumb { background: #2a1418; border-color: #3c232a; }
 html[data-theme="dark"] .bk-gallery__thumb:hover { border-color: #a84a63; }
 html[data-theme="dark"] .bk-hero-price { background: rgba(255, 255, 255, .08); }
+
+/* --------------------------------------------------------------------------
+   Langkah berikutnya (UnitJourney, putaran 56)
+   --------------------------------------------------------------------------
+   Satu kosakata (siapa yang ditunggu), satu tahap, satu kalimat kerja, satu
+   tombol. Sebelumnya blok ini rantai `@if` yang bisa memuat empat ajakan
+   sekaligus, jadi tidak ada yang terasa sebagai langkah.
+   -------------------------------------------------------------------------- */
+.bk-journey {
+    display: grid;
+    gap: 6px;
+    margin: 18px 0 8px;
+    padding: 18px 20px;
+    border: 1px solid var(--bk-line);
+    border-left: 4px solid var(--bk-wine);
+    border-radius: 18px;
+    background: #fffaf7;
+}
+
+.bk-journey__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.bk-journey__vocabulary {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bk-wine);
+    color: #fff;
+    font-size: var(--bk-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.bk-journey__stage {
+    font-size: var(--bk-fs-2xs);
+    font-weight: 700;
+    color: #715b60;
+}
+
+.bk-journey__title {
+    margin: 2px 0 0 !important;
+    font-size: 1.15rem;
+    line-height: 1.3;
+}
+
+.bk-journey__why {
+    margin: 0;
+    color: #5d4348;
+    line-height: 1.6;
+    max-width: 62ch;
+}
+
+.bk-journey__deadline {
+    margin: 0;
+    font-size: var(--bk-fs-xs);
+    color: #6f4b52;
+}
+
+.bk-journey__note {
+    font-size: var(--bk-fs-2xs);
+    margin: 4px 0 0;
+}
+
+.bk-journey__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.bk-journey__actions form { margin: 0; }
+
+/* Satu baris di kartu papan pada halaman pesanan: langkah berikutnya dan siapa
+   yang ditunggu, tanpa rantai `@if` yang bisa memunculkan tiga kalimat. */
+.bk-unit-next {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin: 4px 0 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #fdf2f5;
+    border: 1px solid #f0dbe1;
+    font-size: var(--bk-fs-xs);
+    color: #5d4348;
+}
+
+.bk-unit-next strong { color: var(--bk-wine); font-size: var(--bk-fs-sm); }
+.bk-unit-next__deadline { color: #6f4b52; font-size: var(--bk-fs-2xs); }
+.bk-unit-next[data-tone="admin"] { background: #f6f1ef; border-color: #e7dcd8; }
+.bk-unit-next[data-tone="admin"] strong { color: #5f4348; }
+.bk-unit-next[data-tone="selesai"] { background: #eef6f1; border-color: #d6e8dd; }
+.bk-unit-next[data-tone="selesai"] strong { color: #276a4e; }
+.bk-unit-next[data-tone="batal"] { background: #f8f1f0; border-color: #ead9d5; }
+.bk-unit-next[data-tone="batal"] strong { color: #7c4a45; }
+
+.bk-journey__wa {
+    font-size: var(--bk-fs-xs);
+    font-weight: 700;
+    color: #6d4a53;
+    text-underline-offset: 3px;
+}
+
+/* Menunggu admin / selesai / dibatalkan: aksen berubah, teksnya tetap. */
+.bk-journey[data-tone="admin"] { border-left-color: #8a5b64; }
+.bk-journey[data-tone="admin"] .bk-journey__vocabulary { background: #7b5a63; }
+.bk-journey[data-tone="selesai"] { border-left-color: #2f7a5b; }
+.bk-journey[data-tone="selesai"] .bk-journey__vocabulary { background: #2f7a5b; }
+.bk-journey[data-tone="batal"] { border-left-color: #8b2e2a; background: #fdf5f3; }
+.bk-journey[data-tone="batal"] .bk-journey__vocabulary { background: #8b2e2a; }
+
+@media (max-width: 560px) {
+    .bk-journey { padding: 14px 16px; }
+    .bk-journey__title { font-size: 1.05rem; }
+    .bk-journey__actions > .btn,
+    .bk-journey__actions > form > .btn { width: 100%; }
+}

@@ -47,17 +47,22 @@
                     @endif
                 @endforeach
             </div>
-            @php $tindakan = \App\Support\CustomerActions::fromCounts($order); @endphp
-            @if($tindakan)
-                {{-- Keadaan yang menunggu jawaban pelanggan, disebut langsung di
-                     kartu. Sebelumnya penanda ini hanya ada di beranda, jadi
-                     daftar pesanan menyembunyikan pekerjaan yang tertunda. --}}
-                <div class="bk-order-actions">
-                    <p class="bk-order-actions__title">Menunggu tindakanmu</p>
+            @php
+                /* Satu chip per pesanan: siapa yang ditunggu pesanan ini.
+                   Kosakatanya milik `UnitJourney` — "Menunggu kamu" hanya bila
+                   ada satu hal yang bisa dikerjakan pelanggan; bila yang
+                   ditunggu admin, chip berkata begitu supaya pelanggan berhenti
+                   mencari tombol yang tidak ada. Angkanya dari `withCount`,
+                   jadi daftar tetap ringan (tidak memuat unit lengkap). */
+                $chipPesanan = \App\Support\CustomerActions::chip($order);
+            @endphp
+            @if($chipPesanan)
+                <div class="bk-order-actions" data-tone="{{ $chipPesanan['tone'] }}">
+                    <p class="bk-order-actions__title">{{ $chipPesanan['vocabulary'] }}</p>
                     <p class="bk-order-actions__list">
-                        @foreach($tindakan as $aksi)
-                            <a href="{{ route('rental.orders.show', $order) }}">{{ $aksi['label'] }}@if($aksi['jumlah'] > 1) · {{ $aksi['jumlah'] }} unit @endif</a>
-                        @endforeach
+                        <a href="{{ route('rental.orders.show', $order) }}">
+                            {{ $chipPesanan['label'] }}@if($chipPesanan['jumlah'] > 1) · {{ $chipPesanan['jumlah'] }} papan @endif
+                        </a>
                     </p>
                 </div>
             @endif

@@ -121,7 +121,8 @@ class UnitStateTest extends TestCase
 
         // Satu kueri per antrean: tidak ada lagi salinan definisi di controller.
         $sumber = (string) file_get_contents(app_path('Support/AdminQueues.php'));
-        $this->assertSame(7, substr_count($sumber, '=> RentalOrderUnit::') + substr_count($sumber, '=> RentalPayment::'),
+        // Delapan = enam tahap alur + pembatalan penjual + antrean "hari ini".
+        $this->assertSame(8, substr_count($sumber, '=> RentalOrderUnit::') + substr_count($sumber, '=> RentalPayment::'),
             'Setiap antrean harus punya tepat satu definisi kueri.');
     }
 

@@ -186,6 +186,30 @@ class RentalOrderUnit extends Model
             ->whereHas('payments', fn ($q) => $q->where('status', 'rejected'));
     }
 
+    /**
+     * Unit terkonfirmasi yang belum punya bukti bayar sama sekali.
+     *
+     * Dipakai chip daftar pesanan: tanpa ini, pesanan yang menunggu pembayaran
+     * pertama terlihat seperti "menunggu admin", padahal yang harus bergerak
+     * adalah pelanggan. Ongkos yang belum disetujui dikecualikan karena
+     * tagihannya belum final — unit seperti itu menunggu ongkos, bukan bayar.
+     *
+     * Sengaja hanya keadaan "belum ada bukti": membandingkan nominal terverifikasi
+     * dengan tagihan di dalam `withCount` akan memerlukan subkueri agregat, dan
+     * halaman daftar harus tetap satu kueri. Unit yang sudah mencicil tetap
+     * terlihat lengkap di halaman pesanan dan halaman unitnya.
+     */
+    public function scopeAwaitingFirstPayment($query)
+    {
+        return $query->where('status', self::STATUS_CONFIRMED)
+            ->where('progress', '!=', 'returned')
+            ->whereDoesntHave('payments')
+            ->where(fn ($q) => $q->where(fn ($s) => $s
+                ->where('delivery_method', '!=', 'delivery')
+                ->where('return_method', '!=', 'collection'))
+                ->orWhereNotNull('transport_approved_at'));
+    }
+
     public function previews(): HasMany { return $this->hasMany(RentalDesignPreview::class)->orderByDesc('version'); }
     /** Item tambahan yang dipilih pelanggan untuk unit ini. */
     public function addons(): HasMany { return $this->hasMany(RentalOrderUnitAddon::class)->orderBy('id'); }

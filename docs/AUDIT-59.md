@@ -3359,3 +3359,127 @@ php artisan config:clear
    verifikasi terakhir" menyebut jumlah berhasil dan alasan yang dilewati.
 4. **Angka**: bandingkan chip dasbor dengan judul di daftar pesanan; keduanya
    harus menyebut jumlah tugas dan unit yang sama.
+
+---
+
+## 57. Satu jawaban untuk "sekarang siapa?" — `UnitJourney` (22 Nov 2026)
+
+Lanjutan §54–§56, dan pelaksanaan `docs/ALUR-PESANAN-USULAN.md` butir 2, 3,
+5, 6, serta §7.7.
+
+### 57.1 Masalahnya: empat salinan satu jawaban
+
+Pertanyaan "sekarang bola di tangan siapa?" dijawab di empat tempat berbeda:
+
+| Tempat | Bentuk |
+| --- | --- |
+| `rental/unit.blade.php` | blok `notice` **2.914 karakter**: rantai `@if` yang bisa memuat empat ajakan sekaligus |
+| `rental/index.blade.php` | tiga chip "Menunggu tindakanmu" dari `CustomerActions::fromCounts()` |
+| `admin-next-step.blade.php` | panel langkah dengan tabel label sendiri (`$nextStepLabels`, `$nextStepHints`) |
+| `RentalWhatsApp::state()` | kalimat status untuk pesan WhatsApp |
+
+Keempatnya bisa berbeda tanpa ada yang sadar: pelanggan membaca "Menunggu
+tindakanmu" untuk unit yang di panel admin tidak punya tugas, dan pesan WA bisa
+bilang "sedang dikerjakan" untuk unit yang sebenarnya menunggu bukti bayar.
+
+### 57.2 Yang dikerjakan
+
+1. **`app/Support/UnitJourney.php`** — 14 aturan berurutan (13 dari usulan,
+   dengan ongkos dipisah menjadi "belum ditawar" = admin dan "belum disetujui" =
+   pelanggan). Aturan pertama yang cocok menang. Intinya murni
+   (`fromFacts()`), jadi diuji tanpa basis data; pembungkusnya (`facts()`)
+   memuat relasi lewat `loadMissing`.
+2. **Kosakata**: `Menunggu kamu` / `Menunggu admin` / `Selesai` / `Dibatalkan`
+   untuk pelanggan, dan `Menunggu pelanggan` / `Giliranmu` / `Selesai` untuk
+   admin — lewat `vocabularyFor($actor, $audiens)`. Tahap rinci tetap ada, tetapi
+   dicetak stepper ("Tahap N dari 5"), tidak diulang di blok journey.
+3. **Halaman unit**: blok 2.914 karakter diganti `@include('rental._journey')`
+   (≈1.900 karakter template, satu tombol utama + tautan sekunder). Unit batal
+   yang masih boleh membayar terlambat tetap mendapat tombol "Pesan ulang".
+4. **Daftar pesanan pelanggan**: satu chip per pesanan dari
+   `CustomerActions::chip()` — "Menunggu kamu" hanya bila benar-benar ada satu
+   hal yang bisa dikerjakan, "Menunggu admin" bila bola di admin. Warna chip
+   mengikuti `data-tone` (kamu / admin / selesai / batal).
+5. **Panel admin**: judul dan sebab dibaca dari `UnitJourney`; tabel label lokal
+   dihapus, diganti `UnitJourney::PROGRESS_ACTIONS`. Penghalang tombol tetap
+   dihitung dari aturan server (`RentalProgressController`), jadi admin tidak
+   pernah menekan tombol yang pasti ditolak.
+6. **`RentalWhatsApp::state()`** memakai `UnitJourney` (kata benda: keadaan, bukan
+   perintah), sehingga isi pesan tidak lagi punya aturan sendiri.
+7. **§7.7 diputuskan**: batal saat pengerjaan (DP menutup bahan), pembatalan oleh
+   penjual mencatat pengembalian manual, papan lewat tanggal kembali diarahkan
+   menghubungi pelanggan lebih dulu, dan panel konfirmasi menyebut sisa unit.
+8. **DP minimal**: `DepositPolicy` — 30% dengan lantai Rp 10.000, atau lunas.
+   Ditegakkan di `RentalPaymentController::store()` hanya untuk pembayaran
+   pertama, dan disebut di form (teks + `min` pada input).
+9. **Antrean "hari ini"**: `AdminQueues` aturan `today` + panel `adm-dayqueue` di
+   puncak daftar pesanan (tombol cepat hanya untuk langkah yang boleh ditekan),
+   filter `?status=today`, dan tautan dari kartu "Hari ini" di dasbor.
+10. **Reveal**: jeda berhenti di delapan kartu (`if (index < 8)`), kartu
+    kesembilan dan seterusnya memakai `data-adm-reveal-fast` (tanpa jeda).
+11. **Kartu papan di halaman pesanan** juga memakai journey: rantai `@if` yang
+    bisa memunculkan tiga kalimat sekaligus diganti satu baris
+    "Langkah · siapa yang ditunggu · tenggat". Relasi yang dibaca journey
+    dimuat sekali di `show()` (tanpa kueri per unit).
+12. **Pembayaran pertama** masuk hitungan chip daftar lewat scope baru
+    `RentalOrderUnit::awaitingFirstPayment()`; untuk sisa yang tidak bisa
+    dibuktikan dari `withCount`, chip memakai kata netral **Sedang berjalan**
+    alih-alih menebak "Menunggu admin".
+
+### 57.3 Yang belum dikerjakan (jujur)
+
+- **Urutan bagian di halaman unit** masih seperti dulu (usulan §3.3). Memindahkan
+  blok di DOM memerlukan pemecahan halaman menjadi partial yang lebih besar; itu
+  pekerjaan tersendiri dan belum diuji di mesin pemilik.
+- **Judul notifikasi** belum membaca `UnitJourney`: `RentalNotifications` masih
+  memakai kalimat sendiri. Tidak berbahaya (notifikasi hanya menyebut peristiwa),
+  tetapi belum satu sumber.
+- Daftar pesanan pelanggan tetap memakai `withCount` (lihat catatan di
+  `docs/ALUR-PESANAN-USULAN.md` §2), karena memuat unit lengkap untuk 20 kartu
+  akan menambah banyak kueri.
+
+### 57.4 Tes
+
+Baru: `UnitJourneyTest` — 27 tes / **189 pernyataan**, tanpa basis data:
+14 aturan, kosakata dua audiens, rentang tahap 1–5, tidak ada keadaan tanpa
+jawaban, DP minimal, dan pemeriksaan bahwa empat layar benar-benar membaca
+`UnitJourney` (bukan salinan).
+
+Diperbarui: `CustomerOrderActionsTest` (chip kini satu per pesanan + tes
+`chip()`), `AdminFlowTest` (label tindakan pindah ke `PROGRESS_ACTIONS`),
+`AdminQueueNumbersTest` dan `UnitStateTest` (delapan aturan antrean: enam tahap +
+pembatalan penjual + hari ini).
+
+Suite penuh: **5134 lolos, 9 gagal, 7 dilewati**. Sembilan kegagalan itu seluruhnya
+keterbatasan harness (`Carbon`, `route()`, `Storage`, `Notification`, `artisan()`
+tidak dimuat) ditambah `TaglineSourceTest`, yang gagal karena harness mengganti
+`config()` dengan nilai bawaan kosong — bukan karena tagline hilang.
+`tools/lint-blade.php`: **94 view, 0 galat sintaks**.
+
+### 57.5 Cara memeriksa di mesin pemilik
+
+```powershell
+cd "D:\Berkah kreatif\berkah-preview"
+git pull --ff-only origin arena/abd2ecb2-simalun-final
+php artisan config:clear
+php artisan view:clear
+php artisan schedule:work
+```
+
+1. **Halaman unit pelanggan** → blok paling atas hanya memuat satu pil
+   ("Menunggu kamu" atau "Menunggu admin"), satu kalimat kerja, satu tombol.
+   Stepper di atasnya tetap menyebut "Tahap N dari 5".
+2. **Daftar pesanan pelanggan** → tiap kartu punya satu chip. Pesanan yang
+   menunggu admin berwarna netral dan berkata "Menunggu admin" — tidak ada
+   tombol yang tidak ada.
+3. **Daftar pesanan admin** → panel **Hari ini** di puncak (bila ada pekerjaan
+   bertanggal). Tombol cepat hanya muncul untuk unit yang boleh ditandai.
+   Coba `?status=today`.
+4. **Panel konfirmasi** → buka satu pesanan berstatus menunggu; panelnya
+   menyebut "Sisa unit untuk … termasuk unit ini".
+5. **DP minimal** → buka unit yang belum dibayar, isi nominal Rp 1.000 → ditolak
+   dengan pesan "Pembayaran pertama minimal Rp …".
+6. **Batal saat dikerjakan** → unit `progress = production` kini punya bagian
+   "Batalkan unit ini" dengan peringatan bahwa DP menutup bahan.
+7. **Animasi** → gulir daftar 20 pesanan; kartu kesembilan dan seterusnya muncul
+   tanpa jeda tambahan.

@@ -12,19 +12,11 @@
 | dan stepper tetap ada di lipatan bawah, tanpa tombol duplikat.
 --}}
 @php
-    $nextStepLabels = [
-        'waiting' => 'Mulai pengerjaan',
-        'production' => 'Tandai siap diserahkan',
-        'ready' => 'Tandai sudah diserahkan',
-        'handed_over' => 'Tandai sudah dikembalikan',
-    ];
-    $nextStepHints = [
-        'waiting' => 'Butuh pratinjau desain terbaru yang disetujui pelanggan, atau keputusan "lanjut dengan catatan" setelah tenggat respons desain lewat.',
-        'production' => 'Tandai setelah papan benar-benar selesai dikerjakan; pelanggan langsung menerima kabar.',
-        'ready' => 'Serah terima butuh desain yang disetujui dan pembayaran lunas terverifikasi.',
-        'handed_over' => 'Tandai setelah papan kembali diterima. Setelah ini unit dianggap selesai.',
-    ];
-    $nextStep = $unit->status === 'confirmed' ? ($nextStepLabels[$unit->progress] ?? null) : null;
+    // Label tombol pengerjaan datang dari `UnitJourney::PROGRESS_ACTIONS`:
+    // satu tabel untuk panel admin dan halaman pelanggan.
+    $nextStep = $unit->status === 'confirmed'
+        ? (\App\Support\UnitJourney::PROGRESS_ACTIONS[$unit->progress]['label'] ?? null)
+        : null;
 
     // Alasan tombol belum bisa dipakai, dihitung dari aturan yang sama dengan
     // RentalProgressController supaya admin tidak menekan tombol lalu ditolak.
@@ -55,38 +47,74 @@
         && ($unit->cancel_code === 'payment_timeout'
             ? $deadlinePolicy->withinGrace($unit)
             : now('Asia/Jakarta')->toDateString() <= $unit->starts_on->toDateString());
+
+    // Satu jawaban untuk "apa langkah berikutnya": kelas yang sama yang dipakai
+    // halaman pelanggan. Sebelumnya panel ini punya salinan aturannya sendiri,
+    // jadi judulnya bisa menjanjikan tombol yang ternyata tidak bisa ditekan.
+    $journey = \App\Support\UnitJourney::for($unit);
+    $journeyJudul = $unit->status === 'cancelled'
+        ? ($bisaLanjut ? 'Lanjutkan unit yang dibatalkan' : 'Unit dibatalkan')
+        : $journey['label'];
+    $journeyVocab = \App\Support\UnitJourney::vocabularyFor($journey['actor'], 'admin');
+
+    // §7.7: panel konfirmasi menyebut sisa unit untuk tanggal ini. Stok dihitung
+    // lewat `RentalAvailability` — sumber yang sama dengan penjaga konfirmasi —
+    // supaya admin melihat angka yang benar-benar dipakai sistem, bukan
+    // perkiraan dari jumlah pesanan di layar.
+    $sisaUntukTanggal = null;
+    if ($unit->status === 'pending' && $unit->starts_on && $unit->ends_on && $unit->product) {
+        $sisaUntukTanggal = app(\App\Services\RentalAvailability::class)->minimumAvailable(
+            $unit->product,
+            $unit->starts_on->toDateString(),
+            $unit->ends_on->toDateString(),
+        );
+    }
+
+    // Papan yang lewat tanggal kembali: admin diarahkan menghubungi pelanggan
+    // lebih dulu, bukan langsung menandai "kembali" tanpa kabar.
+    $pelangganWa = $unit->progress === 'handed_over'
+        ? \App\Support\RentalWhatsApp::customerLink($unit->order, $unit)
+        : null;
 @endphp
 
 <div class="adm-next {{ $nextStepBlocker ? 'adm-next--blocked' : '' }}" data-adm-reveal="next">
     <div class="adm-next__body">
-        <span class="adm-kicker">Langkah berikutnya</span>
-
-        @if($unit->status === 'pending')
-            <p class="adm-next__title">Konfirmasi unit</p>
-            <p class="adm-help adm-flat">Konfirmasi mencadangkan stok untuk tanggal ini. Setelah dikonfirmasi, unit masuk antrean pengerjaan.</p>
-        @elseif($unit->status === 'cancelled')
-            <p class="adm-next__title">{{ $bisaLanjut ? 'Lanjutkan unit yang dibatalkan' : 'Unit dibatalkan' }}</p>
-            @if($bisaLanjut)
-                <p class="adm-help adm-flat">Stok perlu dicek ulang. {{ $unit->status_before_cancel === 'pending' ? 'Unit kembali menunggu konfirmasi.' : 'Unit kembali dikonfirmasi bila pembayaran lunas dan stok tersedia.' }}</p>
-            @else
-                {{-- Alasan lengkap sudah tercetak di bagian bawah; jangan diulang di sini. --}}
-                <p class="adm-help adm-flat">
-                    Alasan dan tanggung jawab tercatat di bagian bawah halaman.
-                    @if($unit->status_before_cancel) Batas melanjutkan sudah terlewati, jadi unit tidak bisa dibuka kembali. @endif
-                </p>
-            @endif
-        @elseif($nextStep)
-            <p class="adm-next__title">{{ $nextStep }}</p>
-            <p class="adm-help adm-flat">{{ $nextStepHints[$unit->progress] ?? '' }}</p>
-            @if($nextStepBlocker)
-                <p class="adm-note adm-note--warn adm-flat adm-next__blocker" id="blocker-{{ $unit->id }}">
-                    {{ $nextStepBlocker }}
-                    <a href="#{{ $nextStepAnchor }}-{{ $unit->id }}">{{ $nextStepAnchorLabel }}</a>
-                </p>
-            @endif
-        @else
-            <p class="adm-next__title">Tidak ada tindakan tersisa</p>
-            <p class="adm-help adm-flat">Pengerjaan unit ini sudah selesai.</p>
+        <span class="adm-kicker">Langkah berikutnya · {{ $journeyVocab }}</span>
+        <p class="adm-next__title">{{ $journeyJudul }}</p>
+        <p class="adm-help adm-flat">{{ $journey['why'] }}</p>
+        @if($journey['deadline_label'])
+            <p class="adm-help adm-flat">
+                <strong>{{ $journey['deadline_label'] }}:</strong> {{ $journey['deadline_teks'] }}
+            </p>
+        @endif
+        @if($unit->status === 'pending' && $sisaUntukTanggal !== null)
+            <p class="adm-help adm-flat">
+                Sisa unit untuk {{ $unit->starts_on->format('d/m/Y') }}–{{ $unit->ends_on->format('d/m/Y') }}:
+                <strong>{{ $sisaUntukTanggal }}</strong> termasuk unit ini.
+                @if($sisaUntukTanggal < 1)
+                    <span class="adm-note adm-note--warn adm-flat">Stok untuk tanggal ini habis; konfirmasi akan ditolak sampai ada unit kembali.</span>
+                @endif
+            </p>
+        @endif
+        @if($unit->status === 'cancelled' && $bisaLanjut)
+            <p class="adm-help adm-flat">
+                Stok perlu dicek ulang. {{ $unit->status_before_cancel === 'pending' ? 'Unit kembali menunggu konfirmasi.' : 'Unit kembali dikonfirmasi bila pembayaran lunas dan stok tersedia.' }}
+            </p>
+        @endif
+        @if($journey['actor'] === 'customer' && $nextStep && ! $nextStepBlocker)
+            {{-- Dua hal bisa berjalan sekaligus: pelanggan membayar, admin mulai
+                 mengerjakan (pengerjaan hanya mensyaratkan desain disetujui).
+                 Dulu panel hanya menyebut satu, sehingga admin menunggu
+                 pembayaran yang sebenarnya tidak menghalangi apa pun. --}}
+            <p class="adm-help adm-flat">
+                Pengerjaan tidak menunggu pelunasan: tombol <strong>{{ $nextStep }}</strong> di bawah sudah bisa dipakai sekarang.
+            </p>
+        @endif
+        @if($nextStepBlocker)
+            <p class="adm-note adm-note--warn adm-flat adm-next__blocker" id="blocker-{{ $unit->id }}">
+                {{ $nextStepBlocker }}
+                <a href="#{{ $nextStepAnchor }}-{{ $unit->id }}">{{ $nextStepAnchorLabel }}</a>
+            </p>
         @endif
     </div>
 
@@ -133,6 +161,9 @@
                 <div class="adm-row adm-row--tight">
                     <button class="btn" type="submit" @if($nextStepBlocker) disabled aria-describedby="blocker-{{ $unit->id }}" @endif>{{ $nextStep }}</button>
                     <a class="adm-btn adm-btn--ghost adm-btn--sm" href="#riwayat-{{ $unit->id }}">Riwayat</a>
+                    @if($pelangganWa)
+                        <a class="adm-btn adm-btn--ghost adm-btn--sm" href="{{ $pelangganWa }}" target="_blank" rel="noopener noreferrer">Hubungi pelanggan</a>
+                    @endif
                 </div>
             </form>
         @else

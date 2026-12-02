@@ -37,6 +37,14 @@ class RentalPaymentController extends Controller
                 if ($total === null) throw ValidationException::withMessages(['payment' => 'Setujui penawaran ongkos terlebih dahulu.']);
                 $allocated = $unit->allocatedNet();
                 if ($allocated + $data['amount'] > $total) throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan, termasuk bukti yang menunggu verifikasi.']);
+
+                // DP minimum hanya berlaku untuk pembayaran pertama. Pelunasan
+                // sekaligus selalu boleh; cicilan kedua dan seterusnya bebas.
+                if ($allocated === 0 && ! \App\Support\DepositPolicy::acceptsFirstPayment((int) $data['amount'], (int) $total)) {
+                    throw ValidationException::withMessages(['amount' => 'Pembayaran pertama minimal '
+                        .\App\Support\DepositPolicy::labelFor((int) $total).' ('
+                        .\App\Support\DepositPolicy::PERCENT.'% dari total). Boleh langsung lunas.']);
+                }
                 $unit->payments()->create(['amount' => $data['amount'], 'proof_path' => $path, 'submitted_at' => $submittedAt]);
                 app(RentalNotifications::class)->adminsForUnit($unit, 'Bukti pembayaran baru', 'Bukti pembayaran unit '.$unit->product_name.' menunggu pemeriksaan.');
             });

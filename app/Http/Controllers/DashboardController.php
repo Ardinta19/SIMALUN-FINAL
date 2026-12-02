@@ -214,6 +214,10 @@ class DashboardController extends Controller
         $hariIniTerima = RentalOrderUnit::where('status', 'confirmed')->where('starts_on', $hariIni->toDateString())->count();
         $hariIniKembali = RentalOrderUnit::where('status', 'confirmed')->where('ends_on', $hariIni->toDateString())->count();
         $hariIniAcara = RentalOrderUnit::where('status', 'confirmed')->where('event_on', $hariIni->toDateString())->count();
+        // Angka panel "Hari ini" di daftar pesanan: pekerjaan yang bisa langsung
+        // ditandai hari ini (serah terima siap + pengembalian jatuh tempo),
+        // dihitung lewat definisi antrean yang sama.
+        $hariIniAntrean = \App\Support\AdminQueues::rule('today')['count'];
         $hariIniLabel = $hariIni->locale('id')->translatedFormat('l, d F Y');
 
         return view('roles.admin.dashboard', compact(
@@ -221,7 +225,7 @@ class DashboardController extends Controller
             'rentalWaitingDesign', 'rentalWaitingTransport', 'rentalWaitingGrace', 'rentalReturnOverdue',
             'rentalWaitingDesignSince', 'rentalWaitingTransportSince', 'rentalWaitingGraceNearest', 'recentRentalOrders',
             'rentalPendingNearest', 'paymentPendingOldest',
-            'hariIni', 'hariIniTerima', 'hariIniKembali', 'hariIniAcara', 'hariIniLabel',
+            'hariIni', 'hariIniTerima', 'hariIniKembali', 'hariIniAcara', 'hariIniLabel', 'hariIniAntrean',
             'pemasukanHari', 'pengeluaranHari', 'pemasukanBulan', 'pengeluaranBulan',
             'arusHarian', 'arusBulanan', 'arusPuncak', 'arusMasukTujuhHari', 'arusKeluarTujuhHari', 'arusKemarin',
             'stokTotal', 'papanKeluar', 'pemakaianPersen',

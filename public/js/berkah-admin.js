@@ -49,12 +49,25 @@
     /* ---------------------------------------------------------------------
        1. Reveal bertahap
        ------------------------------------------------------------------ */
+    /* Jeda antar kartu dibatasi delapan kartu (8 x 65 ms = 520 ms).
+       Sebelumnya batasnya 12, jadi kartu terakhir baru mulai muncul 780 ms
+       setelah kartu pertama — dan pada daftar 20 pesanan itu berarti kartu di
+       bawah terasa "menyusul" jauh setelah halaman selesai digambar. Kartu
+       kesembilan dan seterusnya muncul tanpa jeda tambahan: saat itulah
+       pengguna sudah menggulir, dan menunggu hanya terasa seperti halaman
+       yang belum selesai dimuat. */
     function markStagger(scope) {
         var groups = {};
         each('[data-adm-reveal]', scope, function (el) {
             var key = el.getAttribute('data-adm-reveal') || 'default';
             var index = groups[key] || 0;
-            el.style.setProperty('--adm-i', Math.min(index, 12));
+            if (index < 8) {
+                el.style.setProperty('--adm-i', index);
+                el.removeAttribute('data-adm-reveal-fast');
+            } else {
+                el.style.setProperty('--adm-i', 0);
+                el.setAttribute('data-adm-reveal-fast', '');
+            }
             groups[key] = index + 1;
         });
     }

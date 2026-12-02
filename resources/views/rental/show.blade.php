@@ -71,13 +71,18 @@
     <p>@if($unit->starts_on->isSameDay($unit->event_on)) Acara dan penerimaan: {{ $unit->event_on->format('d/m/Y') }} @else Penerimaan: {{ $unit->starts_on->format('d/m/Y') }} · Acara: {{ $unit->event_on->format('d/m/Y') }} @endif · Pengembalian: {{ $unit->ends_on->format('d/m/Y') }}</p>
     <p class="muted">Penerima: {{ $unit->recipient_name }}</p>
     @if($unit->addons->isNotEmpty())<p class="muted">Item tambahan: {{ $unit->addons->map(fn ($addon) => $addon->label())->implode(', ') }} · Rp {{ number_format((int) $unit->addon_amount, 0, ',', '.') }}</p>@endif
-    @if($unit->status === 'pending')<p class="muted">Menunggu konfirmasi admin. Tanggal sudah ditahan sampai tenggat konfirmasi.</p>
-    @elseif($unit->status === 'cancelled')<p class="muted">Unit dibatalkan; buka detail untuk melihat tindak lanjut.</p>
-    @else
-        @if($unit->transportRequired() && $unit->transport_quote !== null && !$unit->transport_approved_at)<p><strong>Ongkos menunggu persetujuanmu.</strong></p>@endif
-        @if($unit->previews->first()?->status === 'pending')<p><strong>Pratinjau desain menunggu responsmu.</strong></p>@endif
-        @if($unit->payments->where('status', 'pending')->isNotEmpty())<p class="muted">Bukti pembayaran sedang diperiksa.</p>@endif
-    @endif
+    @php
+        /* Satu jawaban per papan, sama dengan yang dicetak di halaman unitnya.
+           Dulu kartu ini punya rantai `@if` sendiri: tiga kalimat berbeda bisa
+           muncul bersamaan, dan tidak satu pun berkata siapa yang ditunggu. */
+        $journeyUnit = \App\Support\UnitJourney::for($unit);
+    @endphp
+    <p class="bk-unit-next" data-tone="{{ $journeyUnit['tone'] }}">
+        <strong>{{ \App\Support\UnitJourney::customerLabel($journeyUnit) }}</strong> · {{ $journeyUnit['vocabulary'] }}
+        @if($journeyUnit['deadline_label'])
+            <span class="bk-unit-next__deadline">{{ $journeyUnit['deadline_label'] }}: {{ $journeyUnit['deadline_teks'] }}</span>
+        @endif
+    </p>
     <a class="btn secondary" href="{{ route('rental.orders.unit', [$order, $unit]) }}">Lihat detail unit {{ $loop->iteration }}</a>
 </article>
 @empty<p>Pesanan ini belum memiliki unit.</p>@endforelse

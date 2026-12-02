@@ -357,7 +357,13 @@ class RentalOrderController extends Controller
     public function show(Request $request, RentalOrder $order)
     {
         abort_unless($order->customer_id === $request->user()->id, 403);
-        $order->load(['references', 'units' => fn ($query) => $query->orderBy('id'), 'units.previews', 'units.addons', 'units.payments']);
+        // Relasi yang dibaca `UnitJourney::for()` dimuat sekaligus: kartu tiap
+        // papan kini menyebut langkah berikutnya, dan tanpa eager-load itu
+        // berarti tiga kueri per unit.
+        $order->load(['references', 'units' => fn ($query) => $query->orderBy('id'), 'units.previews', 'units.addons', 'units.payments.refunds', 'units.cancellationEvents', 'units.transportQuoteEvents']);
+        // Relasi balik diisi dari objek yang sudah ada: `units.order` akan
+        // menembak satu kueri per unit untuk data yang sama.
+        $order->units->each(fn (RentalOrderUnit $unit) => $unit->setRelation('order', $order));
         $rating = DB::table('rental_order_reviews')->where('rental_order_id', $order->id)->value('rating');
         $likeShare = DB::table('rental_order_like_shares')->where('rental_order_id', $order->id)->first();
         // Suka dari pengunjung tanpa akun ikut dihitung (OrderAppreciation),
@@ -507,7 +513,7 @@ class RentalOrderController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:160'],
-            'status' => ['nullable', Rule::in(['pending', 'confirmed', 'cancelled', 'payment_pending', 'design_pending', 'review', 'transport_quote', 'transport_approval', 'design_initial', 'design_revision', 'seller_cancelled', 'grace', 'return_overdue'])],
+            'status' => ['nullable', Rule::in(['pending', 'confirmed', 'cancelled', 'payment_pending', 'design_pending', 'review', 'transport_quote', 'transport_approval', 'design_initial', 'design_revision', 'seller_cancelled', 'grace', 'return_overdue', 'today'])],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
             // Urutan daftar: `terbaru` (bawaan), `tenggat` (konfirmasi terdekat),
@@ -535,6 +541,16 @@ class RentalOrderController extends Controller
                     if ($status === 'seller_cancelled') $unit->where('status', 'cancelled')->where('cancel_responsibility', 'seller');
                     if ($status === 'grace') $unit->where('status', 'cancelled')->where('cancel_code', 'payment_timeout')->whereNull('deposit_forfeited_at');
                     if ($status === 'return_overdue') $unit->where('status', 'confirmed')->where('progress', 'handed_over')->where('ends_on', '<', now('Asia/Jakarta')->toDateString());
+                    if ($status === 'today') {
+                        // Definisi "hari ini" hanya ada di `AdminQueues`; di sini
+                        // dijabarkan ulang sebagai kondisi `whereHas` karena
+                        // kuerinya berjalan di dalam relasi `units`.
+                        $hariIni = now('Asia/Jakarta')->toDateString();
+                        $unit->where('status', 'confirmed')
+                            ->where(fn ($q) => $q
+                                ->where(fn ($serah) => $serah->where('progress', 'ready')->where('starts_on', '<=', $hariIni))
+                                ->orWhere(fn ($kembali) => $kembali->where('progress', 'handed_over')->where('ends_on', '<=', $hariIni)));
+                    }
                     if ($status === 'review') $unit->needsPaymentReview();
                     if ($status === 'payment_pending') $unit->whereHas('payments', fn ($payment) => $payment->where('status', 'pending'));
                     if ($status === 'design_pending') $unit->where('status', 'confirmed')->whereHas('previews', fn ($preview) => $preview->where('status', 'pending'));
@@ -563,6 +579,13 @@ class RentalOrderController extends Controller
                 ->orderBy('id'))
             // Tanpa pilihan urutan: antrean konfirmasi memakai tenggat terdekat,
             // selebihnya pesanan terbaru — perilaku lama dipertahankan.
+            // Filter "Hari ini" diurutkan menurut tanggal kerja unitnya, bukan
+            // menurut pesanan terbaru: admin membuka daftar itu untuk tahu mana
+            // yang paling telat, bukan mana yang paling baru dibuat.
+            ->when(($filters['status'] ?? null) === 'today', fn ($query) => $query
+                ->orderByRaw("(select min(case when u.progress = 'handed_over' then u.ends_on else u.starts_on end) from rental_order_units u where u.rental_order_id = rental_orders.id) is null")
+                ->orderByRaw("(select min(case when u.progress = 'handed_over' then u.ends_on else u.starts_on end) from rental_order_units u where u.rental_order_id = rental_orders.id)")
+                ->orderBy('id'))
             ->when(! isset($filters['sort']), fn ($query) => $query->when(
                 ($filters['status'] ?? null) === 'pending',
                 fn ($q) => $q->orderBy('confirmation_deadline')->orderBy('id'),
@@ -590,6 +613,13 @@ class RentalOrderController extends Controller
             ->get();
         $buktiMenungguTotal = \App\Support\AdminQueues::rule('payment')['count'];
 
+        // Panel "Hari ini": pekerjaan yang tanggalnya jatuh hari ini atau sudah
+        // lewat. Dipisahkan dari pil antrean karena pertanyaannya berbeda —
+        // bukan "tahap mana yang menunggu", melainkan "apa yang harus saya
+        // kerjakan hari ini".
+        $antreanHariIni = \App\Support\AdminQueues::today(12);
+        $hariIniTotal = \App\Support\AdminQueues::rule('today')['count'];
+
         // Sisa tagihan untuk semua unit di panel, dalam dua kueri agregat —
         // bukan dua kueri per baris. Rumusnya milik model (`verifiedNetMap()`),
         // jadi angkanya sama dengan yang dipakai saat verifikasi tunggal.
@@ -598,6 +628,7 @@ class RentalOrderController extends Controller
 
         return view('rental.admin', compact(
             'orders', 'filters', 'antrean', 'antreanTotal', 'antreanUnit',
+            'antreanHariIni', 'hariIniTotal',
             'buktiMenunggu', 'buktiMenungguTotal', 'terverifikasiUnit',
         ));
     }
@@ -698,23 +729,67 @@ class RentalOrderController extends Controller
         return back()->with('success', 'Penawaran ongkos ditolak. Admin akan mengirim penawaran baru.');
     }
 
-    /** Pelanggan membatalkan unitnya sendiri sebelum pengerjaan dimulai. */
+    /**
+     * Pelanggan membatalkan unitnya sendiri.
+     *
+     * Keputusan §7.7: pembatalan **tetap boleh** ketika pengerjaan sudah
+     * berjalan, tetapi pelanggan menanggung bahan dan tenaga yang sudah
+     * dipakai — DP tidak dikembalikan. Sebelumnya tombolnya hanya muncul pada
+     * `waiting`, sehingga pelanggan yang ingin batal di tengah pengerjaan
+     * berakhir di WhatsApp, dan pembatalannya dicatat sebagai permintaan
+     * admin tanpa jejak tanggung jawab.
+     *
+     * Papan yang sudah **selesai dikerjakan** atau sudah diserahkan tidak bisa
+     * dibatalkan sendiri: di titik itu seluruh biaya sudah keluar dan papan
+     * mungkin sudah di tangan pelanggan. Alasannya disebut, bukan sekadar
+     * "tidak bisa".
+     */
     public function cancelByCustomer(Request $request, RentalOrderUnit $unit)
     {
         abort_unless($unit->order->customer_id === $request->user()->id, 403);
         $data = $request->validate(['reason' => ['required', 'string', 'max:500'], 'confirmed' => ['accepted']]);
-        DB::transaction(function () use ($request, $unit, $data) {
+        $sedangDikerjakan = false;
+        DB::transaction(function () use ($request, $unit, $data, &$sedangDikerjakan) {
             RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
-            if (! in_array($unit->status, ['pending', 'confirmed'], true) || $unit->progress !== 'waiting') {
-                throw ValidationException::withMessages(['cancel' => 'Unit ini tidak dapat dibatalkan sendiri. Hubungi admin.']);
+
+            if (! in_array($unit->status, ['pending', 'confirmed'], true)) {
+                throw ValidationException::withMessages(['cancel' => 'Unit ini sudah tidak aktif, jadi tidak bisa dibatalkan lagi.']);
             }
-            $unit->cancellationEvents()->create(['action' => 'cancel', 'previous_status' => $unit->status, 'new_status' => 'cancelled', 'note' => $data['reason'], 'responsibility' => 'customer', 'recorded_by' => $request->user()->id]);
+
+            if (! in_array($unit->progress, ['waiting', 'production'], true)) {
+                $pesan = match ($unit->progress) {
+                    'ready' => 'Papan sudah selesai dikerjakan. Pembatalan di titik ini harus lewat admin, karena bahan sudah terpakai seluruhnya.',
+                    'handed_over' => 'Papan sudah diserahkan. Hubungi admin untuk menyelesaikan urusan pengembalian dan pembayaran.',
+                    default => 'Unit ini tidak dapat dibatalkan sendiri. Hubungi admin.',
+                };
+
+                throw ValidationException::withMessages(['cancel' => $pesan]);
+            }
+
+            $sedangDikerjakan = $unit->progress === 'production';
+
+            // Tanggung jawab bahan dicatat di peristiwa pembatalan: itulah
+            // jejak yang dibaca admin saat memutuskan pengembalian dana.
+            $catatan = rtrim((string) $data['reason'], ' .').'. '
+                .($sedangDikerjakan
+                    ? 'Dibatalkan saat pengerjaan berjalan; DP dipakai menutup bahan dan tenaga yang sudah dipakai.'
+                    : 'Dibatalkan sebelum pengerjaan dimulai.');
+
+            $unit->cancellationEvents()->create(['action' => 'cancel', 'previous_status' => $unit->status, 'new_status' => 'cancelled', 'note' => $catatan, 'responsibility' => 'customer', 'recorded_by' => $request->user()->id]);
             $unit->update(['status_before_cancel' => $unit->status, 'status' => 'cancelled', 'cancel_code' => 'customer_request', 'cancel_reason' => $data['reason'], 'cancel_responsibility' => 'customer', 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id]);
-            app(RentalNotifications::class)->customerForUnit($unit, 'Unit dibatalkan', 'Unit '.$unit->product_name.' dibatalkan atas permintaanmu. Admin akan menindaklanjuti pembayaran yang sudah masuk.');
-            app(RentalNotifications::class)->adminsForUnit($unit, 'Pembatalan oleh pelanggan', 'Pelanggan membatalkan unit '.$unit->product_name.'. Alasan: '.rtrim((string) $data['reason'], ' .').'. Periksa pembayaran dan pengembalian dana.');
+
+            app(RentalNotifications::class)->customerForUnit($unit, 'Unit dibatalkan', $sedangDikerjakan
+                ? 'Unit '.$unit->product_name.' dibatalkan. Karena pengerjaan sudah berjalan, DP dipakai menutup bahan; sisa pembayaran di atas DP ditindaklanjuti admin.'
+                : 'Unit '.$unit->product_name.' dibatalkan atas permintaanmu. Admin akan menindaklanjuti pembayaran yang sudah masuk.');
+            app(RentalNotifications::class)->adminsForUnit($unit, 'Pembatalan oleh pelanggan', 'Pelanggan membatalkan unit '.$unit->product_name.'. Alasan: '.rtrim((string) $data['reason'], ' .').'. '
+                .($sedangDikerjakan ? 'Pembatalan terjadi saat pengerjaan berjalan: DP menutup bahan yang sudah dipakai.' : 'Pembatalan terjadi sebelum pengerjaan dimulai.')
+                .' Periksa pembayaran dan pengembalian dana.');
         }, 3);
-        return back()->with('success', 'Unit dibatalkan. DP mengikuti ketentuan; hubungi admin untuk pengembalian dana bila sudah membayar.');
+
+        return back()->with('success', $sedangDikerjakan
+            ? 'Unit dibatalkan. Karena pengerjaan sudah berjalan, DP dipakai menutup bahan; admin akan menghubungi soal sisa pembayaran.'
+            : 'Unit dibatalkan. Bila sudah ada pembayaran, admin akan menghubungi soal pengembalian dana.');
     }
 
     /** Pelanggan memperbaiki data unit sebelum pengerjaan dan sebelum ada pembayaran terverifikasi. */
@@ -801,11 +876,27 @@ class RentalOrderController extends Controller
             // pengembalian dan dari penutupan otomatis, sehingga papan yang
             // masih di tangan pelanggan tidak terpantau lagi.
             if ($unit->progress === 'handed_over') throw ValidationException::withMessages(['unit' => 'Papan sudah diserahkan. Tandai pengembalian lebih dulu sebelum membatalkan unit; pembatalan dapat dilakukan setelah unit tercatat kembali.']);
-            $unit->cancellationEvents()->create(['action' => 'cancel', 'previous_status' => $unit->status, 'new_status' => 'cancelled', 'note' => $data['reason'], 'responsibility' => $data['responsibility'], 'recorded_by' => $request->user()->id]);
+            // Keputusan §7.7: pengembalian dana tetap MANUAL, tetapi tidak boleh
+            // tanpa jejak. Saat pembatalan datang dari penjual (mis. stok habis),
+            // nominal terverifikasi yang harus dikembalikan dicatat di peristiwa
+            // pembatalan, dan pelanggan diberi tahu bahwa uangnya akan kembali
+            // lewat admin — bukan dibiarkan menebak.
+            $terverifikasi = (int) $unit->verifiedNet();
+            $perluKembali = $data['responsibility'] === 'seller' && $terverifikasi > 0;
+            $catatan = $data['reason'];
+
+            if ($perluKembali) {
+                $catatan = rtrim((string) $data['reason'], ' .').'. Pembayaran terverifikasi Rp '
+                    .number_format($terverifikasi, 0, ',', '.').' perlu dikembalikan manual oleh admin.';
+            }
+
+            $unit->cancellationEvents()->create(['action' => 'cancel', 'previous_status' => $unit->status, 'new_status' => 'cancelled', 'note' => $catatan, 'responsibility' => $data['responsibility'], 'recorded_by' => $request->user()->id]);
             $unit->update(['status_before_cancel' => $unit->status, 'cancel_code' => 'manual', 'status' => 'cancelled', 'cancel_reason' => $data['reason'], 'cancel_responsibility' => $data['responsibility'], 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id]);
-            app(RentalNotifications::class)->customerForUnit($unit, 'Unit dibatalkan', 'Unit '.$unit->product_name.' dibatalkan. Lihat detail pesanan.');
+            app(RentalNotifications::class)->customerForUnit($unit, 'Unit dibatalkan', $perluKembali
+                ? 'Unit '.$unit->product_name.' dibatalkan oleh kami. Pembayaran Rp '.number_format($terverifikasi, 0, ',', '.').' akan dikembalikan; admin akan menghubungi untuk prosesnya.'
+                : 'Unit '.$unit->product_name.' dibatalkan. Lihat detail pesanan.');
         });
-        return back()->with('success', 'Unit dibatalkan dan reservasi dilepas. Tindak lanjuti pembayaran dan kewajiban pengembalian jika ada.');
+        return back()->with('success', 'Unit dibatalkan dan reservasi dilepas. Tindak lanjuti pembayaran dan kewajiban pengembalian jika ada — nominal yang harus dikembalikan tercatat di riwayat unit.');
     }
     public function resume(Request $request, RentalOrderUnit $unit)
     {

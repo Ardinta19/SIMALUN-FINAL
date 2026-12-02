@@ -1145,6 +1145,9 @@ html.adm-js [data-adm-reveal].is-in {
     transition-delay: calc(var(--adm-i, 0) * 65ms);
     will-change: auto;
 }
+/* Kartu kesembilan dan seterusnya: muncul tanpa jeda tambahan. */
+html.adm-js [data-adm-reveal].is-in[data-adm-reveal-fast] { transition-delay: 0ms; }
+
 /* Tanpa JS atau saat gerak dikurangi: semua terlihat penuh. */
 html:not(.adm-js) [data-adm-reveal],
 html.adm-reduced [data-adm-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -4804,4 +4807,126 @@ html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
 /* Rincian hasil verifikasi berkelompok: kartu tersendiri di atas panel. */
 .adm-bulk-pay__hasil {
     margin-bottom: var(--adm-gap);
+}
+
+/* ==========================================================================
+   Panel "Hari ini" (putaran 56)
+   --------------------------------------------------------------------------
+   Satu hari kerja, bukan satu tahap alur: serah terima dan pengembalian yang
+   jatuh tempo hari ini atau sebelumnya, urut dari yang paling terlambat.
+   Tombol cepat hanya muncul bila memang boleh ditekan; selebihnya panel
+   menyebut apa yang masih ditunggu (sumbernya `UnitJourney`, bukan tebakan).
+   ========================================================================== */
+.adm-dayqueue {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 22px;
+    padding: var(--adm-space-4);
+    border: 1px solid var(--adm-line);
+    border-left: 3px solid var(--adm-wine);
+    border-radius: var(--adm-r-lg);
+    background: var(--adm-surface-2);
+}
+
+.adm-dayqueue__list {
+    display: grid;
+    gap: 2px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.adm-dayqueue__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--adm-space-3);
+    padding: 10px var(--adm-space-3);
+    border-top: 1px solid var(--adm-line);
+    border-radius: var(--adm-r-sm);
+    transition: background var(--adm-dur-2) var(--adm-ease);
+}
+
+.adm-dayqueue__row:first-child { border-top: 0; }
+.adm-dayqueue__row:hover { background: var(--adm-surface-3); }
+
+.adm-dayqueue__kind {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 2px 10px;
+    border-radius: var(--adm-r-pill);
+    font-size: var(--adm-fs-2xs);
+    font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--adm-wine);
+    background: var(--adm-wine-soft);
+}
+
+.adm-dayqueue__kind--serah {
+    color: var(--adm-wine);
+    background: var(--adm-wine-soft);
+}
+
+.adm-dayqueue__kind--kembali {
+    color: var(--adm-info);
+    background: var(--adm-info-soft);
+}
+
+.adm-dayqueue__info {
+    display: grid;
+    gap: 2px;
+    min-width: 160px;
+    flex: 1 1 220px;
+}
+
+.adm-dayqueue__name {
+    font-size: var(--adm-fs-sm);
+    font-weight: 700;
+    color: var(--adm-ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.adm-dayqueue__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.adm-dayqueue__name:focus-visible { outline: 2px solid var(--adm-wine); outline-offset: 2px; }
+
+.adm-dayqueue__meta {
+    font-size: var(--adm-fs-2xs);
+    color: var(--adm-ink-3);
+    overflow-wrap: anywhere;
+}
+
+.adm-dayqueue__when {
+    flex: none;
+    font-size: var(--adm-fs-2xs);
+    font-weight: 800;
+    color: var(--adm-ink-2);
+    white-space: nowrap;
+}
+
+.adm-dayqueue__when.is-late { color: var(--adm-danger); }
+
+.adm-dayqueue__action { margin: 0; }
+.adm-dayqueue__wait {
+    flex: none;
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    color: var(--adm-ink-2);
+    max-width: 26ch;
+}
+
+.adm-dayqueue__more {
+    margin: 4px 0 0;
+    font-size: var(--adm-fs-xs);
+    font-weight: 700;
+}
+
+@media (max-width: 620px) {
+    .adm-dayqueue__row { align-items: flex-start; }
+    .adm-dayqueue__info { flex-basis: 100%; }
+    .adm-dayqueue__action,
+    .adm-dayqueue__action .adm-btn { width: 100%; }
+    .adm-dayqueue__wait { max-width: none; }
 }

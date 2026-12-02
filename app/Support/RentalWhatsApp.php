@@ -41,36 +41,37 @@ class RentalWhatsApp
     }
 
     /**
-     * Ringkasan keadaan unit dalam bahasa sehari-hari, dipakai kedua arah chat.
-     * Sengaja tidak memuat data sensitif (nominal pembayaran, alamat lengkap).
+     * Ringkasan keadaan unit untuk kedua arah chat.
+     *
+     * Dulu fungsi ini adalah salinan ketiga aturan alur (setelah panel
+     * pelanggan dan panel admin), sehingga admin bisa mengirim pesan "sedang
+     * dikerjakan" untuk unit yang sebenarnya menunggu bukti bayar. Sekarang
+     * kalimatnya diturunkan dari `UnitJourney` — satu tempat yang sama dengan
+     * halaman unit — tetapi tetap memakai kata benda (bukan kalimat perintah),
+     * karena yang dibaca penerima chat adalah keadaan, bukan tugas admin.
+     *
+     * Sengaja tidak memuat nominal pembayaran atau alamat lengkap: pesan
+     * WhatsApp keluar dari sistem dan tidak bisa ditarik kembali.
      */
     public static function state(RentalOrderUnit $unit): string
     {
-        if ($unit->status === 'cancelled') {
-            return 'dibatalkan';
-        }
+        $journey = UnitJourney::for($unit);
 
-        $preview = $unit->relationLoaded('previews') ? $unit->previews->first() : $unit->previews()->first();
-
-        if ($unit->transportRequired() && $unit->transport_quote === null) {
-            return 'menunggu penawaran ongkos dari admin';
-        }
-        if ($unit->transportRequired() && ! $unit->transport_approved_at) {
-            return 'menunggu persetujuan ongkos versi '.$unit->transport_quote_version;
-        }
-        if ($preview && $preview->status === 'pending') {
-            return 'menunggu persetujuan desain versi '.$preview->version;
-        }
-        if ($unit->payments->contains(fn ($payment) => $payment->status === 'pending')) {
-            return 'menunggu verifikasi bukti pembayaran';
-        }
-
-        return match ($unit->progress) {
-            'waiting' => 'menunggu pengerjaan',
-            'production' => 'sedang dikerjakan',
-            'ready' => 'siap diserahkan',
-            'handed_over' => 'sudah diserahkan, menunggu pengembalian',
-            'returned' => 'sudah selesai',
+        return match ($journey['key']) {
+            'cancelled' => 'dibatalkan',
+            'confirm' => 'menunggu konfirmasi admin',
+            'transport_quote' => 'menunggu penawaran ongkos dari admin',
+            'transport_approve' => 'menunggu persetujuan ongkos versi '.$unit->transport_quote_version,
+            'design_review' => 'menunggu persetujuan desain'.($unit->previews->max('version') ? ' versi '.$unit->previews->max('version') : ''),
+            'design_upload' => 'menunggu pratinjau desain dari admin',
+            'payment_retry' => 'bukti pembayaran ditolak, menunggu bukti baru',
+            'payment_verify' => 'menunggu verifikasi bukti pembayaran',
+            'payment_submit' => 'menunggu pelunasan',
+            'start_work' => 'menunggu pengerjaan',
+            'mark_ready' => 'sedang dikerjakan',
+            'hand_over' => 'siap diserahkan',
+            'mark_return' => 'sudah diserahkan, menunggu pengembalian',
+            'rating', 'done' => 'sudah selesai',
             default => 'dalam proses',
         };
     }

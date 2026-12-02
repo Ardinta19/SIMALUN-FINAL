@@ -77,6 +77,19 @@ class AdminQueues
                 'status' => 'return_overdue',
                 'chip' => true,
             ],
+            // "Hari ini" bukan tahap alur, melainkan satu hari kerja: serah
+            // terima yang jatuh tempo dan pengembalian yang sudah lewat. Dulu
+            // keduanya hanya bisa ditemukan dengan menyisir dua antrean berbeda
+            // (`review`/`return_overdue`) lalu membandingkan tanggal sendiri.
+            // Tidak menjadi pil supaya penjumlahan pil tidak menghitung unit
+            // yang sama dua kali; tampil sebagai panel tersendiri di puncak
+            // daftar, dan tetap bisa disaring lewat `?status=today`.
+            'today' => [
+                'label' => 'Hari ini',
+                'note' => 'Serah terima dan pengembalian hari ini',
+                'status' => 'today',
+                'chip' => false,
+            ],
             // Bukan tahap alur, jadi tidak menjadi pil: pembatalan oleh penjual
             // adalah keadaan akhir yang masih perlu dilihat admin sekali.
             'seller_cancelled' => [
@@ -114,6 +127,12 @@ class AdminQueues
             'return_overdue' => RentalOrderUnit::where('status', 'confirmed')
                 ->where('progress', 'handed_over')
                 ->where('ends_on', '<', now('Asia/Jakarta')->toDateString()),
+            'today' => RentalOrderUnit::where('status', 'confirmed')
+                ->where(fn ($q) => $q
+                    ->where(fn ($serah) => $serah->where('progress', 'ready')
+                        ->where('starts_on', '<=', now('Asia/Jakarta')->toDateString()))
+                    ->orWhere(fn ($kembali) => $kembali->where('progress', 'handed_over')
+                        ->where('ends_on', '<=', now('Asia/Jakarta')->toDateString()))),
             'seller_cancelled' => RentalOrderUnit::where('status', 'cancelled')
                 ->where('cancel_responsibility', 'seller'),
             default => throw new \InvalidArgumentException('Antrean tidak dikenal: '.$kunci),
@@ -229,6 +248,7 @@ class AdminQueues
             'payment_pending' => 'Bukti pembayaran',
             'review' => 'Tinjau manual',
             'return_overdue' => 'Lewat kembali',
+            'today' => 'Hari ini',
             'seller_cancelled' => 'Batal oleh penjual',
             'grace' => 'Masa tenggang DP',
         ] + RentalLabels::UNIT_STATUS;
@@ -244,6 +264,65 @@ class AdminQueues
     public static function isUnitStatus(string $status): bool
     {
         return in_array($status, RentalLabels::REAL_STATUS, true);
+    }
+
+    /**
+     * Isi panel "Hari ini": unit yang harus diserahkan atau diterima kembali
+     * hari ini, urut tenggat terdekat (yang paling terlambat lebih dulu).
+     *
+     * Urutannya ditulis di SQL, bukan di PHP, karena `rule()` hanya mengambil
+     * id — dan urutan id itulah yang dipakai panel. `CASE` dipakai supaya satu
+     * kueri melayani dua jenis tanggal (serah terima memakai `starts_on`,
+     * pengembalian memakai `ends_on`).
+     *
+     * @return array<int, array{unit: RentalOrderUnit, jenis: string, tanggal: ?string, lewat: int}>
+     */
+    public static function today(int $batas = 12): array
+    {
+        return self::query('today')
+            // Relasi yang dibaca `UnitJourney::for()` dimuat sekaligus: panel
+            // "Hari ini" memakai jalur yang sama dengan halaman unit untuk
+            // memutuskan apakah tombol cepat boleh muncul.
+            ->with(['order.customer', 'payments.refunds', 'previews', 'cancellationEvents', 'transportQuoteEvents'])
+            ->orderByRaw("CASE WHEN progress = 'handed_over' THEN ends_on ELSE starts_on END")
+            ->orderBy('id')
+            ->limit($batas)
+            ->get()
+            ->map(function (RentalOrderUnit $unit): array {
+                $kembali = $unit->progress === 'handed_over';
+                $tanggal = $kembali ? $unit->ends_on : $unit->starts_on;
+
+                return [
+                    'unit' => $unit,
+                    'jenis' => $kembali ? 'kembali' : 'serah',
+                    'tanggal' => $tanggal?->toDateString(),
+                    // `copy()` dipakai supaya Carbon milik atribut model tidak
+                    // ikut termutasi oleh `startOfDay()`.
+                    'lewat' => $tanggal === null
+                        ? 0
+                        : (int) $tanggal->copy()->startOfDay()->diffInDays(now('Asia/Jakarta')->startOfDay(), false),
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * Pecahan antrean "hari ini" menurut jenis pekerjaannya.
+     *
+     * Dipakai dasbor untuk satu kalimat ("2 serah terima, 1 pengembalian")
+     * tanpa menyalin syarat kuerinya. Keduanya memakai kueri `today` yang sama,
+     * jadi angka gabungannya selalu sama dengan jumlah unit di panel.
+     *
+     * @return array{serah: int, kembali: int}
+     */
+    public static function todaySplit(): array
+    {
+        $hariIni = now('Asia/Jakarta')->toDateString();
+
+        return [
+            'serah' => self::query('today')->where('progress', 'ready')->where('starts_on', '<=', $hariIni)->count(),
+            'kembali' => self::query('today')->where('progress', 'handed_over')->where('ends_on', '<=', $hariIni)->count(),
+        ];
     }
 
     /** @return int total hal (unit atau pembayaran) yang menunggu tindakan admin */

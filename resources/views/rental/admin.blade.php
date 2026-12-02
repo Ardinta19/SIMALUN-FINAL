@@ -49,6 +49,66 @@
             || ($tahap['key'] === 'design' && in_array($activeStatus, ['design_initial', 'design_revision', 'design_pending'], true));
     };
 @endphp
+{{-- Hari ini: pekerjaan bertanggal, dipisah dari pil antrean.
+     Pertanyaannya berbeda dari "tahap mana yang menunggu" — ini "apa yang
+     harus saya kerjakan hari ini". Tanpa panel ini, admin harus membuka dua
+     antrean berbeda (serah terima dan lewat kembali) lalu membandingkan tanggal
+     sendiri, atau menebak dari urutan pesanan terbaru. --}}
+@if($hariIniTotal > 0)
+    <section class="adm-dayqueue" aria-labelledby="adm-dayqueue-title" data-adm-reveal="today">
+        <div class="adm-queue__head">
+            <h2 class="adm-queue__title" id="adm-dayqueue-title">Hari ini</h2>
+            <span class="adm-queue__flow">{{ $hariIniTotal }} pekerjaan</span>
+        </div>
+        <p class="adm-queue__hint">
+            Serah terima dan pengembalian yang jatuh tempo hari ini atau sebelumnya, urut dari yang paling terlambat.
+            Tombol cepat hanya muncul bila memang sudah boleh ditekan; selebihnya panel menyebut apa yang masih ditunggu.
+        </p>
+        <ul class="adm-dayqueue__list">
+            @foreach($antreanHariIni as $baris)
+                @php
+                    $unitHariIni = $baris['unit'];
+                    $journeyHariIni = \App\Support\UnitJourney::for($unitHariIni);
+                @endphp
+                <li class="adm-dayqueue__row">
+                    <span class="adm-dayqueue__kind {{ $baris['jenis'] === 'serah' ? 'adm-dayqueue__kind--serah' : 'adm-dayqueue__kind--kembali' }}">
+                        {{ $baris['jenis'] === 'serah' ? 'Serah terima' : 'Pengembalian' }}
+                    </span>
+                    <div class="adm-dayqueue__info">
+                        <a class="adm-dayqueue__name" href="{{ route('admin.rental.orders.show', $unitHariIni->rental_order_id) }}#unit-{{ $unitHariIni->id }}">
+                            {{ $unitHariIni->product_name }}{{ $unitHariIni->variant_name ? ' · '.$unitHariIni->variant_name : '' }}
+                        </a>
+                        <span class="adm-dayqueue__meta">
+                            {{ $unitHariIni->order?->reference }}
+                            @if($unitHariIni->order?->customer) · {{ $unitHariIni->order->customer->name }} @endif
+                            @if($unitHariIni->recipient_name) · untuk {{ $unitHariIni->recipient_name }} @endif
+                        </span>
+                    </div>
+                    <span class="adm-dayqueue__when {{ $baris['lewat'] > 0 ? 'is-late' : '' }}">
+                        {{ $baris['lewat'] > 0 ? 'lewat '.$baris['lewat'].' hari' : 'hari ini' }}
+                    </span>
+                    @if(in_array($journeyHariIni['action'], ['mark-handover', 'mark-return'], true))
+                        <form class="adm-dayqueue__action" method="post" action="{{ route('admin.rental.progress.advance', $unitHariIni) }}">
+                            @csrf
+                            <input type="hidden" name="expected_progress" value="{{ $unitHariIni->progress }}">
+                            <button class="adm-btn adm-btn--sm" type="submit">
+                                {{ $baris['jenis'] === 'serah' ? 'Tandai diserahkan' : 'Tandai kembali' }}
+                            </button>
+                        </form>
+                    @else
+                        <span class="adm-dayqueue__wait">{{ $journeyHariIni['label'] }}</span>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+        @if($hariIniTotal > count($antreanHariIni))
+            <p class="adm-dayqueue__more">
+                <a href="{{ route('admin.rental.orders', ['status' => 'today']) }}">Lihat semua {{ $hariIniTotal }} pekerjaan hari ini</a>
+            </p>
+        @endif
+    </section>
+@endif
+
 {{-- Antrean kerja: satu judul, satu kalimat penjelas, angka per tahap.
      Dulu hanya deretan pil tanpa keterangan, sehingga admin menebak sendiri
      arti angkanya — dan tidak tahu cara kembali ke daftar penuh. --}}
@@ -128,6 +188,7 @@
                     @foreach($antrean as $tahap)
                         <option value="{{ $tahap['status'] }}" @selected(($filters['status'] ?? '') === $tahap['status'])>{{ $tahap['label'] }}</option>
                     @endforeach
+                    <option value="today" @selected(($filters['status'] ?? '') === 'today')>Hari ini (serah terima &amp; kembali)</option>
                 </optgroup>
             </select>
         </div>
