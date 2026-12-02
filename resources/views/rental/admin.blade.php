@@ -16,6 +16,13 @@
             @else
                 Tidak ada unit yang menunggu tindakan. Alur kerja: konfirmasi → desain → ongkos → pembayaran → serah terima.
             @endif
+            {{-- Pengajuan ubah jadwal bukan tahap alur, jadi tidak masuk angka
+                 "tugas di atas"; tanpa baris ini, dua pengajuan yang menunggu
+                 keputusan tidak terlihat sama sekali di kepala halaman. --}}
+            @php $antreanJadwal = \App\Support\AdminQueues::countOf('schedule'); @endphp
+            @if($antreanJadwal > 0)
+                <span class="adm-chip">{{ $antreanJadwal }} pengajuan ubah jadwal menunggu</span>
+            @endif
         </p>
     </div>
     <div class="adm-actions">
@@ -189,6 +196,10 @@
                         <option value="{{ $tahap['status'] }}" @selected(($filters['status'] ?? '') === $tahap['status'])>{{ $tahap['label'] }}</option>
                     @endforeach
                     <option value="today" @selected(($filters['status'] ?? '') === 'today')>Hari ini (serah terima &amp; kembali)</option>
+                    {{-- Bukan tahap alur, jadi bukan pil; tetapi harus bisa disaring. --}}
+                    @if(\App\Models\RentalUnitScheduleRequest::tersedia())
+                        <option value="schedule" @selected(($filters['status'] ?? '') === 'schedule')>Ubah jadwal (pengajuan menunggu)</option>
+                    @endif
                 </optgroup>
             </select>
         </div>

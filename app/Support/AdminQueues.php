@@ -162,6 +162,22 @@ class AdminQueues
     }
 
     /**
+     * Jumlah satu antrean yang bukan pil alur (mis. `schedule`, `today`).
+     *
+     * `counts()` sengaja hanya memuat pil alur — pil di daftar pesanan harus
+     * tetap enam. Dasbor tetap perlu angka antrean di luar alur, dan itulah
+     * yang dilayani fungsi ini. Kunci asing menghasilkan 0, bukan galat.
+     */
+    public static function countOf(string $kunci): int
+    {
+        if (! array_key_exists($kunci, self::rules())) {
+            return 0;
+        }
+
+        return self::rule($kunci)['count'];
+    }
+
+    /**
      * @var array<string, array{ids: array<int, int>, count: int}>
      *
      * Memo hidup selama satu proses. Di PHP-FPM itu berarti satu permintaan,

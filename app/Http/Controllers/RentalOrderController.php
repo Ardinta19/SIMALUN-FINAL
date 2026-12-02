@@ -810,6 +810,8 @@ class RentalOrderController extends Controller
     public function requestSchedule(Request $request, RentalOrderUnit $unit)
     {
         abort_unless($unit->order->customer_id === $request->user()->id, 403);
+        // Tanpa tabel pengajuan (migrasi tertinggal) tidak ada tempat menyimpan.
+        abort_unless(RentalUnitScheduleRequest::tersedia(), 404);
 
         $data = $request->validate([
             'starts_on' => ['required', 'date_format:Y-m-d'],
@@ -831,7 +833,7 @@ class RentalOrderController extends Controller
             RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
 
-            if ($unit->status !== 'confirmed' || ! in_array($unit->progress, ['waiting', 'production'], true)) {
+            if (! $unit->bolehUbahJadwal()) {
                 throw ValidationException::withMessages(['jadwal' => 'Jadwal hanya bisa diajukan sebelum papan diserahkan. Untuk unit yang sudah selesai, hubungi admin.']);
             }
 
@@ -893,13 +895,16 @@ class RentalOrderController extends Controller
                 throw ValidationException::withMessages(['jadwal' => 'Pengajuan ini sudah diputuskan, jadi tidak bisa ditarik.']);
             }
 
+            $papan = $permintaan->unit;
             $permintaan->delete();
 
-            app(RentalNotifications::class)->adminsForUnit(
-                $unit = $permintaan->unit,
-                'Pengajuan jadwal ditarik',
-                'Pelanggan menarik pengajuan ubah jadwal unit '.$unit->product_name.'. Tidak ada yang perlu diputuskan.'
-            );
+            if ($papan) {
+                app(RentalNotifications::class)->adminsForUnit(
+                    $papan,
+                    'Pengajuan jadwal ditarik',
+                    'Pelanggan menarik pengajuan ubah jadwal unit '.$papan->product_name.'. Tidak ada yang perlu diputuskan.'
+                );
+            }
         }, 3);
 
         return back()->with('success', 'Pengajuan ditarik. Jadwal lama tetap berlaku.');
@@ -911,8 +916,23 @@ class RentalOrderController extends Controller
         $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
 
         $unit = DB::transaction(function () use ($request, $scheduleRequest, $data) {
+            // Kunci produk LEBIH DULU, sama seperti `confirm()` dan
+            // `requestSchedule()`: urutan kunci yang berbeda di dua jalur
+            // adalah resep deadlock saat dua orang menyentuh unit yang sama.
+            $produkId = $scheduleRequest->rental_order_unit_id
+                ? RentalOrderUnit::whereKey($scheduleRequest->rental_order_unit_id)->value('rental_product_id')
+                : null;
+            if ($produkId) {
+                RentalProduct::lockForUpdate()->findOrFail($produkId);
+            }
+
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($scheduleRequest->rental_order_unit_id);
-            RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
+
+            // Tanggal tidak boleh berpindah setelah papan diserahkan, walau
+            // pengajuannya dibuat saat unit masih dikerjakan.
+            if (! $unit->bolehUbahJadwal()) {
+                throw ValidationException::withMessages(['jadwal' => 'Unit sudah diserahkan atau tidak lagi aktif, jadi tanggal tidak bisa diubah.']);
+            }
 
             $permintaan = RentalUnitScheduleRequest::lockForUpdate()->findOrFail($scheduleRequest->id);
             if (! $permintaan->isPending()) {

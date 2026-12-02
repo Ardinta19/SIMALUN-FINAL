@@ -11,11 +11,8 @@
          di sini tanpa muat ulang. --}}
     <div class="bk-inbox-list" data-live-notif-list aria-label="Daftar notifikasi" aria-live="polite">
         @foreach($notifications as $notif)
-        <a href="{{ route('customer.notifications.open', ['id' => $notif->id]) }}" data-notif-id="{{ $notif->id }}" class="bk-inbox-item {{ is_null($notif->read_at) ? 'is-unread' : '' }}">
-            <span class="bk-inbox-icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'bell', 'size' => 20])</span>
-            <span class="bk-inbox-content"><span class="bk-inbox-title">{{ $notif->data['title'] ?? 'Notifikasi' }} @if(is_null($notif->read_at))<small>Belum dibaca</small>@endif</span><span class="bk-inbox-message">{{ $notif->data['message'] ?? '' }}</span><time datetime="{{ $notif->created_at->toIso8601String() }}">{{ $notif->created_at->diffForHumans() }}</time></span>
-            <span class="bk-inbox-arrow" aria-hidden="true">↗</span>
-        </a>
+        {{-- Markup baris dipakai bersama dengan penyisipan real-time. --}}
+        @include('layouts.component._realtime_item', ['notif' => $notif, 'role' => 'customer'])
         @endforeach
     </div>
     <div class="pagination">{{ $notifications->links('vendor.pagination.berkah') }}</div>

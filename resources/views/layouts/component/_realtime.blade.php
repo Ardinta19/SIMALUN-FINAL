@@ -51,6 +51,14 @@
         .bk-live-toast__close:focus-visible{outline:2px solid #bc5b75;outline-offset:2px}
         .bk-live-toast--quiet .bk-live-toast__title{color:#5b3b46}
 
+        /* Strip "ada pembaruan lain": duduk di dalam kartu unit, di atas blok
+           langkah. Bukan lapisan melayang — letaknya menjelaskan bagian mana
+           yang perlu disegarkan. */
+        .bk-live-strip{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(139,78,89,.2);background:#fff8f6;font-size:var(--bk-fs-2xs);color:#4a333a}
+        .bk-live-strip__btn{border:0;border-radius:10px;background:#85092d;color:#fff;font-weight:800;font-size:var(--bk-fs-2xs);padding:5px 10px;cursor:pointer}
+        .bk-live-strip__close{margin-left:auto;border:0;background:transparent;color:#8b7a80;font-size:1.1rem;line-height:1;cursor:pointer;padding:0 2px}
+        .bk-live-strip__btn:focus-visible,.bk-live-strip__close:focus-visible{outline:2px solid #bc5b75;outline-offset:2px}
+
         /* Baris baru di daftar notifikasi: menyala sekali, lalu tenang. */
         .bk-live-item.is-fresh{animation:bkLiveFresh 1.6s ease-out 1}
         @keyframes bkLiveFresh{0%{background:rgba(255,235,238,.95)}100%{background:transparent}}

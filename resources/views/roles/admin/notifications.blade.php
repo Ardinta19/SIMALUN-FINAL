@@ -39,6 +39,14 @@
         return $hari.' hari'.($sisa > 0 ? ' '.$sisa.' jam' : '');
     };
 
+    /* Gaya yang sama dipakai baris lama dan baris baru yang disisipkan
+       real-time: "baru saja" tanpa "lalu", selebihnya berakhiran " lalu". */
+    $lamaLalu = static function ($waktu) use ($lama): string {
+        $teks = $lama($waktu);
+
+        return $teks === 'baru saja' ? $teks : $teks.' lalu';
+    };
+
     $belumDibaca = $ringkasan['belum'];
 @endphp
 
@@ -210,35 +218,9 @@
             </div>
 
             @foreach($kabar as $notif)
-                @php
-                    $judulNotif = is_scalar($notif->data['title'] ?? null) ? (string) $notif->data['title'] : 'Notifikasi';
-                    $pesanNotif = is_scalar($notif->data['message'] ?? null) ? (string) $notif->data['message'] : '';
-                    $belum = is_null($notif->read_at);
-                @endphp
-                <a href="{{ route('admin.notifications.open', $notif->id) }}"
-                   data-notif-id="{{ $notif->id }}"
-                   class="adm-notif {{ $belum ? 'is-unread' : '' }}"
-                   @if($belum) aria-label="{{ $judulNotif }} (belum dibaca)" @endif>
-                    <span class="adm-notif__icon" aria-hidden="true">
-                        @include('layouts.component._icon', ['name' => $belum ? 'bell' : 'check-circle', 'size' => 16])
-                    </span>
-                    <span class="adm-min0">
-                        <span class="adm-notif__title">
-                            {{ $judulNotif }}
-                            @if($belum)
-                                <span class="adm-badge adm-badge--info">Belum dibaca</span>
-                            @endif
-                        </span>
-                        @if($pesanNotif !== '')
-                            <span class="adm-notif__msg">{{ $pesanNotif }}</span>
-                        @endif
-                    </span>
-                    <span class="adm-notif__side">
-                        <time class="adm-notif__time" datetime="{{ $notif->created_at->toIso8601String() }}">{{ $jamWib($notif->created_at) }} WIB</time>
-                        <span class="adm-notif__ago">{{ $lama($notif->created_at) }} lalu</span>
-                        <span class="adm-notif__chev" aria-hidden="true">@include('layouts.component._icon', ['name' => 'chevron-right', 'size' => 16])</span>
-                    </span>
-                </a>
+                {{-- Markup baris dipakai bersama dengan penyisipan real-time,
+                     supaya kabar baru tidak berbeda rupa dari kabar lama. --}}
+                @include('layouts.component._realtime_item', ['notif' => $notif, 'role' => 'admin', 'jam' => $jamWib, 'lama' => $lamaLalu])
             @endforeach
         </div>
     @empty

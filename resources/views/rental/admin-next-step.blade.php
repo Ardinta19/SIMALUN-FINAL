@@ -156,6 +156,11 @@
                         {{ $permintaanJadwal->periodLabel() }} (acara {{ $permintaanJadwal->requested_event_on->format('d/m/Y') }}).
                         @if($permintaanJadwal->reason) Alasan pelanggan: {{ $permintaanJadwal->reason }}@endif
                     </p>
+                    <p class="adm-help adm-flat">
+                        Biaya sewa <strong>tidak dihitung ulang</strong> saat tanggal dipindahkan; DP dan nomor
+                        pesanan tetap. Bila durasinya berubah dan harganya perlu menyesuaikan, sepakati dulu
+                        dengan pelanggan.
+                    </p>
                     <form class="adm-stack" method="post" action="{{ route('admin.rental.schedule.approve', $permintaanJadwal) }}">
                         @csrf
                         <div class="adm-field">

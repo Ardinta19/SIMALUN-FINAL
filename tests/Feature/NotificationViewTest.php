@@ -18,7 +18,11 @@ class NotificationViewTest extends TestCase
 {
     private function halaman(): string
     {
-        return (string) File::get(resource_path('views/roles/admin/notifications.blade.php'));
+        // Satu baris notifikasi dipakai bersama oleh halaman ini, halaman
+        // pelanggan, dan penyisipan real-time: markup-nya tinggal di partial
+        // `_realtime_item`, jadi pemeriksaan mencakup berkas itu juga.
+        return (string) File::get(resource_path('views/roles/admin/notifications.blade.php'))
+            ."\n".(string) File::get(resource_path('views/layouts/component/_realtime_item.blade.php'));
     }
 
     private function pengendali(): string
@@ -114,8 +118,8 @@ class NotificationViewTest extends TestCase
         $this->assertStringContainsString('lalu', $halaman);
 
         // Judul/pesan non-skalar tidak boleh tercetak sebagai larik.
-        $this->assertStringContainsString("is_scalar(\$notif->data['title'] ?? null)", $halaman);
-        $this->assertStringContainsString("is_scalar(\$notif->data['message'] ?? null)", $halaman);
+        $this->assertStringContainsString("is_scalar(\$dataNotif['title'] ?? null)", $halaman);
+        $this->assertStringContainsString("is_scalar(\$dataNotif['message'] ?? null)", $halaman);
     }
 
     /** Tindakan lama tidak hilang: tandai semua dibaca & buka satu kabar. */

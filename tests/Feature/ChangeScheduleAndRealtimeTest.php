@@ -480,8 +480,11 @@ class ChangeScheduleAndRealtimeTest extends TestCase
     {
         $js = $this->baca('public/js/bk-realtime.js');
 
-        // Tidak ada muat ulang halaman: satu-satunya jalan agar tidak berkedip.
-        $this->assertStringNotContainsString('location.reload', $js);
+        // Satu-satunya muat ulang adalah tombol yang ditekan pengguna di strip
+        // "ada pembaruan lain" — tidak ada muat ulang otomatis di jalur
+        // penjajakan, karena itulah yang membuat halaman berkedip.
+        $this->assertSame(1, substr_count($js, 'location.reload'), 'Muat ulang hanya boleh satu, dipicu klik.');
+        $this->assertStringContainsString("button.textContent = 'Segarkan tampilan';", $js);
         $this->assertStringNotContainsString('window.location =', $js);
 
         $this->assertStringContainsString("document.visibilityState === 'hidden'", $js);
@@ -522,14 +525,36 @@ class ChangeScheduleAndRealtimeTest extends TestCase
 
         $this->assertStringContainsString('data-live-notif-list', $pelanggan);
         $this->assertStringContainsString('data-live-notif-list', $admin);
-        $this->assertStringContainsString('data-notif-id', $pelanggan);
-        $this->assertStringContainsString('data-notif-id', $admin);
-
-        // Baris baru memakai mark-up yang sama dengan baris server, jadi tidak
-        // ada dua rupa untuk kabar yang sama.
+        // Baris lama dan baris baru memakai satu partial, jadi mustahil ada dua
+        // rupa untuk kabar yang sama: `data-notif-id` tinggal di partial itu.
+        $this->assertStringContainsString("@include('layouts.component._realtime_item'", $pelanggan);
+        $this->assertStringContainsString("@include('layouts.component._realtime_item'", $admin);
+        $this->assertStringContainsString('data-notif-id', $baris);
         $this->assertStringContainsString('bk-inbox-item', $baris);
         $this->assertStringContainsString('adm-notif', $baris);
         $this->assertStringContainsString('role', $baris);
+    }
+
+    /**
+     * Pita "ada pembaruan lain" harus duduk di kartu unit yang berubah, dan
+     * menutupnya tidak boleh ikut menghapus pita di unit lain.
+     */
+    public function test_pita_pembaruan_melekat_pada_unit_yang_berubah(): void
+    {
+        $js = $this->baca('public/js/bk-realtime.js');
+        $unit = $this->baca('resources/views/rental/unit.blade.php');
+
+        // Titik awal tahap dibaca dari DOM, supaya perubahan pertama setelah
+        // halaman dibuka tetap dibandingkan dengan tahap yang sedang tampil.
+        $this->assertStringContainsString("data-live-unit=\"{{ \$unit->id }}\" data-live-key=\"{{ \$journey['key'] }}\"", $unit);
+        $this->assertStringContainsString("querySelectorAll('[data-live-unit][data-live-key]')", $js);
+
+        // Simpulnya lokal: menutup satu pita tidak menghapus pita unit lain.
+        $this->assertStringContainsString('kotak.parentNode.removeChild(kotak)', $js);
+        $this->assertStringNotContainsString('stripNode', $js);
+
+        // Pita ditempel di dalam kartu, bukan melayang menutupi navigasi.
+        $this->assertStringContainsString('scope.insertBefore(kotak, scope.firstChild)', $js);
     }
 
     public function test_halaman_unit_dan_panel_admin_ikut_bergerak(): void

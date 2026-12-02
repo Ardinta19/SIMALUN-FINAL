@@ -149,7 +149,12 @@ final class UnitJourney
         // Pengajuan ubah jadwal yang belum diputuskan. Tanggal unit TIDAK
         // berubah selama pengajuan menunggu; yang berubah hanya siapa yang
         // harus bergerak.
-        $permintaanJadwal = $unit->pendingScheduleRequest();
+        // Pengajuan yang masih menunggu. Setelah papan diserahkan tanggal tidak
+        // bisa dipindahkan lagi, jadi pengajuan seperti itu tidak boleh tampil
+        // sebagai "langkah berikutnya" admin.
+        $permintaanJadwal = in_array($unit->progress ?: 'waiting', ['handed_over', 'returned'], true)
+            ? null
+            : $unit->pendingScheduleRequest();
 
         $hariIni = now('Asia/Jakarta')->toDateString();
 

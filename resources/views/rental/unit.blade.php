@@ -55,7 +55,7 @@
     // pendapat soal bagian mana yang sedang berlaku.
     $bagianUnit = array_values(array_filter([
         ['kunci' => 'info', 'label' => 'Jadwal & ucapan', 'tampil' => true],
-        ['kunci' => 'jadwal', 'label' => 'Ubah jadwal', 'tampil' => $unit->status === 'confirmed' && in_array($unit->progress, ['waiting', 'production'], true)],
+        ['kunci' => 'jadwal', 'label' => 'Ubah jadwal', 'tampil' => $unit->bolehUbahJadwal()],
         ['kunci' => 'transport', 'label' => 'Ongkos', 'tampil' => $unit->transportRequired()],
         ['kunci' => 'progress', 'label' => 'Perkembangan', 'tampil' => true],
         ['kunci' => 'payment', 'label' => 'Pembayaran', 'tampil' => true],
@@ -71,7 +71,7 @@
 
 {{-- Blok ini bergerak sendiri bila keadaan unit berubah (bukti pembayaran
      masuk, desain disetujui, jadwal diputuskan) tanpa memuat ulang halaman. --}}
-<div data-live-unit="{{ $unit->id }}"><div data-live-journey>
+<div data-live-unit="{{ $unit->id }}" data-live-key="{{ $journey['key'] }}"><div data-live-journey>
 @include('rental._journey', [
     'journey' => $journey,
     'unit' => $unit,

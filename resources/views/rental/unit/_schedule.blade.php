@@ -15,18 +15,31 @@
     $tabelJadwalAda = \App\Models\RentalUnitScheduleRequest::tersedia();
     $permintaanJadwal = $tabelJadwalAda ? $unit->pendingScheduleRequest() : null;
     $terakhirJadwal = $tabelJadwalAda ? $unit->scheduleRequests->first() : null;
-    $bolehAjukanJadwal = $unit->status === 'confirmed' && in_array($unit->progress, ['waiting', 'production'], true);
+    $bolehAjukanJadwal = $unit->bolehUbahJadwal();
     $jendelaJadwal = \App\Services\RentalAvailability::bookingWindow();
     $galatJadwal = $errors->hasAny(['jadwal', 'starts_on', 'event_on', 'ends_on', 'reason']);
+
+    // Penolakan yang baru saja terjadi ikut membuka bagian ini. Tanpa itu,
+    // pelanggan datang ke halaman dan hanya melihat lipatan tertutup — padahal
+    // jawaban yang ditunggunya ada di dalam.
+    $baruDitolak = $terakhirJadwal !== null
+        && $terakhirJadwal->status === \App\Models\RentalUnitScheduleRequest::REJECTED
+        && $terakhirJadwal->decided_at !== null
+        && $terakhirJadwal->decided_at->gt(now('Asia/Jakarta')->subDays(7));
 @endphp
 @if($bolehAjukanJadwal || $terakhirJadwal)
     <details class="unit-section" id="jadwal-{{ $unit->id }}"
-             @if($permintaanJadwal || $galatJadwal) open @endif>
+             @if($permintaanJadwal || $galatJadwal || $baruDitolak) open @endif>
         <summary>Ubah jadwal</summary>
         <p class="muted">Acara bergeser? Ajukan tanggal baru di sini. Nomor pesanan dan DP tetap; tanggal lama tetap berlaku sampai admin menyetujui.</p>
         <p>Jadwal sekarang: <span data-live-dates>@include('rental.unit._dates')</span></p>
 
-        @if($permintaanJadwal)
+        @if($permintaanJadwal && $unit->status !== 'confirmed')
+            <p class="notice">
+                Unit ini sudah tidak aktif, jadi pengajuan jadwal ini tidak akan disetujui.
+                Bila unitnya memang dibatalkan, tidak ada lagi yang perlu diubah.
+            </p>
+        @elseif($permintaanJadwal)
             <div class="card body bk-row-card">
                 <p><strong>Menunggu keputusan admin.</strong> Diajukan: {{ $permintaanJadwal->periodLabel() }} (acara {{ $permintaanJadwal->requested_event_on->format('d/m/Y') }})</p>
                 @if($permintaanJadwal->reason)

@@ -3673,7 +3673,7 @@ melainkan dua tes:
 
 #### G. Tes
 
-- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 160 pernyataan, tanpa
+- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 168 pernyataan, tanpa
   basis data: skema, model, dua pemeriksaan ketersediaan, larangan menyentuh DP,
   aturan journey baru, keputusan admin, penarikan, sidik jari, penjaga skrip
   (tab tersembunyi, isian aktif, tanpa muat ulang), dan pemasangan lapisan di
@@ -3681,7 +3681,7 @@ melainkan dua tes:
 - `tests/Feature/ChangeScheduleFlowTest.php` — ujung ke ujung dengan basis data:
   pengajuan tidak memindahkan tanggal, persetujuan memindahkan tiga tanggal
   tanpa mengubah status/DP, penolakan wajib beralasan, penarikan hanya pemilik.
-- Suite sumber: **5343 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
+- Suite sumber: **5345 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
   lingkungan tanpa `vendor/` — kelas Laravel yang tidak ada di harness, bukan
   kode aplikasi). `lint-blade`: 98 view bersih.
 
@@ -3713,3 +3713,87 @@ Lalu, dengan dua jendela peramban (admin + pelanggan):
    jendela pelanggan: panel tidak diganti, muncul pita "sedang kamu isi".
 6. **Hemat** — pindahkan tab ke latar belakang 1 menit; tidak ada permintaan
    berulang di tab Network sampai tab kembali aktif.
+
+### 57.8 Pemeriksaan menyeluruh sesudahnya — 15 temuan, semuanya diperbaiki
+
+Permintaannya: "jangan ada halaman yang error, jangan ada logika yang miss".
+`lint-blade` tidak bisa menjawab itu — ia hanya memeriksa sintaks, tidak melihat
+variabel yang belum diisi, `@json` berkoma, kelas yang tidak ada, atau tabel
+yang belum dimigrasi. Jadi pemeriksaan dilakukan dengan **membaca silang**, dan
+setiap temuan diuji.
+
+#### A. Yang diperiksa lebih dulu (bukan halaman, tapi dasar halamannya)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| 144 nama rute vs pemakaian `route()` di view + pengendali | 1 sisa palsu: literal `'...'` di komentar `_topbar` |
+| Setiap `@include`/`view()` menunjuk berkas yang ada | bersih (dijaga `RouteCacheTest`) |
+| Setiap `use App\…;` menunjuk kelas yang ada | **1 galat nyata** — temuan 1 di bawah |
+| Setiap panggilan statis `App\…::metode()` ada metodenya | bersih |
+| Setiap metode model yang dipanggil view ada | bersih |
+| Kunci `$journey['…']` yang dipakai view ada di builder | bersih (10 kunci) |
+| Variabel dipakai-sebelum-diisi di seluruh view | 8 kandidat, semuanya palsu (parameter closure, `@foreach` key, blok komentar) |
+
+#### B. Temuan dan perbaikannya
+
+| # | Temuan | Perbaikan |
+|---|---|---|
+| 1 | `RealtimeController` mengimpor `App\Services\UnitPaymentState`, kelasnya ada di `App\Support` → **setiap penjajakan 500** (diam-diam, karena JS menelan galat) | impor dibetulkan; real-time benar-benar hidup |
+| 2 | Syarat "boleh ubah jadwal" ditulis tiga kali dengan isi berbeda (`['waiting','production']` vs hanya `status`) | satu tempat: `RentalOrderUnit::bolehUbahJadwal()`; empat pemakai |
+| 3 | `approveSchedule()` mengunci unit sebelum produk, `confirm()` sebaliknya → risiko deadlock | urutan kunci disamakan (produk dulu) |
+| 4 | Tanggal unit masih bisa berpindah setelah papan diserahkan | ditolak dengan pesan jelas, termasuk pengajuan yang telanjur menunggu |
+| 5 | `UnitJourney` menawarkan `schedule_decide` untuk unit yang sudah selesai | dipaksa `null` setelah serah terima/kembali |
+| 6 | `withdrawSchedule()` membaca `$permintaan->unit` **setelah** `delete()` | dibaca sebelum, notifikasi dijaga |
+| 7 | `requestSchedule()` tanpa penjaga tabel → 500 bila migrasi tertinggal | `abort_unless(tersedia(), 404)` |
+| 8 | Sidik jari real-time tidak memuat nominal ongkos, pratinjau desain, pembayaran, `updated_at` | diperluas; perubahan uang kini memicu pembaruan |
+| 9 | Isi yang diganti real-time **tidak terlihat**: `[data-adm-reveal]` mulai dari opacity 0 | `swap()` menambahkan `is-in` |
+| 10 | Pita "sedang kamu isi" berulang tiap 20 detik; pita ganda di kotak masuk | sekali per keadaan; di kotak masuk cukup baris baru |
+| 11 | `fetch` tanpa batas waktu → penanda "sedang menjajaki" bisa macet selamanya | `AbortController` 12 detik |
+| 12 | Pita "ada pembaruan lain" belum ada, padahal hanya sebagian halaman yang bergerak sendiri | `div.bk-live-strip` + tombol "Segarkan tampilan" (satu-satunya muat ulang, dipicu klik) |
+| 13 | Pita itu bisa menghapus pita unit lain (simpul global), dan tidak muncul pada perubahan pertama | simpul lokal per kartu; tahap awal dibaca dari `data-live-key` di DOM |
+| 14 | `DashboardController` membaca `$angkaAntrean['schedule']` yang tidak ada di `counts()` → **selalu 0**; antrean jadwal juga tak bisa disaring | `AdminQueues::countOf()`; chip di kepala daftar + opsi saringan `schedule` |
+| 15 | Baris notifikasi ditulis **dua kali** (halaman admin/pelanggan vs partial real-time) → rupa baris baru bisa berbeda dari baris lama | satu partial `_realtime_item` dipakai keduanya; pemformat waktu dikirim pemanggil |
+
+Tambahan kecil yang ikut: penolakan jadwal yang baru (≤7 hari) membuka
+lipatannya sendiri supaya tidak tersembunyi; panel keputusan admin menyebut
+bahwa biaya sewa **tidak** dihitung ulang saat tanggal berpindah; pengajuan
+pada unit yang sudah tidak aktif diberi keterangan terus terang.
+
+#### C. Tes yang menjaga temuan itu
+
+- `ChangeScheduleAndRealtimeTest` — 168 pernyataan: penjaga `data-live-key`,
+  pita per kartu (`kotak.parentNode.removeChild(kotak)`), satu partial notifikasi,
+  `countOf()`, `bolehUbahJadwal()`, dan larangan muat ulang otomatis.
+- `NotificationViewTest` kini membaca **partial + halaman** sebagai satu sumber,
+  jadi pemindahan markup tidak melemahkan penjaganya.
+- `ChangeScheduleFlowTest` (basis data) tetap: pengajuan tidak memindahkan
+  tanggal; persetujuan memindahkan tiga tanggal tanpa menyentuh status/DP.
+
+#### D. Batas yang jujur
+
+- Harness tanpa `vendor/` tetap memberi **9 kegagalan lingkungan** (kelas
+  Laravel tidak ada di sana). Itu bukan kode aplikasi; angkanya tidak berubah.
+- Tes yang butuh basis data (`ChangeScheduleFlowTest`, `NotificationViewTest`,
+  `RentalNotificationTest`) harus dijalankan pemilik dengan
+  `php artisan test` — harness di sini melewatinya.
+- Tidak ada peramban otomatis di lingkungan ini. Perilaku skrip diperiksa
+  statis (penanda, urutan, larangan) plus daftar periksa manual di §57.7.H —
+  bukan diklaim "sudah dicoba di peramban".
+
+#### E. Cara memeriksa
+
+```powershell
+cd "D:\Berkah kreatif\berkah-preview"
+git pull --ff-only origin arena/abd2ecb2-simalun-final
+php artisan simalun:check-migrations
+php artisan migrate
+php artisan config:clear
+php artisan view:clear
+php artisan test
+```
+
+Yang paling cepat menangkap galat nyata: buka satu halaman unit sebagai
+pelanggan **dan** panel admin di jendela sebelah, lalu lihat tab Network —
+`/realtime/unit/<id>` harus `200` (bukan `500`), dan isinya berubah saat admin
+menyetujui sesuatu.
+

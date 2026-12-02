@@ -216,6 +216,28 @@ class RentalOrderUnit extends Model
         return $this->hasMany(RentalUnitScheduleRequest::class)->latest('id');
     }
 
+    /**
+     * Boleh tidaknya jadwal unit ini diajukan/diubah.
+     *
+     * Satu tempat untuk aturan ini, karena tiga pemakai membutuhkannya:
+     * pengendali (menolak permintaan), bagian "Ubah jadwal" (menampilkan
+     * formulir), dan navigasi lompat (menampilkan tautan bagian). Dulu
+     * syaratnya ditulis ulang di masing-masing tempat dan bisa berbeda.
+     *
+     * Setelah papan diserahkan (`handed_over`) atau kembali (`returned`),
+     * tanggal adalah catatan sejarah — mengubahnya membuat ongkos, tagihan, dan
+     * laporan bulan itu tidak lagi cocok dengan kenyataan.
+     */
+    public function bolehUbahJadwal(): bool
+    {
+        if (! RentalUnitScheduleRequest::tersedia()) {
+            return false;
+        }
+
+        return $this->status === 'confirmed'
+            && ! in_array($this->progress ?: 'waiting', ['handed_over', 'returned'], true);
+    }
+
     /** Pengajuan yang masih menunggu keputusan admin, bila ada. */
     public function pendingScheduleRequest(): ?RentalUnitScheduleRequest
     {

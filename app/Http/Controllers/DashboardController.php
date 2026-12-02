@@ -141,7 +141,9 @@ class DashboardController extends Controller
         }
 
         $rentalPending = $angkaAntrean['pending'];
-        $rentalSchedule = $angkaAntrean['schedule'] ?? 0;
+        // `counts()` hanya memuat pil alur; pengajuan jadwal bukan tahap alur,
+        // jadi angkanya diambil langsung dari sumber yang sama.
+        $rentalSchedule = \App\Support\AdminQueues::countOf('schedule');
         $rentalPaymentPending = $angkaAntrean['payment'];
         $rentalReview = $angkaAntrean['review'];
         $rentalQuoteNeeded = $angkaAntrean['transport'];

@@ -318,6 +318,13 @@ admin, aturan `schedule_decide` di `UnitJourney` (sebelum ongkos), dan antrean
 "Ubah jadwal" di dasbor admin. Ketersediaan diperiksa dua kali — saat diajukan
 dan saat disetujui. Rincian + cara memeriksa: `docs/AUDIT-59.md` §57.7.
 
+Batasnya tegas dan diuji: setelah papan **diserahkan** (`handed_over`) atau
+**kembali** (`returned`), tanggal adalah catatan sejarah. Formulir tidak muncul,
+pengendali menolak dengan pesan yang jelas, dan persetujuan yang telanjur
+menunggu pun ditolak — supaya ongkos, tagihan, dan laporan bulan itu tetap
+cocok. Aturannya tinggal di satu tempat (`RentalOrderUnit::bolehUbahJadwal()`)
+sehingga pengendali, bagian halaman, dan navigasi tidak bisa berbeda pendapat.
+
 ### 7.4 Admin lapangan: satu lembar kerja, bukan enam layar
 
 Admin mengerjakan hari-H dari ponsel: papan mana yang diantar, mana yang

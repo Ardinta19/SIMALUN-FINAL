@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\RentalOrderUnit;
-use App\Services\UnitPaymentState;
+use App\Support\UnitPaymentState;
 use App\Support\RentalWhatsApp;
 use App\Support\UnitJourney;
 use Illuminate\Http\JsonResponse;
@@ -64,7 +64,6 @@ class RealtimeController extends Controller
         return response()->json([
             'unread' => $pengguna->unreadNotifications()->count(),
             'items' => $items,
-            'poll' => 20000,
         ]);
     }
 
@@ -153,6 +152,8 @@ class RealtimeController extends Controller
         $permintaan = \App\Models\RentalUnitScheduleRequest::tersedia()
             ? $unit->scheduleRequests->sortByDesc('id')->first()
             : null;
+        $pratinjau = $unit->previews->sortByDesc('id')->first();
+        $pembayaran = $unit->payments->sortByDesc('id')->first();
 
         return sha1(implode('|', [
             $unit->status,
@@ -167,7 +168,22 @@ class RealtimeController extends Controller
             (string) $unit->progressEvents->count(),
             (string) $unit->cancellationEvents->count(),
             (string) $unit->transportQuoteEvents->count(),
+            // Nominal ongkos dan versinya: penawaran baru mengubah tagihan
+            // pelanggan, jadi halaman yang terbuka harus ikut bergerak.
+            (string) $unit->transport_quote,
+            (string) $unit->transport_quote_version,
+            (string) optional($unit->transport_approved_at)->getTimestamp(),
+            (string) optional($unit->design_override_at)->getTimestamp(),
+            (string) optional($unit->deposit_forfeited_at)->getTimestamp(),
+            (string) optional($unit->payment_late_resumed_at)->getTimestamp(),
+            (string) optional($pratinjau?->status),
+            (string) optional($pembayaran?->status),
+            (string) optional($pembayaran?->amount),
             $permintaan ? $permintaan->id.':'.$permintaan->status : '-',
+            // `updated_at` ikut dihitung sebagai jaring pengaman: lebih baik
+            // memperbarui satu blok tanpa perubahan besar daripada membiarkan
+            // halaman menampilkan keadaan lama.
+            (string) optional($unit->updated_at)->getTimestamp(),
         ]));
     }
 }
