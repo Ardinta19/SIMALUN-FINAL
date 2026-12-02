@@ -100,7 +100,6 @@
 {{-- Verifikasi berkelompok: menggantikan "buka detail satu per satu". --}}
 @include('rental._payment_bulk')
 
-
 <form class="adm-toolbar" method="get" action="{{ route('admin.rental.orders') }}" data-adm-reveal="filter">
     <div class="adm-field-grid">
         <div class="adm-field adm-field--wide adm-suggest" data-adm-suggest data-adm-suggest-key="admin" data-adm-suggest-url="{{ route('search.suggest', ['scope' => 'admin']) }}">
