@@ -3491,6 +3491,94 @@ details[open] > .bk-disclosure::before { transform: rotate(90deg); }
     gap: 6px;
 }
 
+/* ── Judul dan keterangan antrean (putaran 54) ─────────────────────────────
+   Dulu antrean hanya deretan pil kecil dengan label 10 px bergaya eyebrow:
+   tidak terbaca sebagai judul, tidak ada kalimat yang menerangkan arti angka,
+   dan tidak ada jalan kembali ke daftar penuh. Sekarang: judul sungguhan,
+   satu kalimat penjelas, pil "Semua pesanan", serta pil kosong dipindah ke
+   belakang sehingga pil pertama selalu langkah berikutnya. */
+.adm-queue {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 18px;
+}
+
+.adm-queue__head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.adm-queue__title {
+    margin: 0;
+    font-size: var(--adm-fs-md);
+    font-weight: 800;
+    letter-spacing: .01em;
+    color: var(--adm-ink);
+}
+
+.adm-queue__flow {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--adm-surface-3);
+    color: var(--adm-ink-2);
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.adm-queue__hint {
+    margin: 0;
+    max-width: 74ch;
+    font-size: var(--adm-fs-xs);
+    line-height: 1.5;
+    color: var(--adm-ink-2);
+}
+
+.adm-queue__hint strong { color: var(--adm-ink); font-weight: 700; }
+
+/* Pil milik wadah sendiri; jarak bawah diatur `.adm-queue`. */
+.adm-queue .adm-chipbar { margin-bottom: 0; }
+
+/* Pil pertama yang masih berisi pekerjaan ditandai: itulah langkah berikutnya. */
+.adm-chip.is-next {
+    box-shadow: inset 0 0 0 1.5px var(--adm-wine);
+}
+
+.adm-chip__next {
+    margin-left: 6px;
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--adm-wine);
+    white-space: nowrap;
+}
+
+.adm-chipbar__divider {
+    align-self: center;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: var(--adm-line);
+}
+
+/* Bilahnya menempel di bawah topbar saat daftar digulir: berpindah tahap tidak
+   perlu menggulir kembali ke atas. Permukaannya padat — kaca di sini akan
+   mengembalikan biaya `backdrop-filter` yang sudah dibuang dari panel admin. */
+@media (min-width: 900px) {
+    .adm-queue .adm-chipbar--queue {
+        position: sticky;
+        top: calc(var(--adm-topbar) + 8px);
+        z-index: 12;
+        padding-block: 8px;
+        margin-block: -8px 0;
+        border-radius: var(--adm-r-sm);
+        background: var(--adm-cream);
+    }
+}
+
 .adm-chipbar__hint {
     display: block;
     margin-top: 1px;

@@ -3256,3 +3256,25 @@ memakai kata lain. Daftar itu ditambah `mode pengujian`,
 yang menyebut mode uji wajib berada di bawah penjaga yang sama.
 
 `php tools/lint-blade.php`: 92 view, 0 galat. `DevCopyLeakageTest`: 10 pernyataan lolos.
+
+## 55. Antrean kerja admin: judul, jalan kembali, urutan mengikuti pekerjaan (22 Nov 2026)
+
+Keluhan: pil antrean tidak punya judul/penjelasan, dan pekerjaan berikutnya
+harus dicari dengan menggulir atau menggeser bilah.
+
+Perubahan:
+
+| Sebelum | Sesudah |
+| --- | --- |
+| Label `ANTREAN KERJA` 10 px bergaya eyebrow + `sesuai alur` | `<h2>` 15 px tebal + penanda "sesuai alur" + satu kalimat penjelas arti angka |
+| Tidak ada pil untuk kembali ke daftar penuh | Pil **Semua pesanan** paling kiri, aktif saat tanpa penyaring status |
+| Enam pil urut alur, pil nol ikut menempati layar | Pil berisi pekerjaan lebih dulu (tetap urut alur), pil nol dipindah ke belakang setelah pemisah "Kosong" |
+| Tidak ada penanda langkah berikutnya | Pil berisi pertama diberi cincin wine + teks "mulai di sini" |
+| Baris pil ikut tergulir | ≥ 900 px: `position: sticky`, `top: calc(var(--adm-topbar) + 8px)`, latar padat `--adm-cream` |
+
+Biaya render: `position: sticky` tanpa `backdrop-filter`, tanpa `filter`, tanpa
+`will-change`; latar opak. Aturan yang sama seperti §53.
+
+Tes baru `tests/Feature/AdminQueueHeaderTest.php`: 4 tes / 23 pernyataan.
+Suite penuh lewat harness: **4741 lolos, 9 gagal (keterbatasan harness +
+`TaglineSourceTest`), 7 dilewati**. `tools/lint-blade.php`: 92 view, 0 galat.

@@ -28,25 +28,71 @@
 </div>
 @endif
 
-@php $activeStatus = $filters['status'] ?? ''; @endphp
-{{-- Antrean kerja dalam urutan alur pesanan, dengan jumlah yang menunggu.
-     Dulu enam pil tanpa urutan dan tanpa angka: admin tidak tahu mana yang
-     lebih dulu, dan tidak tahu berapa yang menunggu. --}}
-<nav class="adm-chipbar adm-chipbar--queue" aria-label="Antrean kerja" data-adm-reveal="filters">
-    <span class="adm-chipbar__label">Antrean kerja<span class="adm-chipbar__hint">sesuai alur</span></span>
-    @foreach($antrean as $tahap)
-        @php $aktif = ($filters['status'] ?? '') === $tahap['status']
-            || ($tahap['key'] === 'transport' && in_array($filters['status'] ?? '', ['transport_quote', 'transport_approval'], true))
-            || ($tahap['key'] === 'design' && in_array($filters['status'] ?? '', ['design_initial', 'design_revision', 'design_pending'], true)); @endphp
-        <a class="adm-chip adm-chip--link {{ $aktif ? 'is-active' : '' }} {{ $tahap['count'] === 0 ? 'is-quiet' : '' }}"
-           @if($aktif) aria-current="page" @endif
-           href="{{ route('admin.rental.orders', ['status' => $tahap['status']]) }}"
-           title="{{ $tahap['note'] }}">
-            {{ $tahap['label'] }}
-            <span class="adm-chip__count">{{ $tahap['count'] }}</span>
-        </a>
-    @endforeach
-</nav>
+@php
+    $activeStatus = $filters['status'] ?? '';
+
+    // Pil yang masih punya pekerjaan tampil lebih dulu, tetap dalam urutan alur.
+    // Karena urutannya mengikuti alur, pil pertama yang berisi pekerjaan adalah
+    // langkah berikutnya: admin tidak perlu menyusuri pil kosong, dan di layar
+    // sempit tidak perlu menggeser bilah ke kanan untuk menemukan pekerjaan.
+    $antreanIsi = array_values(array_filter($antrean, fn ($tahap) => $tahap['count'] > 0));
+    $antreanKosong = array_values(array_filter($antrean, fn ($tahap) => $tahap['count'] === 0));
+
+    // Satu pil bisa menaungi beberapa nilai `?status=` (desain punya tiga tahap,
+    // ongkos dua), jadi penanda aktif tetap memakai aturan yang sama seperti dulu.
+    $pilAktif = function (array $tahap) use ($activeStatus): bool {
+        return $activeStatus === $tahap['status']
+            || ($tahap['key'] === 'transport' && in_array($activeStatus, ['transport_quote', 'transport_approval'], true))
+            || ($tahap['key'] === 'design' && in_array($activeStatus, ['design_initial', 'design_revision', 'design_pending'], true));
+    };
+@endphp
+{{-- Antrean kerja: satu judul, satu kalimat penjelas, angka per tahap.
+     Dulu hanya deretan pil tanpa keterangan, sehingga admin menebak sendiri
+     arti angkanya — dan tidak tahu cara kembali ke daftar penuh. --}}
+<section class="adm-queue" aria-labelledby="adm-queue-title" data-adm-reveal="filters">
+    <div class="adm-queue__head">
+        <h2 class="adm-queue__title" id="adm-queue-title">Antrean kerja</h2>
+        <span class="adm-queue__flow">sesuai alur</span>
+    </div>
+    <p class="adm-queue__hint">
+        Angka di kanan tiap pil adalah jumlah unit yang menunggu di tahap itu.
+        Pilih satu pil untuk menyaring daftar di bawah, lalu <strong>Semua pesanan</strong> untuk kembali.
+        Tahap yang kosong diletakkan paling belakang, jadi pil pertama selalu langkah berikutnya.
+    </p>
+    <nav class="adm-chipbar adm-chipbar--queue" aria-label="Antrean kerja">
+        <a class="adm-chip adm-chip--link {{ $activeStatus === '' ? 'is-active' : '' }}"
+           @if($activeStatus === '') aria-current="page" @endif
+           href="{{ route('admin.rental.orders') }}"
+           title="Tampilkan semua pesanan tanpa penyaring status">Semua pesanan</a>
+        @foreach($antreanIsi as $urutan => $tahap)
+            @php $aktif = $pilAktif($tahap); @endphp
+            <a class="adm-chip adm-chip--link {{ $aktif ? 'is-active' : '' }} {{ $urutan === 0 ? 'is-next' : '' }}"
+               @if($aktif) aria-current="page" @endif
+               href="{{ route('admin.rental.orders', ['status' => $tahap['status']]) }}"
+               title="{{ $tahap['note'] }}">
+                {{ $tahap['label'] }}
+                <span class="adm-chip__count">{{ $tahap['count'] }}</span>
+                @if($urutan === 0)
+                    <span class="adm-chip__next">mulai di sini</span>
+                @endif
+            </a>
+        @endforeach
+        @if($antreanKosong)
+            <span class="adm-chipbar__divider" aria-hidden="true"></span>
+            <span class="adm-chipbar__label">Kosong</span>
+            @foreach($antreanKosong as $tahap)
+                @php $aktif = $pilAktif($tahap); @endphp
+                <a class="adm-chip adm-chip--link is-quiet {{ $aktif ? 'is-active' : '' }}"
+                   @if($aktif) aria-current="page" @endif
+                   href="{{ route('admin.rental.orders', ['status' => $tahap['status']]) }}"
+                   title="{{ $tahap['note'] }}">
+                    {{ $tahap['label'] }}
+                    <span class="adm-chip__count">{{ $tahap['count'] }}</span>
+                </a>
+            @endforeach
+        @endif
+    </nav>
+</section>
 
 <form class="adm-toolbar" method="get" action="{{ route('admin.rental.orders') }}" data-adm-reveal="filter">
     <div class="adm-field-grid">

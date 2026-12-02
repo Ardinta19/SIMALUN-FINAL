@@ -378,13 +378,15 @@ Dua langkah kecil:
    ongkos" sekaligus, jadi penjumlahan pil selalu lebih besar daripada jumlah
    unit. Tulis: "9 tugas pada 7 unit".
 
-### 8.6 Halaman detail: satu baris "langkah berikutnya"
+### 8.6 Halaman detail: koreksi dugaan saya
 
-Halaman detail memuat 5 unit × 5 lipatan. Yang dibutuhkan admin saat membuka
-adalah satu kalimat per unit: "Verifikasi pembayaran Unit 2 (batas hari ini
-16.00)" dengan tombol utama tepat di sebelahnya; sisanya boleh terlipat. Ini
-butir P3 di §4 — dan sebaiknya memakai `UnitJourney` yang sama dengan sisi
-pelanggan, supaya admin dan pelanggan membaca aturan yang identik.
+Saya sempat menulis bahwa halaman detail belum punya panel "langkah
+berikutnya". **Itu keliru** — `resources/views/rental/admin-next-step.blade.php`
+sudah dipakai di puncak setiap kartu unit (baris 99 `admin-detail.blade.php`,
+sejak putaran 43), lengkap dengan satu kalimat keadaan, satu tombol utama, dan
+alasan bila tombol belum bisa dipakai. Yang belum ada hanyalah penyatuannya
+dengan `UnitJourney` (§3), supaya admin dan pelanggan membaca aturan yang
+identik. Jadi butir ini turun dari "perlu dibuat" menjadi "perlu disamakan".
 
 ### 8.7 Sisa soal kelancaran
 
@@ -408,3 +410,50 @@ sebelumnya — kaca, blur, dan `will-change` — sudah dibuang.
 
 Butir 2 dan 4 tidak mengubah data uji sama sekali; butir 3 mengubah data
 (status pembayaran) sehingga sebaiknya dikerjakan setelah pemilik setuju.
+
+### 8.9 Antrean kerja: judul, jalan kembali, dan urutan yang menyesuaikan pekerjaan
+
+Dikerjakan putaran ini. Keluhannya dua: pil antrean tidak punya judul atau
+penjelasan, dan untuk menemukan pekerjaan berikutnya admin harus menggulir atau
+menggeser bilah.
+
+Yang berubah di `rental/admin.blade.php` + `berkah-admin.css`:
+
+1. **Judul yang benar-benar judul.** Sebelumnya hanya label 10 px bergaya
+   *eyebrow* ("ANTREAN KERJA") — terbaca sebagai hiasan, bukan keterangan.
+   Sekarang `<h2>Antrean kerja</h2>` 15 px tebal, penanda "sesuai alur" di
+   sebelahnya, lalu satu kalimat: *"Angka di kanan tiap pil adalah jumlah unit
+   yang menunggu di tahap itu. Pilih satu pil untuk menyaring daftar di bawah,
+   lalu **Semua pesanan** untuk kembali. Tahap yang kosong diletakkan paling
+   belakang, jadi pil pertama selalu langkah berikutnya."*
+2. **Pil "Semua pesanan" di paling kiri.** Dulu tidak ada jalan kembali ke
+   daftar penuh selain menghapus filter di baris lain; pil ini sekarang aktif
+   saat tidak ada penyaring status.
+3. **Urutan menyesuaikan pekerjaan.** Pil yang masih berisi pekerjaan tampil
+   lebih dulu, **tetap dalam urutan alur** (konfirmasi → desain → ongkos →
+   pembayaran → tinjau → lewat kembali). Karena urutannya alur, pil pertama
+   yang berisi pekerjaan *adalah* langkah berikutnya — dan diberi penanda
+   "mulai di sini" dengan cincin wine. Pil berangka nol pindah ke belakang
+   setelah pemisah tipis berlabel "Kosong".
+4. **Bilah menempel (≥ 900 px).** Saat daftar digulir, baris pil menempel di
+   bawah topbar (`top: calc(var(--adm-topbar) + 8px)`), jadi berpindah tahap
+   tidak perlu menggulir ke atas. Permukaannya padat (`--adm-cream`), **bukan
+   kaca** — `backdrop-filter` di permukaan yang selalu terlihat justru penyebab
+   panel terasa tersendat (§53 AUDIT-59).
+
+Keputusan desain yang perlu diketahui: karena urutannya bergeser, posisi pil
+tidak lagi 100% tetap antar kunjungan. Ini disengaja — pemilik memintanya —
+dan risikonya ditekan dengan tiga hal: hanya pil kosong yang pindah, urutan
+antar-pil berisi tidak berubah, dan setiap pil tetap punya nama yang sama.
+Kalau ternyata mengganggu, alternatifnya: pil kosong disembunyikan total di
+balik tautan "3 tahap kosong". Belum dikerjakan karena menyembunyikan angka nol
+juga menghilangkan kepastian "tidak ada yang menunggu di sini".
+
+Layar sempit (< 900 px) tetap memakai bilah bergulir horizontal seperti
+sebelumnya, tetapi sekarang pil berisi pekerjaan ada di depan, jadi yang
+penting tidak lagi tersembunyi di kanan.
+
+Dijaga oleh `tests/Feature/AdminQueueHeaderTest.php` (4 tes, 23 pernyataan):
+judul + kalimat penjelas, pil "Semua pesanan", pemisahan pil kosong + penanda
+"mulai di sini", serta gaya judul dan bilah menempel yang tidak memakai kaca
+dan tidak menurunkan teks di bawah 12 px.
