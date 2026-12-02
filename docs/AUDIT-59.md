@@ -3241,3 +3241,18 @@ selebar ±80 px kata dipatahkan di tengah: "Menungg-u / pengerjaa-n",
 - di layar ≤ 520 px lima label disembunyikan, diganti satu baris
   **"Tahap 2 dari 5 · Dalam pengerjaan"** (`.bk-progress__now`) yang dirender
   dari data yang sama, diikuti kalimat arahan yang sudah ada.
+
+## 54. Pengingat mode uji yang lolos dari penjaga (22 Nov 2026)
+
+Saat meninjau laman admin, ditemukan tiga tempat yang masih mencetak pengingat
+mode uji tanpa `@if(config('app.pilot_mode'))`: catatan di atas antrean
+`rental/admin.blade.php`, lencana di `roles/admin/profile.blade.php`, dan footer
+`layouts/guest.blade.php`. Ketiganya kini dijaga.
+
+Penyebab lolosnya: `DevCopyLeakageTest::TERLARANG` hanya berisi dua frasa
+(`jangan kirim pembayaran nyata`, `masih dalam pengujian`), sedangkan ketiga teks
+memakai kata lain. Daftar itu ditambah `mode pengujian`,
+`belum untuk transaksi nyata`, dan `mode uji coba`, sehingga kalimat apa pun
+yang menyebut mode uji wajib berada di bawah penjaga yang sama.
+
+`php tools/lint-blade.php`: 92 view, 0 galat. `DevCopyLeakageTest`: 10 pernyataan lolos.
