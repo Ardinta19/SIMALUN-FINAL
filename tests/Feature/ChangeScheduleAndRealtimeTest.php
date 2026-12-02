@@ -276,6 +276,31 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString('aria-current="true"', $unit);
     }
 
+    /**
+     * Halaman unit adalah satu berkas panjang: variabel yang dipakai di atas
+     * tetapi diisi di bawah menghasilkan "Undefined variable" saat render —
+     * persis yang terjadi pada `$bagianAktif` (navigasi lompat memakainya
+     * sebelum blok `@php` yang menghitungnya). Tes ini memastikan urutannya,
+     * bukan hanya keberadaannya.
+     */
+    public function test_variabel_halaman_unit_diisi_sebelum_dipakai(): void
+    {
+        $unit = $this->baca('resources/views/rental/unit.blade.php');
+
+        $isiJourney = strpos($unit, '$journey = \\App\\Support\\UnitJourney::for(');
+        $isiBagian = strpos($unit, '$bagianAktif = match ($journey');
+        $pakaiBagian = strpos($unit, '$bagianUnit = array_values(');
+
+        $this->assertNotFalse($isiJourney);
+        $this->assertNotFalse($isiBagian);
+        $this->assertNotFalse($pakaiBagian);
+
+        $this->assertLessThan($pakaiBagian, $isiJourney, '$journey harus dihitung sebelum navigasi memakainya.');
+        $this->assertLessThan($pakaiBagian, $isiBagian, '$bagianAktif harus dihitung sebelum navigasi memakainya.');
+        // `$bagianAktif` juga dipakai untuk membuka lipatan; itu setelahnya.
+        $this->assertLessThan(strpos($unit, '@if($bagianAktif === \'info\') open @endif'), $isiBagian);
+    }
+
     public function test_journey_menautkan_pengajuan_ke_bagian_jadwal(): void
     {
         $journey = $this->baca('resources/views/rental/_journey.blade.php');

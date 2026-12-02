@@ -28,25 +28,6 @@
      halaman unit tidak lagi memakai rupa kartu lama. --}}
 <div class="bk-order-detail"><div class="items">
 @php
-    // Satu daftar untuk navigasi: bagian aktif lebih dulu, sisanya tetap urut
-    // kerja. Disusun di sini supaya navigasi dan lipatan tidak mungkin berbeda
-    // pendapat soal bagian mana yang sedang berlaku.
-    $bagianUnit = array_values(array_filter([
-        ['kunci' => 'info', 'label' => 'Jadwal & ucapan', 'tampil' => true],
-        ['kunci' => 'jadwal', 'label' => 'Ubah jadwal', 'tampil' => $unit->status === 'confirmed' && in_array($unit->progress, ['waiting', 'production'], true)],
-        ['kunci' => 'transport', 'label' => 'Ongkos', 'tampil' => $unit->transportRequired()],
-        ['kunci' => 'progress', 'label' => 'Perkembangan', 'tampil' => true],
-        ['kunci' => 'payment', 'label' => 'Pembayaran', 'tampil' => true],
-        ['kunci' => 'design', 'label' => 'Desain', 'tampil' => true],
-        ['kunci' => 'rating', 'label' => 'Rating', 'tampil' => true],
-    ], fn ($bagian) => $bagian['tampil']));
-    usort($bagianUnit, fn ($a, $b) => ($a['kunci'] === $bagianAktif ? 0 : 1) <=> ($b['kunci'] === $bagianAktif ? 0 : 1));
-@endphp
-<nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div>@foreach($bagianUnit as $bagian)<a href="#{{ $bagian['kunci'] === 'info' ? 'unit-info' : $bagian['kunci'] }}-{{ $unit->id }}"@if($bagian['kunci'] === $bagianAktif) aria-current="true" @endif>{{ $bagian['label'] }}</a>@endforeach</div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
-<article class="card body"><h2>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</h2>
-@php $waAdmin = \App\Support\RentalWhatsApp::adminLink($order, $unit); @endphp
-<div class="bk-progress-wrap">@include('rental._progress_steps', ['unit' => $unit])</div>
-@php
     // Satu sumber jawaban: sekarang siapa yang harus bergerak, apa langkahnya,
     // mengapa, dan sampai kapan. Hasil yang sama dipakai daftar pesanan dan
     // panel admin, jadi tidak mungkin berbeda.
@@ -67,6 +48,27 @@
         default => 'info',
     };
 @endphp
+
+@php
+    // Satu daftar untuk navigasi: bagian aktif lebih dulu, sisanya tetap urut
+    // kerja. Disusun di sini supaya navigasi dan lipatan tidak mungkin berbeda
+    // pendapat soal bagian mana yang sedang berlaku.
+    $bagianUnit = array_values(array_filter([
+        ['kunci' => 'info', 'label' => 'Jadwal & ucapan', 'tampil' => true],
+        ['kunci' => 'jadwal', 'label' => 'Ubah jadwal', 'tampil' => $unit->status === 'confirmed' && in_array($unit->progress, ['waiting', 'production'], true)],
+        ['kunci' => 'transport', 'label' => 'Ongkos', 'tampil' => $unit->transportRequired()],
+        ['kunci' => 'progress', 'label' => 'Perkembangan', 'tampil' => true],
+        ['kunci' => 'payment', 'label' => 'Pembayaran', 'tampil' => true],
+        ['kunci' => 'design', 'label' => 'Desain', 'tampil' => true],
+        ['kunci' => 'rating', 'label' => 'Rating', 'tampil' => true],
+    ], fn ($bagian) => $bagian['tampil']));
+    usort($bagianUnit, fn ($a, $b) => ($a['kunci'] === $bagianAktif ? 0 : 1) <=> ($b['kunci'] === $bagianAktif ? 0 : 1));
+@endphp
+<nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div>@foreach($bagianUnit as $bagian)<a href="#{{ $bagian['kunci'] === 'info' ? 'unit-info' : $bagian['kunci'] }}-{{ $unit->id }}"@if($bagian['kunci'] === $bagianAktif) aria-current="true" @endif>{{ $bagian['label'] }}</a>@endforeach</div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
+<article class="card body"><h2>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</h2>
+@php $waAdmin = \App\Support\RentalWhatsApp::adminLink($order, $unit); @endphp
+<div class="bk-progress-wrap">@include('rental._progress_steps', ['unit' => $unit])</div>
+
 {{-- Blok ini bergerak sendiri bila keadaan unit berubah (bukti pembayaran
      masuk, desain disetujui, jadwal diputuskan) tanpa memuat ulang halaman. --}}
 <div data-live-unit="{{ $unit->id }}"><div data-live-journey>

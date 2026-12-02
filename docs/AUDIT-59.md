@@ -3643,9 +3643,30 @@ memindai seluruh `resources/views` dan menandai setiap `@json(…)` yang memuat
 koma — termasuk koma di dalam array, karena `compileJson` tidak peduli
 kedalaman.
 
-#### F. Tes
+#### F. Jebakan kedua: variabel dipakai sebelum diisi
 
-- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 145 pernyataan, tanpa
+`GET /sewa/{order}/unit/{unit}` sempat gagal dengan `Undefined variable
+$bagianAktif`. Penyebabnya urutan di dalam satu berkas: blok navigasi lompat
+(di atas) memakai `$bagianAktif` untuk menyusun daftar bagian, sedangkan nilai
+itu dihitung dari `$journey` di blok `@php` yang letaknya **di bawah** artikel.
+Blade menjalankan berkas dari atas ke bawah — urutan penulisan adalah urutan
+eksekusi.
+
+Perbaikannya: perhitungan `$journey` dan `$bagianAktif` dipindah ke atas,
+sebelum navigasi. Penjaganya bukan `lint-blade` (itu hanya memeriksa sintaks),
+melainkan dua tes:
+
+- `test_variabel_halaman_unit_diisi_sebelum_dipakai` — memastikan posisi
+  `$journey` dan `$bagianAktif` benar-benar **sebelum** pemakaiannya, bukan
+  hanya ada.
+- pemindaian yang sama dijalankan manual untuk semua partial yang berubah
+  (`_journey`, `admin-next-step`, `unit/_schedule`, `unit/_dates`, `_realtime`,
+  `_realtime_item`, `admin-detail`, `_topbar`) — tidak ada lagi variabel yang
+  dipakai sebelum diisi.
+
+#### G. Tes
+
+- `tests/Feature/ChangeScheduleAndRealtimeTest.php` — 151 pernyataan, tanpa
   basis data: skema, model, dua pemeriksaan ketersediaan, larangan menyentuh DP,
   aturan journey baru, keputusan admin, penarikan, sidik jari, penjaga skrip
   (tab tersembunyi, isian aktif, tanpa muat ulang), dan pemasangan lapisan di
@@ -3653,11 +3674,11 @@ kedalaman.
 - `tests/Feature/ChangeScheduleFlowTest.php` — ujung ke ujung dengan basis data:
   pengajuan tidak memindahkan tanggal, persetujuan memindahkan tiga tanggal
   tanpa mengubah status/DP, penolakan wajib beralasan, penarikan hanya pemilik.
-- Suite sumber: **5328 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
+- Suite sumber: **5334 lulus / 9 gagal / 7 dilewati** (sembilan kegagalan itu
   lingkungan tanpa `vendor/` — kelas Laravel yang tidak ada di harness, bukan
   kode aplikasi). `lint-blade`: 98 view bersih.
 
-#### G. Cara memeriksa di mesin pemilik
+#### H. Cara memeriksa di mesin pemilik
 
 ```powershell
 cd "D:\Berkah kreatif\berkah-preview"
