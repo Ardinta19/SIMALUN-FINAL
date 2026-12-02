@@ -78,7 +78,7 @@
     @if($errors->hasAny(['starts_on', 'ends_on']))
     <p class="muted">Perbaiki tanggal dan cari kembali sebelum menambahkan papan.</p>
     @elseif($cardAvailable)
-    <form method="post" action="{{ route('cart.store', $product) }}" class="bk-product-add">@csrf
+    <form method="post" action="{{ route('cart.store', $product) }}" class="bk-product-add" data-bk-cart-form>@csrf
     <div class="bk-qty" data-bk-qty>
         <button class="bk-qty__btn" type="button" data-bk-qty-step="-1" aria-label="Kurangi jumlah unit {{ $product->name }}">−</button>
         <input class="bk-qty__input" type="number" name="quantity" value="1" min="1" max="{{ max(1, min(20, $cardVariant?->stock ?? $product->stock)) }}" step="1" inputmode="numeric" aria-label="Jumlah unit {{ $product->name }}">

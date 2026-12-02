@@ -61,7 +61,9 @@
         picker.setAttribute('data-bk-ready', '1');
 
         var scope = scopeOf(picker);
-        var form = picker.closest('form') || scope.querySelector('form');
+        // Di kartu maupun detail ada formulir lain (suka, periksa tanggal).
+        // Jangan sampai pilihan warna ditulis ke formulir yang salah.
+        var form = scope.querySelector('form[data-bk-cart-form]');
         var hidden = form ? form.querySelector('input[name="variant_id"]') : null;
         var label = scope.querySelector('[data-bk-variant-label]');
         var image = scope.querySelector('[data-bk-preview-img]');
@@ -228,8 +230,11 @@
             var index = buttons.indexOf(current);
             if (index < 0) return;
             event.preventDefault();
-            var next = buttons[(index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length];
-            if (next) { next.focus(); select(next); }
+            var direction = event.key === 'ArrowRight' ? 1 : -1;
+            for (var step = 1; step <= buttons.length; step++) {
+                var next = buttons[(index + direction * step + buttons.length * step) % buttons.length];
+                if (!next.disabled) { next.focus(); select(next); break; }
+            }
         });
 
         var active = picker.querySelector('[aria-pressed="true"]:not([disabled])')
@@ -247,5 +252,7 @@
         initAll();
     }
 
+    // Kartu pratinjau beranda disisipkan setelah DOMContentLoaded.
+    document.addEventListener('bk:content-updated', initAll);
     window.BkVariants = { refresh: initAll };
 })();

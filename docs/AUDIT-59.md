@@ -3803,3 +3803,41 @@ pelanggan **dan** panel admin di jendela sebelah, lalu lihat tab Network —
 `/realtime/unit/<id>` harus `200` (bukan `500`), dan isinya berubah saat admin
 menyetujui sesuatu.
 
+
+### 57.9 — Pemilih warna dan galat saat menjalankan tes
+
+- Katalog dan detail memiliki formulir lain sebelum formulir keranjang: pada
+  pelanggan yang masuk ada formulir suka, sedangkan detail juga memiliki
+  formulir periksa tanggal. Skrip warna dulu mengambil formulir pertama,
+  sehingga cincin dan foto bisa berubah tetapi `variant_id` keranjang tetap
+  warna awal. Formulir keranjang kini ditandai `data-bk-cart-form`, dan hanya
+  input di formulir itu yang diperbarui.
+- Pratinjau katalog di beranda disisipkan setelah pemilih diinisialisasi.
+  Skrip warna sekarang mendengarkan `bk:content-updated` dan menyiapkan kartu
+  baru tanpa memasang handler dua kali. Tombol panah melewati warna habis.
+  Warna yang stoknya habis memang tetap dinonaktifkan.
+- `tests/js/catalog-variants.test.mjs` menguji pilihan, formulir berbeda,
+  kartu dinamis, batas jumlah, foto dan navigasi keyboard di DOM simulasi;
+  `ProductVariantTest` menjaga tanda pada kedua view. Jalankan `npm ci` lalu
+  `npm run test:variants`. Ini bukan pengujian visual di browser sungguhan.
+- Filter konfigurasi pada `_realtime.blade.php` ditulis ulang menjadi closure
+  biasa untuk memudahkan pemeriksaan editor; hasil kompilasi Blade dicek
+  sintaks PHP. Peringatan editor PHP2014 sendiri tidak membuktikan ada galat
+  saat Laravel menjalankan Blade.
+- Pesan `Allowed memory size ... HtmlErrorRenderer.php` saat `php artisan test`
+  menunjukkan proses kehabisan memori **ketika menampilkan galat**, bukan
+  penyebab pertama. Lingkungan audit ini tidak memiliki `vendor/` dan basis
+  data Laravel, sehingga tidak dapat mereproduksi tes penuh atau memastikan
+  penyebab pesan tersebut. Untuk memperoleh kegagalan pertama di PowerShell:
+
+  ```powershell
+  php -d memory_limit=512M vendor/bin/phpunit --stop-on-failure --stop-on-error
+  ```
+
+  Batas 512 MB hanya sementara untuk proses tes ini, bukan perubahan server
+  dan bukan bukti bahwa akar masalah sudah selesai. Catat nama tes dan pesan
+  kesalahan pertama; samarkan data pribadi atau kredensial sebelum berbagi.
+- Koreksi putaran sebelumnya: pernyataan bahwa endpoint real-time **sudah
+  200** terlalu jauh; impor kelas memang diperbaiki, tetapi status HTTP belum
+  diuji pada aplikasi yang berjalan. Uji Network di mesin pengembang tetap
+  diperlukan.

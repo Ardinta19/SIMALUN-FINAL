@@ -144,6 +144,17 @@ class ProductVariantTest extends TestCase
         $this->assertSame(1, substr_count($layout, 'berkah-cart-live.js'));
     }
 
+    public function test_warna_memakai_formulir_keranjang_dan_kartu_dinamis_diaktifkan(): void
+    {
+        $script = File::get(public_path('js/berkah-variants.js'));
+        $this->assertStringContainsString("scope.querySelector('form[data-bk-cart-form]')", $script);
+        $this->assertStringContainsString("document.addEventListener('bk:content-updated', initAll)", $script);
+        $this->assertStringContainsString("document.dispatchEvent(new CustomEvent('bk:content-updated'))", File::get(public_path('js/dashboard-preview.js')));
+        foreach (['index', 'show'] as $view) {
+            $this->assertStringContainsString('data-bk-cart-form', File::get(resource_path('views/catalog/'.$view.'.blade.php')));
+        }
+    }
+
     public function test_admin_mengelola_warna_lewat_rute_dan_formulirnya(): void
     {
         $routes = File::get(base_path('routes/web.php'));

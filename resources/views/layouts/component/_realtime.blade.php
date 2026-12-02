@@ -18,7 +18,13 @@
     @php
         $rtRole = (auth()->user()->role ?? '') === 'admin' ? 'admin' : 'customer';
         $rtUnits = json_decode(trim($__env->yieldContent('realtime_units')) ?: '[]', true);
-        $rtUnits = is_array($rtUnits) ? array_values(array_filter($rtUnits, fn ($u) => is_array($u) && ! empty($u['url']))) : [];
+        if (! is_array($rtUnits)) {
+            $rtUnits = [];
+        } else {
+            $rtUnits = array_values(array_filter($rtUnits, function ($unit) {
+                return is_array($unit) && ! empty($unit['url']);
+            }));
+        }
         $rtScript = public_path('js/bk-realtime.js');
 
         // Konfigurasi disusun di sini, bukan lewat `@json([...])` yang ditulis
