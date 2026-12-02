@@ -3332,11 +3332,11 @@ bukan tabel.
 
 ### 56.4 Tes
 
-Baru: `ScheduleHeartbeatTest` (7 tes / 69 pernyataan), `BulkPaymentVerifyTest`
+Baru: `ScheduleHeartbeatTest` (8 tes / 80 pernyataan), `BulkPaymentVerifyTest`
 (6 tes / 43 pernyataan), `AdminQueueNumbersTest` (5 tes / 47 pernyataan).
 Diperbarui: `UnitStateTest` membaca urutan dari `AdminQueues::chipKeys()`.
 
-Suite penuh: **4909 lolos, 9 gagal** (semuanya keterbatasan harness +
+Suite penuh: **4923 lolos, 9 gagal** (semuanya keterbatasan harness +
 `TaglineSourceTest`), **7 dilewati**. `tools/lint-blade.php`: 93 view, 0 galat.
 
 ### 56.5 Cara memeriksa di mesin pemilik

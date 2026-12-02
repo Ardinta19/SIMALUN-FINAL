@@ -174,6 +174,11 @@ class ScheduleHeartbeat
             'bermasalah' => $bermasalah,
             'utama' => $bermasalah[0] ?? null,
             'berjalan' => $bermasalah === [],
+            // Semua tugas diam = penjadwalnya yang tidak jalan. Satu tugas diam
+            // sementara yang lain hidup = tugas itu sendiri yang bermasalah.
+            // Dua keadaan ini butuh tindakan berbeda, jadi dibedakan di sini
+            // supaya kalimat di dasbor tidak menebak.
+            'semua_bermasalah' => $bermasalah !== [] && count($bermasalah) === count($status),
         ];
     }
 

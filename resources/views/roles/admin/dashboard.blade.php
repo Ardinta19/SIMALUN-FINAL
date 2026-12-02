@@ -81,11 +81,13 @@
        denyut (bukan "berhenti"), sedangkan tugas yang tadinya jalan lalu diam
        memang berhenti. Menyamakan keduanya membuat admin baru panik tanpa
        alasan, dan admin lama menganggapnya wajar. */
-    $judulPita = match ($denyut['utama']['state'] ?? '') {
-        'never' => 'Penjadwal belum tercatat berjalan',
-        'error' => 'Tugas otomatis gagal dijalankan',
-        default => 'Tugas otomatis berhenti',
-    };
+    $judulPita = $denyut['semua_bermasalah']
+        ? 'Penjadwal tidak berjalan'
+        : match ($denyut['utama']['state'] ?? '') {
+            'never' => 'Penjadwal belum tercatat berjalan',
+            'error' => 'Sebagian tugas otomatis gagal',
+            default => 'Sebagian tugas otomatis berhenti',
+        };
 
     /* ── Angka turunan: dihitung dari data yang sudah dimuat pengendali ───────
        Tidak ada kueri tambahan. Semua agregat 30 hari diambil dari $arusBulanan
@@ -195,8 +197,14 @@
                     padahal dijadwalkan {{ $denyut['utama']['jadwal'] }}.
                 @endif
             @endif
-            Selama berhenti, pembatalan konfirmasi, tenggat pelunasan, pengingat, dan penutupan unit tidak berjalan —
-            data terlihat normal padahal sudah tertinggal.
+            @if($denyut['semua_bermasalah'])
+                Semua tugas diam, jadi kemungkinan besar perintah penjadwalnya sendiri yang tidak berjalan.
+                Selama mati, pembatalan konfirmasi, tenggat pelunasan, pengingat, dan penutupan unit tidak berjalan —
+                data terlihat normal padahal sudah tertinggal.
+            @else
+                Tugas lain tetap berjalan, jadi yang perlu diperiksa hanya baris yang bertanda di kartu
+                <strong>Tugas otomatis</strong>. Selama tugas ini diam, bagian alurnya tertinggal tanpa gejala di layar.
+            @endif
             Buka terminal lalu jalankan <code>php artisan schedule:work</code>.
             <a href="{{ route('admin.help') }}#penjadwal">Panduan penjadwal</a>.
         </div>

@@ -41,6 +41,34 @@ class ScheduleHeartbeatTest extends TestCase
         $this->assertSame('ok', ScheduleHeartbeat::stateFor(5, 600, ''));
     }
 
+    public function test_ringkasan_membedakan_penjadwal_mati_dari_satu_tugas_gagal(): void
+    {
+        $baris = fn (string $keadaan, ?int $umur) => [
+            'key' => $keadaan, 'label' => $keadaan, 'detail' => '', 'jadwal' => 'tiap menit',
+            'at' => null, 'umur' => $umur, 'umur_teks' => ScheduleHeartbeat::ageLabel($umur),
+            'toleransi' => 600, 'toleransi_teks' => '10 menit', 'state' => $keadaan, 'error' => null,
+        ];
+
+        // Satu tugas telat, sisanya sehat.
+        $sebagian = ScheduleHeartbeat::ringkasan([$baris('late', 900), $baris('ok', 20), $baris('ok', 30)]);
+        $this->assertFalse($sebagian['berjalan']);
+        $this->assertFalse($sebagian['semua_bermasalah'], 'Satu tugas telat bukan berarti penjadwal mati.');
+        $this->assertSame(2, $sebagian['sehat']);
+        $this->assertCount(1, $sebagian['bermasalah']);
+        $this->assertSame('late', $sebagian['utama']['state']);
+
+        // Semua tugas diam.
+        $semua = ScheduleHeartbeat::ringkasan([$baris('never', null), $baris('late', 900)]);
+        $this->assertTrue($semua['semua_bermasalah']);
+        $this->assertSame('late', $semua['utama']['state'], 'Yang paling lama menganggur didahulukan.');
+
+        // Sehat semua.
+        $sehat = ScheduleHeartbeat::ringkasan([$baris('ok', 5)]);
+        $this->assertTrue($sehat['berjalan']);
+        $this->assertNull($sehat['utama']);
+        $this->assertFalse($sehat['semua_bermasalah']);
+    }
+
     public function test_setiap_tugas_punya_jadwal_dan_toleransi(): void
     {
         $tugas = ScheduleHeartbeat::tasks();
@@ -117,6 +145,8 @@ class ScheduleHeartbeatTest extends TestCase
         $this->assertStringContainsString("! \$denyut['berjalan']", $dasbor);
         $this->assertStringContainsString('php artisan schedule:work', $dasbor);
         $this->assertStringContainsString('data terlihat normal padahal sudah tertinggal', $dasbor);
+        // Dua sebab dibedakan: penjadwal mati vs satu tugas gagal.
+        $this->assertStringContainsString("\$denyut['semua_bermasalah']", $dasbor);
         $this->assertStringContainsString("route('admin.help') }}#penjadwal", $dasbor);
 
         // Keadaan tidak boleh disampaikan lewat warna saja.

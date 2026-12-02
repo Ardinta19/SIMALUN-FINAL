@@ -490,6 +490,15 @@ Yang sekarang ada:
    `php artisan schedule:list` untuk memeriksa jadwal. Daftar tugas di tabel
    panduan dibaca dari kelas yang sama, jadi tidak bisa basi.
 
+**Diagnosis dua sebab.** Kalau *semua* tugas diam, yang mati adalah penjadwalnya
+(`schedule:work` ditutup, cron hilang, atau aplikasi dalam mode maintenance).
+Kalau hanya satu tugas diam sementara yang lain hidup, tugas itu sendiri yang
+bermasalah — termasuk kasus kunci `withoutOverlapping` yang tertinggal setelah
+proses mati di tengah jalan. Karena itu setiap jadwal di `routes/console.php`
+memakai batas kunci eksplisit (5/10/30 menit), bukan bawaan Laravel 1440 menit
+yang bisa membungkam satu tugas sehari penuh. Dasbor membedakan kedua sebab ini
+di judul pitanya, supaya admin tidak disuruh memeriksa hal yang salah.
+
 Keputusan teknis: cache, bukan tabel. Isinya memang sementara (48 jam); kalau
 cache dibersihkan, yang hilang hanya riwayat "terakhir jalan" — bukan data
 pesanan. Toleransi sengaja lebih longgar daripada jadwal supaya satu putaran
