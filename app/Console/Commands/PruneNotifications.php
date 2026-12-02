@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\ScheduleHeartbeat;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -37,10 +38,12 @@ class PruneNotifications extends Command
 
         $batas = now()->subDays($hari);
 
-        $terhapus = DB::table('notifications')
+        // Denyut ditulis sesudah pekerjaan selesai: dasbor perlu tahu perintah
+        // ini benar-benar berjalan, bukan hanya terjadwal.
+        $terhapus = ScheduleHeartbeat::record('prune-notifications', fn () => DB::table('notifications')
             ->whereNotNull('read_at')
             ->where('read_at', '<', $batas)
-            ->delete();
+            ->delete());
 
         $this->info('Pemberitahuan dibaca yang dihapus: '.$terhapus.' (lebih tua dari '.$hari.' hari).');
 

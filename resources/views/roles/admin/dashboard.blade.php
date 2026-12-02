@@ -74,6 +74,19 @@
        tugas ditutup keterangan tentang hal yang tidak ada di daftar. */
     $adaBatalPenjual = collect($attention)->contains(fn (array $baris) => $baris['status'] === 'seller_cancelled');
 
+    /* Keadaan tugas otomatis, dalam kata yang bisa dibaca layar pembaca. */
+    $labelDenyut = ['ok' => 'berjalan normal', 'late' => 'terlambat', 'never' => 'belum tercatat', 'error' => 'gagal'];
+
+    /* Judul pita menyesuaikan sebabnya: pemasangan baru belum pernah menulis
+       denyut (bukan "berhenti"), sedangkan tugas yang tadinya jalan lalu diam
+       memang berhenti. Menyamakan keduanya membuat admin baru panik tanpa
+       alasan, dan admin lama menganggapnya wajar. */
+    $judulPita = match ($denyut['utama']['state'] ?? '') {
+        'never' => 'Penjadwal belum tercatat berjalan',
+        'error' => 'Tugas otomatis gagal dijalankan',
+        default => 'Tugas otomatis berhenti',
+    };
+
     /* ── Angka turunan: dihitung dari data yang sudah dimuat pengendali ───────
        Tidak ada kueri tambahan. Semua agregat 30 hari diambil dari $arusBulanan
        yang juga dipakai grafik, jadi angkanya mustahil berbeda dengan batang. */
@@ -164,6 +177,30 @@
             </a>
         </div>
     </header>
+
+    {{-- Pita peringatan penjadwal: satu-satunya gejala yang muncul bila tugas
+         otomatis berhenti. Tanpa ini, data terlihat normal padahal tertinggal. --}}
+    @if(! $denyut['berjalan'])
+        <div class="adm-note adm-note--warn dash-denyut-warn" role="status" data-adm-reveal="note">
+            <span class="adm-note__title">{{ $judulPita }}</span>
+            @if($denyut['utama'])
+                @if($denyut['utama']['state'] === 'never')
+                    <strong>{{ $denyut['utama']['label'] }}</strong> belum pernah tercatat berjalan, padahal dijadwalkan
+                    {{ $denyut['utama']['jadwal'] }}.
+                @elseif($denyut['utama']['state'] === 'error')
+                    <strong>{{ $denyut['utama']['label'] }}</strong> gagal saat terakhir dijalankan:
+                    {{ $denyut['utama']['error'] }}.
+                @else
+                    <strong>{{ $denyut['utama']['label'] }}</strong> terakhir {{ $denyut['utama']['umur_teks'] }},
+                    padahal dijadwalkan {{ $denyut['utama']['jadwal'] }}.
+                @endif
+            @endif
+            Selama berhenti, pembatalan konfirmasi, tenggat pelunasan, pengingat, dan penutupan unit tidak berjalan —
+            data terlihat normal padahal sudah tertinggal.
+            Buka terminal lalu jalankan <code>php artisan schedule:work</code>.
+            <a href="{{ route('admin.help') }}#penjadwal">Panduan penjadwal</a>.
+        </div>
+    @endif
 
     {{-- Petak metrik: empat angka yang paling sering dicari saat panel dibuka.
          Uang masuk, uang keluar, selisihnya, dan seberapa penuh stok hari ini —
@@ -341,7 +378,10 @@
                  aria-labelledby="adm-attention-title" data-dash-queue>
             <div class="adm-card__head">
                 <h2 id="adm-attention-title">Perlu tindakanmu</h2>
-                <span class="adm-chip">{{ $attentionTotal }} tugas</span>
+                {{-- Dua angka berbeda maksud: satu unit bisa masuk dua antrean
+                     (menunggu konfirmasi + perlu ongkos), jadi "7 tugas" dan
+                     "5 unit" sama-sama benar. Keduanya dari `AdminQueues`. --}}
+                <span class="adm-chip">{{ $attentionTotal }} tugas · {{ $ringkasanAntrean['units'] }} unit</span>
             </div>
 
             @if($attention === [])
@@ -522,6 +562,40 @@
         </section>
 
         <div class="dash-side">
+            {{-- Tugas otomatis: bukti bahwa penjadwal hidup. Umur denyut adalah
+                 satu-satunya tanda yang muncul sebelum datanya salah. --}}
+            <section class="adm-card dash-denyut-card" aria-labelledby="adm-denyut-title" data-adm-reveal="denyut">
+                <div class="adm-card__head">
+                    <h2 id="adm-denyut-title">Tugas otomatis</h2>
+                    <span class="adm-chip">{{ $denyut['sehat'] }}/{{ $denyut['total'] }} berjalan</span>
+                </div>
+                <p class="adm-help">
+                    Berjalan hanya bila penjadwal hidup. Angka kanan = kapan tugas itu terakhir benar-benar selesai.
+                </p>
+                <ul class="dash-denyut">
+                    @foreach($denyutStatus as $baris)
+                        <li class="dash-denyut__row" data-state="{{ $baris['state'] }}">
+                            <span class="dash-denyut__dot" aria-hidden="true"></span>
+                            <span class="dash-denyut__text">
+                                <strong>{{ $baris['label'] }}</strong>
+                                <small>{{ $baris['jadwal'] }} · {{ $baris['detail'] }}</small>
+                                @if($baris['error'])
+                                    <small class="dash-denyut__error">Galat terakhir: {{ $baris['error'] }}</small>
+                                @endif
+                                <span class="bk-sr-only">Keadaan: {{ $labelDenyut[$baris['state']] ?? $baris['state'] }}.</span>
+                            </span>
+                            <span class="dash-denyut__age">{{ $baris['umur_teks'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                @if(! $denyut['berjalan'])
+                    <p class="adm-help adm-flat dash-denyut__foot">
+                        Jalankan <code>php artisan schedule:work</code> di terminal, atau pasang cron.
+                        <a href="{{ route('admin.help') }}#penjadwal">Cara memasang</a>.
+                    </p>
+                @endif
+            </section>
+
             <section class="adm-card" aria-labelledby="adm-jump-title" data-adm-reveal="jump">
                 <div class="adm-card__head">
                     <h2 id="adm-jump-title">Pintasan</h2>

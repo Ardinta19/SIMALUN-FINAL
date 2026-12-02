@@ -78,7 +78,62 @@ class RentalOrderUnit extends Model
     public function cancellationEvents(): HasMany { return $this->hasMany(RentalUnitCancellationEvent::class)->orderBy('id'); }
     public function progressEvents(): HasMany { return $this->hasMany(RentalUnitProgressEvent::class)->orderBy('id'); }
     public function refunds(): HasManyThrough { return $this->hasManyThrough(RentalPaymentRefund::class, RentalPayment::class, 'rental_order_unit_id', 'rental_payment_id'); }
-    public function verifiedNet(): int { return (int) $this->payments()->where('status', 'verified')->sum('amount') - (int) $this->refunds()->sum('rental_payment_refunds.amount'); }
+    /**
+     * Uang masuk terverifikasi dikurangi pengembalian, untuk satu unit.
+     *
+     * Rumusnya tidak ditulis di sini: dipakai `verifiedNetMap()` supaya daftar
+     * bukti bayar yang perlu diperiksa bisa menghitung sisa tagihan untuk
+     * belasan unit sekaligus dengan dua kueri, tanpa menyalin rumusnya.
+     */
+    public function verifiedNet(): int
+    {
+        return (int) ($this->verifiedNetMap([(int) $this->id])[(int) $this->id] ?? 0);
+    }
+
+    /**
+     * `verifiedNet()` untuk banyak unit sekaligus: [unit_id => rupiah].
+     *
+     * Dua kueri agregat, bukan dua kueri per unit. Dipakai daftar bukti bayar
+     * di halaman pesanan admin; angkanya identik dengan `verifiedNet()` karena
+     * keduanya memakai fungsi ini.
+     *
+     * @param  array<int, int|string>  $unitIds
+     * @return array<int, int>
+     */
+    public static function verifiedNetMap(array $unitIds): array
+    {
+        $unitIds = array_values(array_unique(array_map('intval', $unitIds)));
+
+        if ($unitIds === []) {
+            return [];
+        }
+
+        // `get()` lalu `mapWithKeys()`, bukan `pluck()` pada alias agregat:
+        // penjaga kolom (`QueryColumnTest`) membaca nama kolom di dalam
+        // `pluck()` sebagai kolom tabel, dan alias "rupiah" tentu tidak ada.
+        $masuk = RentalPayment::whereIn('rental_order_unit_id', $unitIds)
+            ->where('status', 'verified')
+            ->groupBy('rental_order_unit_id')
+            ->selectRaw('rental_order_unit_id as unit_id, SUM(amount) as rupiah')
+            ->get()
+            ->mapWithKeys(fn ($baris) => [(int) $baris->unit_id => (int) $baris->rupiah]);
+
+        $keluar = \Illuminate\Support\Facades\DB::table('rental_payment_refunds as bayar')
+            ->join('rental_payments as p', 'p.id', '=', 'bayar.rental_payment_id')
+            ->whereIn('p.rental_order_unit_id', $unitIds)
+            ->groupBy('p.rental_order_unit_id')
+            ->selectRaw('p.rental_order_unit_id as unit_id, SUM(bayar.amount) as rupiah')
+            ->get()
+            ->mapWithKeys(fn ($baris) => [(int) $baris->unit_id => (int) $baris->rupiah]);
+
+        $hasil = [];
+
+        foreach ($unitIds as $id) {
+            $hasil[$id] = (int) ($masuk[$id] ?? 0) - (int) ($keluar[$id] ?? 0);
+        }
+
+        return $hasil;
+    }
     public function allocatedNet(): int { return (int) $this->payments()->whereIn('status', ['pending', 'verified'])->sum('amount') - (int) $this->refunds()->sum('rental_payment_refunds.amount'); }
     public function payments(): HasMany { return $this->hasMany(RentalPayment::class)->latest('id'); }
     public function reminders(): HasMany { return $this->hasMany(RentalUnitReminder::class)->orderByDesc('sent_on')->orderByDesc('id'); }

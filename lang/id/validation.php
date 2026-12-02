@@ -230,6 +230,8 @@ return [
         // Checkout sewa (kunci bertingkat: `units.*.<field>`)
         'units' => 'daftar unit',
         'units.*' => 'unit pesanan',
+        'payments' => 'daftar bukti pembayaran',
+        'payments.*' => 'bukti pembayaran',
         'units.*.package_id' => 'paket',
         'starts_on' => 'tanggal mulai acara',
         'ends_on' => 'tanggal pengembalian',

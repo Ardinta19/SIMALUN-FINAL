@@ -938,6 +938,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     background: var(--adm-wine);
     border-radius: var(--adm-r-md) 0 0 var(--adm-r-md);
 }
+.adm-note--info::before { background: var(--adm-wine); }
 .adm-note--warn::before { background: var(--adm-warn); }
 .adm-note--danger::before { background: var(--adm-danger); }
 .adm-note--ok::before { background: var(--adm-ok); }
@@ -4757,3 +4758,50 @@ html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
     background: var(--adm-surface);
 }
 
+
+/* ==========================================================================
+   Verifikasi bukti bayar berkelompok (putaran 55)
+   --------------------------------------------------------------------------
+   Panel ini memakai tabel yang sama dengan lembar pengembalian; tambahannya
+   hanya tiga hal: jarak dari antrean di atasnya, alasan baris yang tidak bisa
+   dicentang, dan `code` di dalam catatan (perintah yang harus dijalankan).
+   ========================================================================== */
+
+.adm-bulk-pay {
+    margin-bottom: var(--adm-gap);
+}
+
+/* Alasan yang menahan sebuah baris: teks, bukan warna saja. */
+.adm-help--warn {
+    color: var(--adm-warn);
+    font-weight: 700;
+}
+
+/* Perintah yang bisa disalin dari catatan admin (mis. `php artisan schedule:work`). */
+.adm-app .adm-note code,
+.adm-app .adm-help code,
+.adm-app .dash-denyut code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--adm-surface-3);
+    border: 1px solid var(--adm-line);
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    color: var(--adm-ink);
+    overflow-wrap: anywhere;
+}
+
+/* Subjudul di dalam kartu panduan: memisahkan "penjadwal otomatis" dari daftar
+   pengingat tanpa membuat seksi baru yang harus dihitung ulang di navigasi. */
+.adm-guide__subhead {
+    margin: var(--adm-space-5) 0 var(--adm-space-2);
+    font-size: var(--adm-fs-md);
+    font-weight: 800;
+    letter-spacing: .01em;
+    scroll-margin-top: calc(var(--adm-topbar) + 16px);
+}
+
+/* Rincian hasil verifikasi berkelompok: kartu tersendiri di atas panel. */
+.adm-bulk-pay__hasil {
+    margin-bottom: var(--adm-gap);
+}

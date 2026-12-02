@@ -58,6 +58,94 @@ class RentalPaymentController extends Controller
 
     public function verify(Request $request, RentalPayment $payment)
     {
+        $this->verifyOne($request, $payment);
+
+        return back()->with('success', 'Pembayaran diverifikasi dan dicatat dalam buku kas.');
+    }
+
+    /**
+     * Verifikasi berkelompok: satu kiriman untuk beberapa bukti bayar.
+     *
+     * Aturan yang tidak boleh dilanggar: **tidak semua-atau-tidak-sama-sekali**.
+     * Setiap bukti diverifikasi di transaksinya sendiri lewat `verifyOne()`,
+     * jadi satu baris yang keburu diverifikasi admin lain (atau nominalnya
+     * melebihi sisa tagihan) tidak membatalkan baris lain. Yang dilewati
+     * disebutkan namanya beserta alasannya — admin tidak perlu menebak mengapa
+     * jumlah "berhasil" lebih kecil daripada jumlah yang dicentang.
+     */
+    public function verifyMany(Request $request)
+    {
+        $data = $request->validate([
+            'payments' => ['required', 'array', 'min:1', 'max:50'],
+            'payments.*' => ['integer', 'min:1'],
+        ], [
+            'payments.required' => 'Centang sedikitnya satu bukti pembayaran yang sudah benar-benar diterima.',
+            'payments.min' => 'Centang sedikitnya satu bukti pembayaran yang sudah benar-benar diterima.',
+            'payments.max' => 'Terlalu banyak sekaligus. Verifikasi paling banyak 50 bukti per kiriman.',
+        ], [
+            'payments' => 'bukti pembayaran',
+            'payments.*' => 'bukti pembayaran',
+        ]);
+
+        $diminta = collect($data['payments'])->map(fn ($id) => (int) $id)->unique()->values();
+
+        // `unit.order` dimuat sekaligus: nama baris yang dilewati menyebut nomor
+        // pesanan, dan 50 pesan galat tidak boleh berarti 50 kueri tambahan.
+        $bukti = RentalPayment::with('unit.order')->whereIn('id', $diminta->all())->get()->keyBy('id');
+        $berhasil = 0;
+        $dilewati = [];
+
+        foreach ($diminta as $id) {
+            $payment = $bukti->get($id);
+
+            if ($payment === null) {
+                $dilewati[] = 'Bukti #'.$id.' (tidak ditemukan)';
+
+                continue;
+            }
+
+            $nama = trim(($payment->unit?->product_name ?? 'Unit').' · '.($payment->unit?->order?->reference ?? ''));
+            $nama = trim($nama, " ·\t");
+
+            try {
+                $this->verifyOne($request, $payment);
+                $berhasil += 1;
+            } catch (ValidationException $galat) {
+                $alasan = collect($galat->errors())->flatten()->first() ?: 'tidak dapat diverifikasi';
+                $dilewati[] = $nama.' ('.$alasan.')';
+            }
+        }
+
+        // Rincian hasil juga dikirim terstruktur, bukan hanya sebagai kalimat
+        // di toast: toast hilang sendiri, sedangkan admin yang memverifikasi
+        // tujuh bukti perlu membaca dua yang dilewati setelahnya.
+        $rincian = ['berhasil' => $berhasil, 'dilewati' => $dilewati];
+
+        if ($berhasil === 0) {
+            return back()->with('bulk_verifikasi', $rincian)->with('error', $dilewati === []
+                ? 'Tidak ada bukti pembayaran yang bisa diverifikasi. Muat ulang halaman dan coba lagi.'
+                : 'Tidak ada bukti pembayaran yang diverifikasi. Dilewati: '.implode('; ', $dilewati).'.');
+        }
+
+        $pesan = $berhasil.' bukti pembayaran diverifikasi dan dicatat dalam buku kas.';
+
+        if ($dilewati !== []) {
+            $pesan .= ' Dilewati: '.implode('; ', $dilewati).'.';
+        }
+
+        return back()->with('bulk_verifikasi', $rincian)->with('success', $pesan);
+    }
+
+    /**
+     * Satu bukti bayar → satu transaksi.
+     *
+     * Dipakai `verify()` (tombol tunggal) dan `verifyMany()` (verifikasi
+     * berkelompok), sehingga aturan kunci baris, batas tagihan, pencatatan kas,
+     * pelepasan peninjauan manual, dan notifikasi pelanggan tidak mungkin
+     * berbeda antara kedua pintu itu.
+     */
+    private function verifyOne(Request $request, RentalPayment $payment): void
+    {
         DB::transaction(function () use ($request, $payment) {
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($payment->rental_order_unit_id);
             $payment = RentalPayment::lockForUpdate()->findOrFail($payment->id);
@@ -74,8 +162,11 @@ class RentalPaymentController extends Controller
                 $unit->update(['payment_review_hold' => false, 'payment_review_resolved' => true]);
             }
             app(RentalNotifications::class)->customerForUnit($unit, 'Pembayaran diverifikasi', 'Pembayaran unit '.$unit->product_name.' telah diverifikasi.');
-        });
-        return back()->with('success', 'Pembayaran diverifikasi dan dicatat dalam buku kas.');
+        }, 3);
+
+        // Antrean admin berubah karena verifikasi ini; memo angka antrean yang
+        // mungkin sudah terhitung di permintaan yang sama dibuang.
+        \App\Support\AdminQueues::forget();
     }
 
     public function correct(Request $request, RentalPayment $payment)

@@ -8,6 +8,7 @@ use App\Models\RentalOrderReference;
 use App\Models\RentalProduct;
 use App\Models\RentalDurationPackage;
 use App\Models\RentalUniversity;
+use App\Models\RentalPayment;
 use App\Models\RentalPaymentSetting;
 use App\Models\User;
 use App\Models\Voucher;
@@ -572,8 +573,33 @@ class RentalOrderController extends Controller
         // bukan hanya tautan ke daftar terfilter.
         $antrean = \App\Support\AdminQueues::counts();
         $antreanTotal = \App\Support\AdminQueues::total($antrean);
+        // Satu unit bisa masuk dua antrean (menunggu konfirmasi + perlu ongkos),
+        // jadi jumlah tugas tidak sama dengan jumlah unit. Keduanya dihitung
+        // dari himpunan yang sama oleh `AdminQueues`.
+        $antreanUnit = \App\Support\AdminQueues::summary()['units'];
 
-        return view('rental.admin', compact('orders', 'filters', 'antrean', 'antreanTotal'));
+        // Panel "bukti pembayaran menunggu diperiksa" di puncak daftar: tanpa
+        // panel ini, memeriksa delapan bukti berarti membuka delapan halaman
+        // detail. Dibatasi 12 baris supaya halaman tetap ringan; jumlah
+        // selebihnya ditautkan ke daftar tersaring.
+        $buktiMenunggu = RentalPayment::with(['unit.order.customer'])
+            ->where('status', 'pending')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->limit(12)
+            ->get();
+        $buktiMenungguTotal = \App\Support\AdminQueues::rule('payment')['count'];
+
+        // Sisa tagihan untuk semua unit di panel, dalam dua kueri agregat —
+        // bukan dua kueri per baris. Rumusnya milik model (`verifiedNetMap()`),
+        // jadi angkanya sama dengan yang dipakai saat verifikasi tunggal.
+        $unitBukti = $buktiMenunggu->pluck('unit')->filter()->pluck('id')->all();
+        $terverifikasiUnit = RentalOrderUnit::verifiedNetMap($unitBukti);
+
+        return view('rental.admin', compact(
+            'orders', 'filters', 'antrean', 'antreanTotal', 'antreanUnit',
+            'buktiMenunggu', 'buktiMenungguTotal', 'terverifikasiUnit',
+        ));
     }
 
     public function adminShow(RentalOrder $order)

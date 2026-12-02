@@ -3278,3 +3278,84 @@ Biaya render: `position: sticky` tanpa `backdrop-filter`, tanpa `filter`, tanpa
 Tes baru `tests/Feature/AdminQueueHeaderTest.php`: 4 tes / 23 pernyataan.
 Suite penuh lewat harness: **4741 lolos, 9 gagal (keterbatasan harness +
 `TaglineSourceTest`), 7 dilewati**. `tools/lint-blade.php`: 92 view, 0 galat.
+
+## 56. Denyut penjadwal, verifikasi berkelompok, satu definisi angka (22 Nov 2026)
+
+Tiga butir dari §8.8 `docs/ALUR-PESANAN-USULAN.md` dikerjakan sekaligus.
+
+### 56.1 Denyut penjadwal
+
+| Berkas | Isi |
+| --- | --- |
+| `app/Support/ScheduleHeartbeat.php` (baru) | Lima tugas: label, penjelasan, jadwal, toleransi (600 dtk / 1200 dtk / 93600 dtk), `record()`, `beat()`, `status()`, `ringkasan()`, `stateFor()`, `ageLabel()` |
+| `routes/console.php` | Empat perintah dibungkus `ScheduleHeartbeat::record('<nama>', …)` |
+| `app/Console/Commands/PruneNotifications.php` | Idem untuk `rental:prune-notifications` |
+| `DashboardController` | `ScheduleHeartbeat::status()` + `ringkasan()` → `$denyutStatus`, `$denyut` |
+| `roles/admin/dashboard.blade.php` | Kartu **Tugas otomatis** + pita peringatan (judul menyesuaikan sebab: belum tercatat / gagal / berhenti) |
+| `roles/admin/help.blade.php` | Bagian `#penjadwal`: `schedule:work`, Task Scheduler Windows, `schedule:list`, tabel lima tugas dari sumber yang sama |
+| `berkah-dashboard.css` | `.dash-denyut*` dengan empat keadaan (`ok`/`late`/`never`/`error`), tanpa `backdrop-filter` |
+
+Denyut ditulis **sesudah** pekerjaan selesai; bila galat, denyut ditulis lebih
+dulu beserta pesannya, lalu galat diteruskan. Penyimpanan di cache (TTL 48 jam),
+bukan tabel.
+
+### 56.2 Verifikasi bukti bayar berkelompok
+
+- Rute baru `admin.rental.payment.verify-many` (didaftarkan sebelum rute
+  berparameter `{payment}`).
+- `RentalPaymentController`: `verify()` dan `verifyMany()` sama-sama memakai
+  `verifyOne()` — satu aturan, dua pintu. `verifyMany()` memverifikasi per bukti
+  di transaksinya sendiri, menangkap `ValidationException`, dan mengumpulkan
+  nama + alasan yang dilewati. Rincian juga dikirim sebagai
+  `session('bulk_verifikasi')` supaya bertahan setelah toast hilang.
+- `rental/_payment_bulk.blade.php` (baru): 12 bukti tertua, kotak centang,
+  nominal, sisa tagihan, umur; baris yang nominalnya melebihi sisa tagihan
+  `disabled` dengan alasan tertulis.
+- `RentalOrderUnit::verifiedNetMap()`: `verifiedNet()` untuk banyak unit dalam
+  dua kueri agregat; `verifiedNet()` kini mendelegasikan ke sana sehingga
+  rumusnya tidak bercabang.
+- `berkah-admin.js`: `pickLists` memilih kotak centang dari jenisnya (bukan
+  `name="units[]"`) dan membaca satuan dari `data-adm-pick-noun`
+  ("papan" / "bukti").
+- `lang/id/validation.php`: `payments`, `payments.*`.
+
+### 56.3 Satu definisi angka
+
+- `AdminQueues`: `rules()`, `chipKeys()`, `query()`, `rule()` (id + jumlah dari
+  hasil yang sama, dimemo), `counts()`, `summary()` (`tasks` dan `units` unik),
+  `forget()`.
+- `DashboardController` tidak lagi menulis kueri antrean; enam angka datang dari
+  `AdminQueues::counts()`, `seller_cancelled` dari `rule()`, chip memakai
+  `summary()`.
+- Judul: "**9 tugas pada 7 unit**" (daftar pesanan) dan "**9 tugas · 7 unit**"
+  (dasbor) — dua angka karena satu unit bisa masuk dua antrean.
+
+### 56.4 Tes
+
+Baru: `ScheduleHeartbeatTest` (7 tes / 69 pernyataan), `BulkPaymentVerifyTest`
+(6 tes / 43 pernyataan), `AdminQueueNumbersTest` (5 tes / 47 pernyataan).
+Diperbarui: `UnitStateTest` membaca urutan dari `AdminQueues::chipKeys()`.
+
+Suite penuh: **4909 lolos, 9 gagal** (semuanya keterbatasan harness +
+`TaglineSourceTest`), **7 dilewati**. `tools/lint-blade.php`: 93 view, 0 galat.
+
+### 56.5 Cara memeriksa di mesin pemilik
+
+```powershell
+cd "D:\Berkah kreatif\berkah-preview"
+git pull --ff-only origin arena/abd2ecb2-simalun-final
+php artisan config:clear
+```
+
+1. **Dasbor** → kartu "Tugas otomatis" muncul di kolom kanan. Setelah
+   `php artisan schedule:work` menyala ±1 menit, semuanya hijau dan pita
+   peringatan hilang.
+2. **Uji penjadwal mati**: `php artisan cache:clear`, muat ulang dasbor → pita
+   merah "Penjadwal belum tercatat berjalan". Jalankan
+   `php artisan rental:expire-confirmations` sekali → denyut tugas itu langsung
+   hijau tanpa menunggu putaran penjadwal.
+3. **Verifikasi berkelompok**: buat dua bukti bayar dari akun pelanggan, buka
+   **Pesanan sewa** → centang keduanya → "Verifikasi pilihan". Kartu "Hasil
+   verifikasi terakhir" menyebut jumlah berhasil dan alasan yang dilewati.
+4. **Angka**: bandingkan chip dasbor dengan judul di daftar pesanan; keduanya
+   harus menyebut jumlah tugas dan unit yang sama.

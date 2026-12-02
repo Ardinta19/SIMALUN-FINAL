@@ -130,22 +130,43 @@ class DashboardController extends Controller
         // Kueri hitung, bukan memuat seluruh notifikasi ke memori.
         $adminUnread = Auth::user()->unreadNotifications()->count();
 
-        $rentalPending = RentalOrderUnit::where('status', 'pending')->count();
+        // Enam angka antrean TIDAK dihitung ulang di sini. Semuanya datang dari
+        // `AdminQueues`, sumber yang sama dengan pil antrean di daftar pesanan.
+        // Dulu kuerinya disalin ke berkas ini; salinan yang menyimpang satu
+        // syarat saja membuat dasbor dan daftar pesanan menyebut angka berbeda.
+        $antreanAdmin = \App\Support\AdminQueues::counts();
+        $angkaAntrean = [];
+        foreach ($antreanAdmin as $barisAntrean) {
+            $angkaAntrean[$barisAntrean['key']] = $barisAntrean['count'];
+        }
+
+        $rentalPending = $angkaAntrean['pending'];
+        $rentalPaymentPending = $angkaAntrean['payment'];
+        $rentalReview = $angkaAntrean['review'];
+        $rentalQuoteNeeded = $angkaAntrean['transport'];
+        $rentalDesignNeeded = $angkaAntrean['design'];
+        $rentalReturnOverdue = $angkaAntrean['return_overdue'];
+        $rentalSellerCancelled = \App\Support\AdminQueues::rule('seller_cancelled')['count'];
+
+        // "7 tugas pada 5 unit": satu unit bisa masuk dua antrean (menunggu
+        // konfirmasi + perlu ongkos), jadi jumlah tugas tidak sama dengan
+        // jumlah unit. Baris pembatalan penjual ikut dihitung karena tampil di
+        // daftar tugas yang sama.
+        $ringkasanAntrean = \App\Support\AdminQueues::summary([
+            'pending', 'payment', 'return_overdue', 'review', 'transport', 'design', 'seller_cancelled',
+        ]);
+
+        // Denyut penjadwal: satu-satunya cara admin tahu tugas otomatis masih
+        // hidup. Tanpa ini, penjadwal yang mati tidak bergejala sama sekali.
+        $denyutStatus = \App\Support\ScheduleHeartbeat::status();
+        $denyut = \App\Support\ScheduleHeartbeat::ringkasan($denyutStatus);
+
         $rentalActive = RentalOrderUnit::where('status', 'confirmed')->where('progress', '!=', 'returned')->count();
-        $rentalPaymentPending = RentalPayment::where('status', 'pending')->count();
-        $rentalReview = RentalOrderUnit::needsPaymentReview()->count();
-        $rentalQuoteNeeded = RentalOrderUnit::whereIn('status', ['pending', 'confirmed'])
-            ->where(fn ($q) => $q->where('delivery_method', 'delivery')->orWhere('return_method', 'collection'))
-            ->whereNull('transport_quote')->whereNull('transport_approved_at')->count();
-        $rentalDesignNeeded = RentalOrderUnit::where('status', 'confirmed')->where('progress', 'waiting')->whereDoesntHave('previews')->count();
-        $rentalSellerCancelled = RentalOrderUnit::where('status', 'cancelled')->where('cancel_responsibility', 'seller')->count();
         // Antrean dua arah: unit yang menunggu tindakan pelanggan, bukan admin.
         $rentalWaitingDesign = RentalOrderUnit::where('status', 'confirmed')->where('progress', 'waiting')
             ->whereHas('previews', fn ($query) => $query->where('status', 'pending'))->count();
         $rentalWaitingTransport = RentalOrderUnit::where('status', 'confirmed')->whereNotNull('transport_quote')->whereNull('transport_approved_at')->count();
         $rentalWaitingGrace = RentalOrderUnit::where('status', 'cancelled')->where('cancel_code', 'payment_timeout')->whereNull('deposit_forfeited_at')->count();
-        $rentalReturnOverdue = RentalOrderUnit::where('status', 'confirmed')->where('progress', 'handed_over')
-            ->where('ends_on', '<', now('Asia/Jakarta')->toDateString())->count();
         // Umur tunggu: agar admin tahu antrean mana yang paling lama menganggur.
         $rentalWaitingDesignSince = \App\Models\RentalDesignPreview::where('status', 'pending')
             ->whereHas('unit', fn ($query) => $query->where('status', 'confirmed')->where('progress', 'waiting'))
@@ -206,6 +227,7 @@ class DashboardController extends Controller
             'stokTotal', 'papanKeluar', 'pemakaianPersen',
             'voucherAktif',
             'adminUnread',
+            'ringkasanAntrean', 'denyut', 'denyutStatus',
         ));
     }
 }

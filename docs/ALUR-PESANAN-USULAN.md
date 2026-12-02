@@ -399,14 +399,14 @@ sebelumnya — kaca, blur, dan `will-change` — sudah dibuang.
 
 ### 8.8 Urutan yang saya sarankan
 
-| # | Pekerjaan | Alasan | Perkiraan |
+| # | Pekerjaan | Alasan | Status |
 | --- | --- | --- | --- |
-| 1 | Penjaga mode uji (3 view + tes) | sudah dikerjakan putaran ini | selesai |
-| 2 | Denyut penjadwal + kartu "Otomatis" | mencegah data salah tanpa gejala | ±40 baris |
-| 3 | Verifikasi massal | memotong waktu harian paling besar | ±120 baris + tes |
-| 4 | Satu sumber angka + judul "9 tugas pada 7 unit" | menjaga kepercayaan pada angka | ±30 baris + tes |
-| 5 | Baris "langkah berikutnya" di detail (pakai `UnitJourney`) | menyambung P3 sisi pelanggan | menunggu P3 |
-| 6 | Jeda reveal maksimal 8 kartu | sisa kelancaran daftar panjang | ±5 baris |
+| 1 | Penjaga mode uji (3 view + tes) | pengingat uji tidak boleh muncul setelah mode uji dimatikan | selesai §8.2 |
+| 2 | Denyut penjadwal + kartu "Tugas otomatis" | mencegah data salah tanpa gejala | selesai §8.10 |
+| 3 | Verifikasi massal | memotong waktu harian paling besar | selesai §8.11 |
+| 4 | Satu sumber angka + judul "9 tugas pada 7 unit" | menjaga kepercayaan pada angka | selesai §8.12 |
+| 5 | Menyamakan panel "langkah berikutnya" dengan `UnitJourney` | menyambung P3 sisi pelanggan | menunggu P3 |
+| 6 | Jeda reveal maksimal 8 kartu | sisa kelancaran daftar panjang | belum |
 
 Butir 2 dan 4 tidak mengubah data uji sama sekali; butir 3 mengubah data
 (status pembayaran) sehingga sebaiknya dikerjakan setelah pemilik setuju.
@@ -457,3 +457,89 @@ Dijaga oleh `tests/Feature/AdminQueueHeaderTest.php` (4 tes, 23 pernyataan):
 judul + kalimat penjelas, pil "Semua pesanan", pemisahan pil kosong + penanda
 "mulai di sini", serta gaya judul dan bilah menempel yang tidak memakai kaca
 dan tidak menurunkan teks di bawah 12 px.
+
+### 8.10 Tugas otomatis: bukti bahwa penjadwal hidup
+
+Lima perintah berjalan sendiri hanya bila `php artisan schedule:work` (atau
+cron) menyala: `rental:expire-confirmations`, `rental:expire-payments`,
+`rental:remind`, `rental:close-events`, `rental:prune-notifications`. Kalau
+penjadwal mati, **tidak ada satu pun layar yang berubah** — konfirmasi
+kedaluwarsa tidak dibatalkan, pelunasan tidak jatuh tempo, pengingat tidak
+terkirim, unit lewat tanggal tidak ditutup. Data terlihat normal padahal sudah
+tertinggal.
+
+Yang sekarang ada:
+
+1. `App\Support\ScheduleHeartbeat` — lima tugas dengan label, penjelasan,
+   jadwal, dan toleransi (10 menit untuk tugas tiap menit, 20 menit untuk
+   pengingat 5 menit, 26 jam untuk tugas harian). Denyut ditulis ke cache
+   (bukan tabel) sesudah pekerjaan selesai lewat `record()`; bila pekerjaan
+   melempar galat, denyut **tetap** ditulis beserta pesannya lalu galat
+   diteruskan ke penjadwal.
+2. Keempat perintah di `routes/console.php` dan `PruneNotifications` memakai
+   `ScheduleHeartbeat::record('<nama>', …)`, jadi "terakhir jalan" berarti
+   "pekerjaan selesai", bukan "perintah sempat dipanggil".
+3. Dasbor menampilkan kartu **Tugas otomatis** (`5/5 berjalan`) dengan umur
+   tiap tugas dalam bahasa manusia — "baru saja", "12 menit lalu", "2 hari
+   lalu" — plus keadaan yang juga terbaca pembaca layar (bukan warna saja).
+4. Bila ada yang terlambat/gagal/belum pernah jalan, muncul pita peringatan di
+   puncak dasbor: tugas mana, terakhir kapan, dan **apa yang harus dijalankan**
+   (`php artisan schedule:work`), dengan tautan ke panduan.
+5. Panduan admin mendapat bagian `#penjadwal`: cara menjalankan di terminal,
+   cara memasang Task Scheduler Windows (`schtasks … /sc minute /mo 1`), dan
+   `php artisan schedule:list` untuk memeriksa jadwal. Daftar tugas di tabel
+   panduan dibaca dari kelas yang sama, jadi tidak bisa basi.
+
+Keputusan teknis: cache, bukan tabel. Isinya memang sementara (48 jam); kalau
+cache dibersihkan, yang hilang hanya riwayat "terakhir jalan" — bukan data
+pesanan. Toleransi sengaja lebih longgar daripada jadwal supaya satu putaran
+yang meleset karena server sibuk tidak langsung memerahkan dasbor.
+
+### 8.11 Verifikasi bukti bayar berkelompok
+
+Panel baru `_payment_bulk.blade.php` di puncak daftar pesanan: 12 bukti tertua
+yang menunggu diperiksa, masing-masing dengan kotak centang, nominal, sisa
+tagihan, dan umur ("3 jam lalu").
+
+Yang dijaga:
+
+| Aturan | Cara dijaga |
+| --- | --- |
+| Satu bukti gagal tidak membatalkan yang lain | `verifyMany()` memanggil `verifyOne()` per bukti di transaksinya sendiri, menangkap `ValidationException`, lalu menyebut nama + alasan yang dilewati |
+| Aturan verifikasi tetap satu | `verifyOne()` memuat kunci baris, batas tagihan, pencatatan kas, pelepasan peninjauan manual, dan notifikasi; `verify()` (tombol tunggal) dan `verifyMany()` memakai fungsi yang sama |
+| Baris yang pasti gagal tidak bisa dicentang | `payableAmount()` dan `verifiedNetMap()` dihitung sejak awal; selisihnya tertulis, dan kotak centangnya `disabled` dengan alasan |
+| Tidak ada 50 kueri untuk 50 baris | `verifiedNetMap()` menghitung sisa tagihan semua unit dalam dua kueri agregat |
+| Kiriman kosong ditolak dengan kalimat | `payments` wajib `min:1`, `max:50`, dengan label Indonesia |
+| Tanpa JavaScript tetap jujur | Server mencetak "0 bukti dipilih"; skrip hanya menghidupkan penghitung dan tombol "Pilih semua". Server tetap menolak kiriman kosong |
+
+UX-nya memakai pola yang sudah ada di lembar pengembalian (`data-adm-pick`),
+sehingga admin tidak perlu mempelajari dua cara memilih. Skrip itu diperluas:
+kotak centang dipilih dari jenisnya (bukan `name="units[]"`), satuannya dibaca
+dari `data-adm-pick-noun` — "papan" di pengembalian, "bukti" di pembayaran.
+
+### 8.12 Satu definisi angka, dan judul yang membedakan tugas dari unit
+
+Sebelumnya enam angka antrean ada di dua tempat: `AdminQueues::counts()` untuk
+pil daftar pesanan, dan 13 penghitung tangan di `DashboardController`. Hari ini
+cocok karena kuerinya disalin persis; satu suntingan di salah satunya cukup
+untuk membuat dasbor bilang 5 sementara pil bilang 7.
+
+Sekarang `AdminQueues` punya `rules()` (satu definisi per antrean),
+`query($kunci)` (satu kueri per antrean), `rule($kunci)` (id + jumlah dari hasil
+yang sama, dimemo per permintaan), `counts()` (pil), dan `summary()`:
+
+- `tasks` = jumlah tugas (satu bukti bayar = satu tugas),
+- `units` = jumlah **unit unik** di balik tugas itu.
+
+Dasbor memakai `AdminQueues::counts()` untuk keenam angka dan `summary()` untuk
+chipnya; `seller_cancelled` (bukan tahap alur, tapi tampil sebagai baris tugas)
+ikut dihitung supaya chip tidak lebih kecil daripada isi daftarnya.
+
+Judulnya kini menyebut dua angka karena keduanya benar dan menjelaskan hal
+berbeda — satu unit bisa masuk "Menunggu konfirmasi" **dan** "Perlu ongkos":
+
+- daftar pesanan: "**9 tugas pada 7 unit** menunggu tindakanmu";
+- dasbor: chip "**9 tugas · 7 unit**".
+
+`AdminQueues::forget()` dipanggil sesudah verifikasi supaya memo tidak bertahan
+melewati penulisan data (penting di worker panjang seperti Octane).

@@ -111,12 +111,18 @@ class UnitStateTest extends TestCase
         // Urutan alur kerja dinyatakan di kepala halaman.
         $this->assertStringContainsString('konfirmasi → desain → ongkos → pembayaran → serah terima', $daftar);
 
-        // Definisi antrean ada di satu tempat dan urut sesuai alur. Diperiksa
-        // dari berkasnya, bukan dengan memanggil `counts()`: fungsi itu menembak
-        // basis data, sedangkan tes ini harus tetap berjalan tanpa DB.
+        // Definisi antrean ada di satu tempat (`AdminQueues::rules()`) dan urut
+        // sesuai alur. Diperiksa lewat `chipKeys()` — fungsi itu hanya membaca
+        // daftar aturan, tanpa menyentuh basis data.
+        $this->assertSame(
+            ['pending', 'design', 'transport', 'payment', 'review', 'return_overdue'],
+            \App\Support\AdminQueues::chipKeys()
+        );
+
+        // Satu kueri per antrean: tidak ada lagi salinan definisi di controller.
         $sumber = (string) file_get_contents(app_path('Support/AdminQueues.php'));
-        preg_match_all("/'key' => '([a-z_]+)'/", $sumber, $cocok);
-        $this->assertSame(['pending', 'design', 'transport', 'payment', 'review', 'return_overdue'], $cocok[1]);
+        $this->assertSame(7, substr_count($sumber, '=> RentalOrderUnit::') + substr_count($sumber, '=> RentalPayment::'),
+            'Setiap antrean harus punya tepat satu definisi kueri.');
     }
 
     public function test_setiap_nilai_filter_punya_label_manusia(): void

@@ -999,3 +999,97 @@ html.adm-js .dash-board [data-adm-reveal].is-in {
     border-radius: 50%;
     background: var(--adm-line-strong);
 }
+
+/* ==========================================================================
+   Tugas otomatis (denyut penjadwal, putaran 55)
+   --------------------------------------------------------------------------
+   Tanpa kartu ini, penjadwal yang mati tidak punya gejala: konfirmasi tidak
+   dibatalkan, pengingat tidak terkirim, dan semua layar terlihat normal.
+   Barisnya sengaja memuat tiga informasi sekaligus — apa tugasnya, seberapa
+   sering dijadwalkan, dan kapan terakhir benar-benar selesai — karena yang
+   dicari admin saat mencurigai sesuatu adalah yang ketiga.
+   ========================================================================== */
+
+.dash-denyut-warn {
+    margin-bottom: var(--adm-space-4);
+}
+
+.dash-denyut {
+    display: grid;
+    gap: 0;
+    margin: var(--adm-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dash-denyut__row {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--adm-space-2);
+    padding: var(--adm-space-2) 0;
+    border-top: 1px solid var(--adm-line);
+}
+
+.dash-denyut__row:first-child { border-top: 0; }
+
+/* Titik keadaan: warna saja tidak cukup, jadi kalimatnya ada di teks
+   (`bk-sr-only`) dan umurnya tertulis di kanan. */
+.dash-denyut__dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: var(--adm-ok);
+}
+
+.dash-denyut__row[data-state="ok"] .dash-denyut__dot { background: var(--adm-ok); }
+.dash-denyut__row[data-state="late"] .dash-denyut__dot { background: var(--adm-warn); }
+.dash-denyut__row[data-state="never"] .dash-denyut__dot { background: var(--adm-ink-3); }
+.dash-denyut__row[data-state="error"] .dash-denyut__dot { background: var(--adm-danger); }
+
+.dash-denyut__text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+}
+
+.dash-denyut__text strong {
+    font-size: var(--adm-fs-sm);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.dash-denyut__text small {
+    font-size: var(--adm-fs-2xs);
+    color: var(--adm-ink-3);
+    line-height: 1.45;
+}
+
+.dash-denyut__error { color: var(--adm-danger); font-weight: 700; }
+
+.dash-denyut__age {
+    font-size: var(--adm-fs-2xs);
+    font-weight: 700;
+    color: var(--adm-ink-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-denyut__row[data-state="late"] .dash-denyut__age,
+.dash-denyut__row[data-state="error"] .dash-denyut__age { color: var(--adm-warn); }
+
+.dash-denyut__row[data-state="error"] .dash-denyut__age { color: var(--adm-danger); }
+
+.dash-denyut__foot {
+    margin-top: var(--adm-space-3);
+}
+
+@media (max-width: 520px) {
+    .dash-denyut__row {
+        grid-template-columns: 10px minmax(0, 1fr);
+        row-gap: 2px;
+    }
+
+    .dash-denyut__age { grid-column: 2; }
+}

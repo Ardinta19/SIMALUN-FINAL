@@ -88,6 +88,7 @@
                 <a href="#panduan-urutan"><span>Urutan pekerjaan</span><span class="adm-guide__num">5</span></a>
                 <a href="#panduan-keuangan"><span>Pembayaran dan buku kas</span><span class="adm-guide__num">4</span></a>
                 <a href="#panduan-pengingat"><span>Pengingat operasional</span><span class="adm-guide__num">4</span></a>
+                <a href="#penjadwal"><span>Penjadwal otomatis</span><span class="adm-guide__num">5</span></a>
             </nav>
 
             <p class="adm-guide__count" data-adm-guide-count aria-live="polite">13 butir panduan</p>
@@ -155,6 +156,53 @@
                     <li class="adm-guide__item" data-adm-guide-item>{{ $kalimat }}</li>
                 @endforeach
             </ul>
+
+            {{-- Bagian ini muncul karena penjadwal yang mati tidak punya gejala:
+                 konfirmasi tidak dibatalkan, pengingat tidak terkirim, dan semua
+                 layar tampak normal. Dasbor menunjukkan umur denyut, halaman ini
+                 menjelaskan apa yang harus dilakukan. --}}
+            <h3 class="adm-guide__subhead" id="penjadwal">Penjadwal otomatis</h3>
+            <p class="adm-copy">
+                Lima tugas di bawah hanya berjalan bila penjadwal hidup. Dasbor menampilkan kapan tiap tugas terakhir
+                benar-benar selesai; bila ada yang terlambat, pita peringatan muncul di puncak dasbor.
+                Tidak ada layar lain yang berubah ketika penjadwal mati — datanya hanya diam-diam tertinggal.
+            </p>
+
+            <ol class="adm-list">
+                <li>Buka PowerShell di folder proyek.</li>
+                <li>
+                    Jalankan <code>php artisan schedule:work</code>, lalu biarkan terminal itu terbuka selama toko beroperasi.
+                </li>
+                <li>
+                    Kalau komputer sering dimatikan, pasang penjadwal Windows supaya perintah dijalankan tiap menit:
+                    <span class="adm-guide__cmd"><code id="perintah-schtasks">schtasks /create /tn "Berkah Scheduler" /sc minute /mo 1 /tr "cmd /c cd /d "D:\Berkah kreatif\berkah-preview" &amp;&amp; php artisan schedule:run"</code></span>
+                </li>
+                <li>
+                    Setelah menambah atau mengubah perintah, jalankan <code>php artisan schedule:list</code> untuk memastikan jadwalnya terbaca.
+                </li>
+            </ol>
+
+            <div class="adm-guide__cmd">
+                <code id="perintah-schedule">php artisan schedule:work</code>
+                <button type="button" class="adm-btn adm-btn--ghost adm-btn--sm adm-copy"
+                        data-adm-copy="perintah-schedule" hidden>Salin perintah</button>
+            </div>
+
+            <table class="adm-table adm-mt-3">
+                <caption class="adm-help">Tugas otomatis yang dipantau dasbor</caption>
+                <thead>
+                    <tr><th scope="col">Tugas</th><th scope="col">Jadwal</th><th scope="col">Kalau berhenti</th></tr>
+                </thead>
+                <tbody>
+                    @foreach(\App\Support\ScheduleHeartbeat::tasks() as $kunci => $tugas)
+                        <tr>
+                            <td data-label="Tugas"><code>{{ $kunci }}</code></td>
+                            <td data-label="Jadwal">{{ $tugas['jadwal'] }}</td>
+                            <td data-label="Kalau berhenti">{{ $tugas['detail'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </section>
 
         <div class="adm-empty adm-guide__empty" data-adm-guide-empty hidden>

@@ -841,8 +841,17 @@
        panelnya tetap jujur — hanya tidak hidup. */
     function pickLists(scope) {
         each('form[data-adm-pick]', scope || document, function (form) {
-            var kotak = form.querySelectorAll('input[type="checkbox"][name="units[]"]');
+            /* Kotak centang dipilih dari jenisnya, bukan dari `name`: panel
+               pengembalian memakai `units[]`, panel bukti bayar memakai
+               `payments[]`. Kotak yang dinonaktifkan server (mis. nominal
+               melebihi sisa tagihan) tidak ikut dihitung. */
+            var kotak = form.querySelectorAll('input[type="checkbox"]:not([disabled])');
             if (!kotak.length) return;
+
+            // Satuan pilihan berasal dari penanda form supaya kalimatnya benar:
+            // "3 papan dipilih" di lembar pengembalian, "3 bukti dipilih" di
+            // daftar bukti bayar.
+            var satuan = form.getAttribute('data-adm-pick-noun') || 'papan';
 
             var jumlah = form.querySelector('[data-adm-pick-count]');
             var kirim = form.querySelector('[data-adm-pick-submit]');
@@ -854,7 +863,7 @@
                     if (k.checked) dipilih += 1;
                 });
 
-                if (jumlah) jumlah.textContent = dipilih + ' papan dipilih';
+                if (jumlah) jumlah.textContent = dipilih + ' ' + satuan + ' dipilih';
                 if (kirim) kirim.disabled = dipilih === 0;
 
                 if (toggle) {

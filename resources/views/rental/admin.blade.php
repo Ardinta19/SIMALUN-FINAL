@@ -9,7 +9,10 @@
         <h1>Pesanan sewa</h1>
         <p class="adm-page-sub">
             @if($antreanTotal > 0)
-                <strong>{{ $antreanTotal }} hal</strong> menunggu tindakanmu. Alurnya: konfirmasi → desain → ongkos → pembayaran → serah terima.
+                {{-- Dua angka, bukan satu: satu unit bisa masuk dua antrean
+                     (menunggu konfirmasi + perlu ongkos), jadi "9 tugas" dan
+                     "7 unit" sama-sama benar dan menjelaskan hal berbeda. --}}
+                <strong>{{ $antreanTotal }} tugas pada {{ $antreanUnit }} unit</strong> menunggu tindakanmu. Alurnya: konfirmasi → desain → ongkos → pembayaran → serah terima.
             @else
                 Tidak ada unit yang menunggu tindakan. Alur kerja: konfirmasi → desain → ongkos → pembayaran → serah terima.
             @endif
@@ -93,6 +96,10 @@
         @endif
     </nav>
 </section>
+
+{{-- Verifikasi berkelompok: menggantikan "buka detail satu per satu". --}}
+@include('rental._payment_bulk')
+
 
 <form class="adm-toolbar" method="get" action="{{ route('admin.rental.orders') }}" data-adm-reveal="filter">
     <div class="adm-field-grid">
