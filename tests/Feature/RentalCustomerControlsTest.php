@@ -87,9 +87,60 @@ class RentalCustomerControlsTest extends TestCase
         // Tanggal dilepas kembali ke stok.
         $this->assertSame(2, app(RentalAvailability::class)->minimumAvailable($product, '2026-12-10', '2026-12-11'));
 
-        // Unit yang sudah dikerjakan tidak dapat dibatalkan sendiri.
-        $fresh->forceFill(['status' => 'confirmed', 'progress' => 'production', 'status_before_cancel' => null, 'cancel_code' => null])->save();
-        $this->actingAs($customer)->post(route('rental.cancel.customer', $fresh), ['reason' => 'Menyesal', 'confirmed' => 1])->assertSessionHasErrors('cancel');
+        // Pembatalan ulang tidak boleh membuat catatan kedua.
+        $this->post(route('rental.cancel.customer', $fresh), ['reason' => 'Menyesal', 'confirmed' => 1])->assertSessionHasErrors('cancel');
+        $this->assertCount(1, $fresh->cancellationEvents()->get());
+    }
+
+    public function test_customer_can_cancel_during_production_with_material_responsibility(): void
+    {
+        [$admin, $customer, $product, $unit] = $this->context();
+        $unit->forceFill(['progress' => 'production'])->save();
+        $payment = $unit->payments()->create([
+            'amount' => 75, 'proof_path' => 'bukti.jpg', 'status' => 'verified',
+            'submitted_at' => now(), 'verified_at' => now(), 'verified_by' => $admin->id,
+        ]);
+        $url = route('rental.orders.unit', [$unit->order, $unit]);
+
+        $this->actingAs($customer)->get($url)->assertOk()
+            ->assertSee('Pengerjaan sudah berjalan')
+            ->assertSee('DP dipakai menutup bahan');
+        $this->from($url)->post(route('rental.cancel.customer', $unit), ['reason' => 'Acara berubah', 'confirmed' => 1])
+            ->assertRedirect($url)->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Unit dibatalkan. Karena pengerjaan sudah berjalan, DP dipakai menutup bahan; admin akan menghubungi soal sisa pembayaran.');
+
+        $fresh = $unit->fresh();
+        $this->assertSame('cancelled', $fresh->status);
+        $this->assertSame('confirmed', $fresh->status_before_cancel);
+        $this->assertSame('customer_request', $fresh->cancel_code);
+        $this->assertSame('customer', $fresh->cancel_responsibility);
+        $this->assertSame('production', $fresh->progress);
+        $event = $fresh->cancellationEvents()->sole();
+        $this->assertSame('cancel', $event->action);
+        $this->assertSame('customer', $event->responsibility);
+        $this->assertSame($customer->id, $event->recorded_by);
+        $this->assertStringContainsString('DP dipakai menutup bahan', $event->note);
+        // Pembayaran tidak diubah dan pengembalian tetap ditindaklanjuti manual.
+        $this->assertSame('verified', $payment->fresh()->status);
+        $this->assertSame(0, $payment->refunds()->count());
+        $this->assertSame(2, app(RentalAvailability::class)->minimumAvailable($product, '2026-12-10', '2026-12-11'));
+    }
+
+    public function test_customer_cannot_cancel_after_production_is_finished(): void
+    {
+        [, $customer, , $unit] = $this->context();
+        $this->actingAs($customer);
+        foreach ([
+            'ready' => 'Papan sudah selesai dikerjakan. Pembatalan di titik ini harus lewat admin, karena bahan sudah terpakai seluruhnya.',
+            'handed_over' => 'Papan sudah diserahkan. Hubungi admin untuk menyelesaikan urusan pengembalian dan pembayaran.',
+            'returned' => 'Unit ini tidak dapat dibatalkan sendiri. Hubungi admin.',
+        ] as $progress => $message) {
+            $unit->forceFill(['progress' => $progress])->save();
+            $this->post(route('rental.cancel.customer', $unit), ['reason' => 'Menyesal', 'confirmed' => 1])
+                ->assertSessionHasErrors(['cancel' => $message]);
+            $this->assertSame('confirmed', $unit->fresh()->status);
+            $this->assertSame(0, $unit->cancellationEvents()->count());
+        }
     }
 
     public function test_customer_can_fix_unit_details_until_payment_or_production(): void

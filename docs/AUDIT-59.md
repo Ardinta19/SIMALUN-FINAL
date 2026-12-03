@@ -3991,3 +3991,26 @@ PHP dan tes sumber `AdminQueueNumbersTest` pada harness ketat juga lulus.
 Lingkungan audit tidak memiliki vendor Laravel atau driver basis data yang
 diperlukan: tes HTTP/database dan suite PHPUnit asli belum dijalankan di sini,
 sehingga diagnosis dan perbaikan masih perlu dikonfirmasi di mesin pengguna.
+
+### 57.18 — Ekspektasi pembatalan pelanggan saat pengerjaan
+
+Suite pengguna melewati kasus antrean dan berhenti pada
+`RentalCustomerControlsTest`: tes mengharapkan pembatalan unit berprogres
+`production` ditolak. Ekspektasi itu tertinggal dari keputusan §7.7: pelanggan
+boleh membatalkan saat pengerjaan, dengan catatan bahwa DP dipakai menutup
+bahan dan tenaga; setelah papan selesai (`ready`), diserahkan, atau dikembalikan,
+pembatalan mandiri ditolak. Pengendali dan formulir sudah mengikuti aturan ini,
+jadi perilaku produksi tidak diubah hanya untuk meluluskan tes lama.
+
+Tes lama kini memeriksa penolakan pembatalan ulang. Tes baru memeriksa
+pembatalan saat pengerjaan: pesan, status dan tanggung jawab, catatan peristiwa,
+stok yang dilepas, serta pembayaran tetap tercatat tanpa pengembalian otomatis.
+Tes lain memeriksa penolakan untuk `ready`, `handed_over`, dan `returned` tanpa
+mengubah status atau membuat peristiwa. Pengembalian dana tetap ditindaklanjuti
+manual, bukan diuji sebagai transaksi otomatis yang tidak ada.
+
+Sintaks PHP tes dan pemeriksaan statis `UnitJourneyTest` pada harness ketat
+berhasil (201 pernyataan). Harness tersebut bukan Laravel/HTTP; vendor Laravel
+tidak tersedia di lingkungan audit, sehingga tes database baru dan suite asli
+masih perlu dijalankan di mesin pengguna. Run pengguna sebelumnya mencapai
+686 tes dengan satu kegagalan ini sebelum dihentikan.
