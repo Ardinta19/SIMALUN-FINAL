@@ -4082,3 +4082,32 @@ Lint PHP dan `UnitJourneyTest` pada harness ketat berhasil (203 pernyataan).
 Harness bukan Laravel/HTTP; vendor Laravel tidak tersedia di lingkungan audit,
 maka tes fitur database dan sisa suite belum dijalankan di sini. Run pengguna
 terakhir berhenti setelah 788 tes pada kegagalan yang dilaporkan.
+
+### 57.22 — Batas memori `php artisan test`
+
+Pengguna melaporkan PHPUnit langsung selesai: **1.089 tes, 8.535 assertion,
+138 MB** dengan `php -d memory_limit=512M vendor/bin/phpunit`. Setelah menjalankan
+`php artisan test`, muncul galat alokasi di `FinfoMimeTypeDetector.php` dengan
+batas 128 MB. Angka 138 MB yang terukur sudah melebihi batas 128 MB; baris
+FileInfo adalah tempat alokasi gagal, bukan bukti bahwa FileInfo adalah sumber
+kebocoran. Nama tes terakhir dan profil akumulasi memori run Artisan tidak
+tersedia, jadi penyebab detail penggunaan memori belum dipastikan.
+
+Source Collision versi yang terkunci diperiksa: `artisan test` memulai proses
+PHPUnit baru menggunakan `PHP_BINARY` tanpa meneruskan opsi `-d` dari proses
+induk. `phpunit.xml` kini memakai bootstrap khusus tes yang menaikkan batas
+proses PHPUnit menjadi minimal 512 MB, sama dengan run pengguna yang berhasil;
+nilai lebih tinggi dan `-1` tidak diturunkan. Tidak mengubah konfigurasi PHP
+server atau Artisan lain. Bila pengaturan `ini_set` tidak tersedia, bootstrap
+memberi peringatan. Batas ini bukan bukti bahwa penggunaan memori sudah optimal
+atau bahwa run Artisan pasti lulus di setiap mesin.
+
+Untuk mengurangi alokasi GD yang tidak diperlukan, fixture tes batas jumlah
+foto kini memakai gambar kecil: aturan yang diuji adalah jumlah dan penyimpanan
+JPG/PNG, bukan dimensi. Tes ukuran file dan tes lain dengan gambar lebih besar
+tetap ada. Pemeriksaan terisolasi PHP berhasil untuk batas 128M → 512M,
+512M → 512M, 1G → 1G, dan -1 → -1; XML lolos validasi skema PHPUnit 11 dan
+sintaks PHP bersih. Suite Laravel dan `php artisan test` belum dapat dijalankan
+di lingkungan audit tanpa vendor; keberhasilan perubahan perlu dikonfirmasi di
+mesin pengguna. Bila tetap gagal, perlu nama tes terakhir dan keluaran lengkap
+untuk melanjutkan diagnosis, bukan sekadar menaikkan batas lagi.

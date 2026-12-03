@@ -130,6 +130,18 @@ tidak membalas 200, atau justru dilarang `robots.txt`. Kalau keluarannya
 memori (`DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`). Karena itu pengujian
 bisa hijau sementara halaman di browser masih galat — dan sebaliknya.
 
+Suite penuh membutuhkan lebih dari batas PHP 128 MB pada hasil pengujian
+Windows yang dilaporkan. `phpunit.xml` memakai `tests/bootstrap.php` untuk
+memberi proses PHPUnit batas minimal 512 MB; batas yang sudah lebih tinggi atau
+tidak terbatas tetap dipertahankan. Ini tidak mengubah `php.ini`, proses web,
+atau perintah Artisan lain. `php artisan test` menjalankan PHPUnit sebagai
+proses baru, jadi `php -d memory_limit=512M artisan test` saja tidak menjamin
+batas proses anak ikut berubah. Bootstrap hanya berlaku bila konfigurasi
+PHPUnit proyek digunakan (bukan jika diganti dengan `--bootstrap` sendiri).
+
+Jika masih muncul kehabisan memori, kirim perintah lengkap dan nama tes terakhir
+yang tercetak; lokasi alokasi yang gagal belum tentu sumber konsumsi memori.
+
 ---
 
 ## Kalau tidak ingin bergantung pada MySQL sama sekali

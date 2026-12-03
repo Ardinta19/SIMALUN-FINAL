@@ -359,11 +359,12 @@ class RentalAddonsTest extends TestCase
         $customer = $this->customer();
         $this->actingAs($customer)->post(route('cart.store', $product), ['quantity' => 1]);
 
-        // Enam foto melebihi batas.
+        // Enam foto melebihi batas. Dimensi tidak terkait aturan jumlah;
+        // gambar kecil menghindari enam alokasi GD 800 × 600 yang tak perlu.
         $this->post(route('rental.checkout.store'), [
             'terms' => '1',
             'units' => $this->unitPayload($product),
-            'reference_images' => array_map(fn ($i) => UploadedFile::fake()->image("contoh-{$i}.jpg", 800, 600), range(1, 6)),
+            'reference_images' => array_map(fn ($i) => UploadedFile::fake()->image("contoh-{$i}.jpg"), range(1, 6)),
         ])->assertSessionHasErrors('reference_images');
         $this->assertSame(0, RentalOrder::count());
 
@@ -372,8 +373,8 @@ class RentalAddonsTest extends TestCase
             'terms' => '1',
             'units' => $this->unitPayload($product),
             'reference_images' => [
-                UploadedFile::fake()->image('contoh-1.jpg', 800, 600),
-                UploadedFile::fake()->image('contoh-2.png', 640, 480),
+                UploadedFile::fake()->image('contoh-1.jpg'),
+                UploadedFile::fake()->image('contoh-2.png'),
             ],
         ])->assertRedirect()->assertSessionHasNoErrors();
 
