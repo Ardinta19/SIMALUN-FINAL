@@ -4060,3 +4060,25 @@ juga lulus. Ini bukan pengujian peramban atau HTTP Laravel asli: dependensi
 Laravel tidak tersedia di lingkungan audit, sehingga tes integrasi dan sisa
 suite perlu dikonfirmasi di mesin pengguna. Run pengguna terakhir berhenti pada
 770 tes dan satu kegagalan; hasil untuk sisa suite belum diketahui.
+
+### 57.21 — Status WhatsApp mengikuti prioritas perjalanan unit
+
+Suite pengguna mencapai `RentalWhatsAppLinkTest` dan berhenti pada harapan
+“menunggu verifikasi bukti pembayaran”. Fixture memiliki bukti tertunda tetapi
+belum memiliki pratinjau desain; `UnitJourney` memprioritaskan pengunggahan
+pratinjau, sehingga pesan “menunggu pratinjau desain dari admin” yang terlihat
+di HTML sesuai aturan saat ini. Tes kini memeriksa kedua keadaan: sebelum
+pratinjau ada dan setelah pratinjau disetujui, ketika verifikasi bukti menjadi
+langkah utama. Pengujian nomor tidak valid tetap dipertahankan.
+
+Pemeriksaan pemetaan juga menemukan langkah `schedule_decide` belum dikenal
+`RentalWhatsApp::state`, sehingga tautan chat tentang pengajuan ubah jadwal
+hanya menyebut “dalam proses”. Pemetaan ditambahkan agar kedua arah chat
+menyebut bahwa perubahan jadwal menunggu keputusan admin. Tes fitur baru
+memeriksa tautan dan panduan di halaman pelanggan dan admin; tes aturan murni
+menjaga prioritas dan pemetaannya.
+
+Lint PHP dan `UnitJourneyTest` pada harness ketat berhasil (203 pernyataan).
+Harness bukan Laravel/HTTP; vendor Laravel tidak tersedia di lingkungan audit,
+maka tes fitur database dan sisa suite belum dijalankan di sini. Run pengguna
+terakhir berhenti setelah 788 tes pada kegagalan yang dilaporkan.

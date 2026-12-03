@@ -388,6 +388,18 @@ class UnitJourneyTest extends TestCase
         $this->assertStringNotContainsString("'menunggu pengerjaan',\n            'production'", $wa);
     }
 
+    public function test_status_whatsapp_mengenali_pengajuan_jadwal_yang_menunggu(): void
+    {
+        $journey = $this->journey([
+            'schedule_pending' => true,
+            'schedule_dates' => ['starts_on' => '2026-12-12', 'ends_on' => '2026-12-13'],
+            'payment_pending' => true,
+        ]);
+        $this->assertSame('schedule_decide', $journey['key']);
+        $wa = $this->baca('app/Support/RentalWhatsApp.php');
+        $this->assertStringContainsString("'schedule_decide' => 'menunggu keputusan admin untuk perubahan jadwal'", $wa);
+    }
+
     /* ---------------------------------------------------------------------
        §7.7: empat keputusan
        ------------------------------------------------------------------ */

@@ -60,6 +60,7 @@ class RentalWhatsApp
         return match ($journey['key']) {
             'cancelled' => 'dibatalkan',
             'confirm' => 'menunggu konfirmasi admin',
+            'schedule_decide' => 'menunggu keputusan admin untuk perubahan jadwal',
             'transport_quote' => 'menunggu penawaran ongkos dari admin',
             'transport_approve' => 'menunggu persetujuan ongkos versi '.$unit->transport_quote_version,
             'design_review' => 'menunggu persetujuan desain'.($unit->previews->max('version') ? ' versi '.$unit->previews->max('version') : ''),

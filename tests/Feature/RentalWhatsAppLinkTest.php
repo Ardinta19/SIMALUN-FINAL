@@ -55,12 +55,22 @@ class RentalWhatsAppLinkTest extends TestCase
         [$admin, , $order, $unit] = $this->context();
         $unit->payments()->create(['amount' => 10, 'proof_path' => 'bukti.jpg', 'submitted_at' => now()]);
 
+        // Tanpa pratinjau, tugas desain lebih dulu daripada bukti bayar.
         $this->actingAs($admin)
             ->get(route('admin.rental.orders.show', $order))
             ->assertOk()
             ->assertSee('Chat pelanggan via WhatsApp')
             ->assertSee('https://wa.me/6281234567890?text=', false)
-            ->assertSee(rawurlencode('menunggu verifikasi bukti pembayaran'), false);
+            ->assertSee(rawurlencode('menunggu pratinjau desain dari admin'), false)
+            ->assertDontSee(rawurlencode('menunggu verifikasi bukti pembayaran'), false);
+
+        // Setelah desain disetujui, bukti menunggu menjadi langkah utama.
+        $unit->previews()->create(['version' => 1, 'image_path' => 'desain.jpg', 'status' => 'approved', 'created_by' => $admin->id]);
+        $this->get(route('admin.rental.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Verifikasi bukti bayar')
+            ->assertSee(rawurlencode('menunggu verifikasi bukti pembayaran'), false)
+            ->assertDontSee(rawurlencode('menunggu pratinjau desain dari admin'), false);
 
         // Nomor tidak masuk akal: tombol disembunyikan, bukan tautan rusak.
         $order->customer->forceFill(['phone' => 'abc'])->save();
@@ -68,6 +78,26 @@ class RentalWhatsAppLinkTest extends TestCase
             ->get(route('admin.rental.orders.show', $order))
             ->assertOk()
             ->assertDontSee('Chat pelanggan via WhatsApp');
+    }
+
+    public function test_whatsapp_links_describe_a_pending_schedule_request(): void
+    {
+        config(['laundry.whatsapp' => '0812-9999-8888']);
+        [$admin, $customer, $order, $unit] = $this->context();
+        $unit->scheduleRequests()->create([
+            'requested_starts_on' => '2026-12-22',
+            'requested_event_on' => '2026-12-22',
+            'requested_ends_on' => '2026-12-23',
+            'reason' => 'Tanggal acara berubah', 'status' => 'pending',
+        ]);
+        $status = rawurlencode('menunggu keputusan admin untuk perubahan jadwal');
+
+        $this->actingAs($customer)->get(route('rental.orders.unit', [$order, $unit]))
+            ->assertOk()->assertSee('Menunggu persetujuan jadwal baru')
+            ->assertSee('https://wa.me/6281299998888?text=', false)->assertSee($status, false);
+        $this->actingAs($admin)->get(route('admin.rental.orders.show', $order))
+            ->assertOk()->assertSee('Setujui ubah jadwal')
+            ->assertSee('https://wa.me/6281234567890?text=', false)->assertSee($status, false);
     }
 
     public function test_customer_link_is_hidden_when_business_number_is_not_set(): void
