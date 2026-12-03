@@ -3841,3 +3841,20 @@ menyetujui sesuatu.
   200** terlalu jauh; impor kelas memang diperbaiki, tetapi status HTTP belum
   diuji pada aplikasi yang berjalan. Uji Network di mesin pengembang tetap
   diperlukan.
+
+### 57.10 — Nama rute real-time detail admin
+
+Laporan PHPUnit pada mesin pengguna menunjukkan `RouteNotFoundException` di
+`admin-detail.blade.php`: rute ditulis `realtime.admin-unit`, padahal berada di
+kelompok `->name('admin.')` sehingga nama Laravel yang benar adalah
+`admin.realtime.admin-unit`. View diperbaiki tanpa mengubah URL atau akses.
+Tes lama hanya mencari teks nama pendek dan tidak memahami cakupan grup;
+`RouteReferenceTest` kini memeriksa `Route::has()` pada registri rute Laravel
+sebenarnya. `AdminNextStepTest` juga memeriksa render detail, URL JSON admin,
+dan penolakan akses bagi pelanggan. Tes basis data ini belum dijalankan di
+lingkungan audit tanpa vendor Laravel.
+
+Koreksi pemeriksaan sebelumnya: hasil statis "0 rute bermasalah" keliru
+untuk kasus ini. Alamat polling admin yang benar berbentuk
+`/admin/sewa/unit/{unit}/ringkas`; alamat pelanggan
+`/sewa/unit/{unit}/ringkas`, bukan `/realtime/unit/<id>`.

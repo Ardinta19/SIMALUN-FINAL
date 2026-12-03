@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @section('back', route('admin.rental.orders'))
 @section('title', 'Detail pesanan admin')
-@section('realtime_units', json_encode($order->units->map(fn ($u) => ['id' => $u->id, 'url' => route('realtime.admin-unit', $u)])->values()->all()))
+@section('realtime_units', json_encode($order->units->map(fn ($u) => ['id' => $u->id, 'url' => route('admin.realtime.admin-unit', $u)])->values()->all()))
 @section('crumbs')<a href="{{ route('admin.rental.orders') }}">Pesanan sewa</a><span class="adm-crumbs__sep" aria-hidden="true">/</span><strong>Detail pesanan</strong>@endsection
 @section('content')
 @php

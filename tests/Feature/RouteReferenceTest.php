@@ -11,11 +11,8 @@ use Tests\TestCase;
  * Salah ketik satu huruf pada `route('admin.rental.orders')` atau
  * `@include('layouts.component._icon')` baru terasa saat halaman dibuka, dan
  * hasilnya 500 — bukan pesan yang bisa dimengerti pengguna. Pemeriksaan ini
- * mencocokkan semua pemanggilan literal dengan daftar di `routes/web.php` dan
- * berkas di `resources/views`.
- *
- * Rute dengan awalan grup (`admin.`, `customer.`) dibentuk dari
- * `->prefix('admin')->name('admin.')`, jadi awalan itu ikut dikumpulkan.
+ * mencocokkan pemanggilan literal dengan rute yang didaftarkan Laravel
+ * (termasuk awalan grup yang sebenarnya) dan berkas di `resources/views`.
  */
 class RouteReferenceTest extends TestCase
 {
@@ -43,46 +40,12 @@ class RouteReferenceTest extends TestCase
         return $out;
     }
 
-    /** @return array{0: array<int,string>, 1: array<int,string>} */
-    private function routeNames(): array
-    {
-        $source = '';
-        foreach (glob(base_path('routes/*.php')) ?: [] as $file) {
-            $source .= file_get_contents($file);
-        }
-
-        $names = [];
-        preg_match_all("/->name\\('([^']+)'\\)/", $source, $cocok);
-        $names = $cocok[1];
-
-        $prefixes = [];
-        foreach ($names as $name) {
-            if (str_ends_with($name, '.')) {
-                $prefixes[] = $name;
-            }
-        }
-
-        return [$names, $prefixes];
-    }
-
-    private function routeExists(string $name, array $names, array $prefixes): bool
-    {
-        if (in_array($name, $names, true)) {
-            return true;
-        }
-        foreach ($prefixes as $prefix) {
-            if (str_starts_with($name, $prefix) && in_array(substr($name, strlen($prefix)), $names, true)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public function test_setiap_nama_rute_yang_dipanggil_benar_benar_ada(): void
     {
-        [$names, $prefixes] = $this->routeNames();
-        $this->assertTrue(count($names) > 80, 'Daftar rute tidak terbaca dengan benar.');
+        // Gunakan nama rute sesungguhnya setelah awalan grup diterapkan.
+        // Menggabungkan semua awalan dengan semua nama menghasilkan positif
+        // palsu, misalnya realtime.admin-unit yang sebenarnya admin.realtime.admin-unit.
+        $this->assertTrue(count(Route::getRoutes()) > 80, 'Daftar rute tidak terbaca dengan benar.');
 
         $masalah = [];
         $dipakai = 0;
@@ -93,7 +56,7 @@ class RouteReferenceTest extends TestCase
 
             foreach ($cocok[1] as $nama) {
                 $dipakai++;
-                if (! $this->routeExists($nama, $names, $prefixes)) {
+                if (! Route::has($nama)) {
                     $masalah[] = str_replace(base_path().'/', '', $path).' memanggil rute '.$nama;
                 }
             }
@@ -101,6 +64,14 @@ class RouteReferenceTest extends TestCase
 
         $this->assertTrue($dipakai > 100, 'Pemanggilan route() tidak terbaca dengan benar.');
         $this->assertSame([], array_values(array_unique($masalah)), implode(' | ', array_values(array_unique($masalah))));
+    }
+
+    public function test_nama_realtime_mengikuti_grup_rute_admin(): void
+    {
+        $this->assertTrue(Route::has('realtime.notifications'));
+        $this->assertTrue(Route::has('realtime.unit'));
+        $this->assertTrue(Route::has('admin.realtime.admin-unit'));
+        $this->assertFalse(Route::has('realtime.admin-unit'));
     }
 
     public function test_setiap_view_yang_dirujuk_benar_benar_ada(): void

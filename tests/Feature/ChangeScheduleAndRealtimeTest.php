@@ -369,6 +369,7 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString("->name('realtime.notifications')", $routes);
         $this->assertStringContainsString("->name('realtime.unit')", $routes);
         $this->assertStringContainsString("->name('realtime.admin-unit')", $routes);
+        $this->assertStringContainsString("route('admin.realtime.admin-unit', \$u)", $this->baca('resources/views/rental/admin-detail.blade.php'));
 
         $this->assertStringContainsString('public function notifications(Request $request)', $controller);
         $this->assertStringContainsString('unreadNotifications()->count()', $controller);

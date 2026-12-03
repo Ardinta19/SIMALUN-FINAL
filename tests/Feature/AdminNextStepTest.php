@@ -87,6 +87,19 @@ class AdminNextStepTest extends TestCase
             ->assertDontSee('Tandai siap diserahkan');
     }
 
+    public function test_detail_admin_mendaftarkan_url_realtime_dan_endpoint_terlindungi(): void
+    {
+        $unit = $this->unit(['status' => 'pending']);
+        $url = route('admin.realtime.admin-unit', $unit);
+
+        $halaman = $this->actingAs($this->admin)->get(route('admin.rental.orders.show', $this->order))->assertOk();
+        $halaman->assertSee($url, false);
+        $this->getJson($url)->assertOk()->assertJsonStructure(['version', 'journey', 'next_step']);
+
+        $customer = User::findOrFail($this->order->customer_id);
+        $this->actingAs($customer)->getJson($url)->assertForbidden();
+    }
+
     public function test_pengerjaan_tertahan_sampai_desain_disetujui(): void
     {
         $unit = $this->unit(['status' => 'confirmed', 'progress' => 'waiting']);
