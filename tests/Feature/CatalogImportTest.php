@@ -44,7 +44,7 @@ class CatalogImportTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['Wisuda/papan-wisuda-01.png', 'Wisuda/papan-wisuda-02.png', 'Acara/papan-acara-01.png', 'katalog.csv'] as $berkas) {
+        foreach (['Wisuda/papan-wisuda-01.png', 'Wisuda/papan-wisuda-02.png', 'Acara/papan-acara-01.png', 'Wisuda/papan-melati-02.png', 'katalog.csv'] as $berkas) {
             @unlink($this->akar.DIRECTORY_SEPARATOR.$berkas);
         }
         @rmdir($this->akar.DIRECTORY_SEPARATOR.'Wisuda');
@@ -226,13 +226,39 @@ class CatalogImportTest extends TestCase
 
     public function test_tanpa_manifest_setiap_foto_menjadi_produk_dengan_kategori_dari_subfolder(): void
     {
+        // Dua nama asli (papan-wisuda-01/02) dinormalisasi ke nama yang sama.
+        // Untuk uji satu foto satu produk, gunakan nama produk yang berbeda.
+        rename($this->akar.'/Wisuda/papan-wisuda-02.png', $this->akar.'/Wisuda/papan-melati-02.png');
         $importer = $this->importer(null, ['harga' => 150000]);
         $hasil = $importer->jalankan(false, function (string $baris) {});
 
         $this->assertSame(3, $hasil['ringkasan']['baru']);
+        $this->assertSame(3, $hasil['ringkasan']['foto']);
         $this->assertSame(3, RentalProduct::count());
         $this->assertSame(2, RentalCategory::count(), 'Wisuda dan Acara.');
         $this->assertTrue(RentalProduct::where('name', 'Papan Wisuda')->exists());
+        $this->assertTrue(RentalProduct::where('name', 'Papan Melati')->exists());
+        $ulang = $importer->jalankan(false, function (string $baris) {});
+        $this->assertSame(0, $ulang['ringkasan']['baru']);
+        $this->assertSame(3, $ulang['ringkasan']['diperbarui']);
+        $this->assertSame(0, $ulang['ringkasan']['foto']);
+        $this->assertSame(3, RentalProduct::count());
+    }
+
+    public function test_tanpa_manifest_nama_bertabrakan_ditolak_sebelum_ada_data_tersimpan(): void
+    {
+        $importer = $this->importer(null, ['harga' => 150000]);
+        try {
+            $importer->jalankan(false, function (string $baris) {});
+            $this->fail('Dua foto dengan nama produk sama harus ditolak.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Papan Wisuda', $e->getMessage());
+            $this->assertStringContainsString('--template', $e->getMessage());
+        }
+        $this->assertSame(0, RentalCategory::count());
+        $this->assertSame(0, RentalProduct::count());
+        $this->assertSame(0, RentalProductImage::count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     public function test_stok_varian_membagi_stok_per_warna_lalu_menjumlahkannya(): void

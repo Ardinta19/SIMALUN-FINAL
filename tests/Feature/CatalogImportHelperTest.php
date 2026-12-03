@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\CatalogImport;
+use App\Support\CatalogImporter;
 use Tests\TestCase;
 
 /**
@@ -125,4 +126,38 @@ class CatalogImportHelperTest extends TestCase
             @rmdir($akar);
         }
     }
+    public function test_rencana_menolak_benturan_nama_dengan_petunjuk_yang_tepat(): void
+    {
+        $akar = sys_get_temp_dir().DIRECTORY_SEPARATOR.'uji-benturan-'.getmypid().'-'.uniqid();
+        mkdir($akar.DIRECTORY_SEPARATOR.'Wisuda', 0777, true);
+        $pertama = $akar.'/Wisuda/papan-wisuda-01.png';
+        $kedua = $akar.'/Wisuda/papan-wisuda-02.png';
+        $unik = $akar.'/Wisuda/papan-melati-02.png';
+        $csv = $akar.'/katalog.csv';
+        file_put_contents($pertama, 'x');
+        file_put_contents($kedua, 'x');
+
+        try {
+            $importer = new CatalogImporter($akar, ['harga' => 150000]);
+            $rencana = $importer->rencana();
+            $this->assertCount(2, $rencana['baris']);
+            $this->assertCount(1, $rencana['galat']);
+            $this->assertStringContainsString('Papan Wisuda', $rencana['galat'][0]);
+            $this->assertStringContainsString('--template', $rencana['galat'][0]);
+
+            file_put_contents($csv, "berkas,kategori,nama,harga\nWisuda/papan-wisuda-01.png,Wisuda,Sama,150000\nWisuda/papan-wisuda-02.png,Wisuda,Sama,150000\n");
+            $saranCsv = $importer->rencana($csv)['galat'];
+            $this->assertCount(1, $saranCsv);
+            $this->assertStringContainsString('Beri nama berbeda di CSV', $saranCsv[0]);
+
+            rename($kedua, $unik);
+            $rencana = $importer->rencana();
+            $this->assertSame([], $rencana['galat']);
+            $this->assertCount(2, $rencana['baris']);
+        } finally {
+            @unlink($pertama); @unlink($kedua); @unlink($unik); @unlink($csv);
+            @rmdir($akar.DIRECTORY_SEPARATOR.'Wisuda'); @rmdir($akar);
+        }
+    }
+
 }

@@ -99,6 +99,15 @@ Bila semua papan berharga sama dan namanya cukup diambil dari nama berkas:
 php artisan simalun:import-catalog "C:\foto-katalog" --harga=225000 --stok=2 --force
 ```
 
+Nama produk hasil tebakan harus **berbeda di dalam kategori yang sama**.
+Misalnya `papan-wisuda-01.png` dan `papan-wisuda-02.png` keduanya menjadi
+“Papan Wisuda” karena nomor akhir dibuang. Importer menolak seluruh rencana
+sebelum menulis data, bukan menebak apakah itu dua produk atau dua foto produk
+sama. Jalankan `--template`, lalu beri nama berbeda di CSV untuk produk
+terpisah; atau gabungkan kedua path dengan `|` pada satu baris jika keduanya
+foto produk yang sama. Jangan menimpa CSV yang sudah Anda isi; `--template`
+akan meminta konfirmasi jika file sudah ada, sedangkan `--force` menimpanya.
+
 ---
 
 ## Format `katalog.csv`

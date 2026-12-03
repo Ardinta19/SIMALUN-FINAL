@@ -3930,3 +3930,23 @@ tersedia; bila optimasi berhasil, peringatan tetap harus kosong. Rencana impor
 manifest yang sama diperiksa secara terisolasi: dua produk dan tiga foto
 (1 + 2); sintaks PHP tes bersih. Tes Laravel dengan basis data belum dapat
 dijalankan di lingkungan audit tanpa `vendor/`.
+
+### 57.15 — Benturan nama foto tanpa manifest
+
+Pengguna menjalankan suite dan menemukan kegagalan tes impor tanpa manifest.
+Fixture memakai `papan-wisuda-01.png` dan `papan-wisuda-02.png` pada kategori
+sama; aturan penamaan yang didokumentasikan membuang nomor akhir, sehingga
+keduanya menjadi “Papan Wisuda”. Validasi benar menolak nama ganda sebelum
+penulisan: menebak nama atau menggabungkan foto otomatis bisa memperbarui
+produk yang salah dan merusak sifat impor ulang.
+
+Fixture tes satu-foto-satu-produk kini menggunakan nama berbeda, dan memeriksa
+impor ulang. Tes terpisah memastikan nama bertabrakan ditolak tanpa menulis
+produk, kategori, foto, atau berkas. Pesan galat diperbaiki: pengguna dapat
+memilih nama berbeda dalam CSV atau menggabungkan foto pada satu baris;
+dokumentasi juga menjelaskan pilihan ini dan risiko menimpa CSV. Tes rencana
+mandiri mencakup mode dengan dan tanpa manifest serta nama yang tidak bentrok.
+
+Tes rencana mandiri lulus pada harness tanpa Laravel; tes database dan suite
+penuh masih harus dijalankan di lingkungan pengguna. Belum ada perubahan
+aturan penamaan atau migrasi data katalog yang ada.

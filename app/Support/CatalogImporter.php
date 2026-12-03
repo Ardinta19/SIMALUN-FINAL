@@ -144,7 +144,10 @@ final class CatalogImporter
                 ? mb_strtolower($row['kategori'].'|'.$row['nama'])
                 : strtolower($row['kategori'].'|'.$row['nama']);
             if (isset($terlihat[$kunci])) {
-                $galat[] = "nama \"{$row['nama']}\" muncul dua kali di kategori \"{$row['kategori']}\" (baris {$terlihat[$kunci]} dan {$row['baris']}). Gabungkan fotonya dalam satu baris dengan pemisah |.";
+                $saran = is_file((string) $manifest)
+                    ? 'Beri nama berbeda di CSV jika produknya berbeda, atau gabungkan foto dalam satu baris dengan pemisah | jika produknya sama.'
+                    : 'Nama ditebak dari berkas dan nomor urut di akhir dibuang. Gunakan --template lalu beri nama berbeda di CSV untuk produk terpisah, atau gabungkan foto dengan pemisah | untuk produk yang sama.';
+                $galat[] = "nama \"{$row['nama']}\" muncul dua kali di kategori \"{$row['kategori']}\" (baris {$terlihat[$kunci]} dan {$row['baris']}). ".$saran;
             }
             $terlihat[$kunci] = $row['baris'];
         }
