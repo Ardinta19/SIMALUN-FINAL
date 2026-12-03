@@ -108,4 +108,13 @@ class AdminQueueNumbersTest extends TestCase
         $this->assertStringContainsString('$ringkasanAntrean', $kontroler);
         $this->assertStringContainsString('$ringkasanAntrean', $dasbor);
     }
+
+    public function test_memo_antrean_dibersihkan_pada_batas_permintaan_web(): void
+    {
+        $middleware = (string) file_get_contents(app_path('Http/Middleware/ResetAdminQueues.php'));
+        $bootstrap = (string) file_get_contents(base_path('bootstrap/app.php'));
+        $this->assertSame(2, substr_count($middleware, 'AdminQueues::forget();'));
+        $this->assertStringContainsString('finally {', $middleware);
+        $this->assertStringContainsString('$middleware->web(prepend: [ResetAdminQueues::class])', $bootstrap);
+    }
 }

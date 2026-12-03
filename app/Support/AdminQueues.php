@@ -180,10 +180,10 @@ class AdminQueues
     /**
      * @var array<string, array{ids: array<int, int>, count: int}>
      *
-     * Memo hidup selama satu proses. Di PHP-FPM itu berarti satu permintaan,
-     * tetapi di worker panjang (Octane) memo bisa bertahan melewati penulisan
-     * data — karena itu `forget()` tersedia dan dipanggil sesudah aksi admin
-     * yang mengubah antrean.
+     * Memo dibersihkan middleware ResetAdminQueues pada awal dan akhir tiap
+     * permintaan web, termasuk ketika terjadi exception. Kode yang membaca
+     * antrean di luar permintaan web atau sesudah mengubah data dalam satu
+     * permintaan harus memanggil forget() sebelum membaca lagi.
      */
     private static array $memo = [];
 

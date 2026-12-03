@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\ResetAdminQueues;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\SanitizeInput;
 use App\Http\Middleware\SecurityHeaders;
@@ -19,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
         ]);
+
+        // Kueri antrean boleh dimemo selama satu permintaan, bukan antar
+        // permintaan dalam proses yang sama (tes/worker yang hidup lama).
+        $middleware->web(prepend: [ResetAdminQueues::class]);
 
         // Apply input sanitization to all web requests
         $middleware->web(append: [

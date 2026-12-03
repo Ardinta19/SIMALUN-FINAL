@@ -3966,3 +3966,28 @@ string berinterpolasi di tes fitur dilakukan untuk meninjau pola serupa.
 Harness sebelumnya tidak setara PHPUnit Laravel: ia tidak mengubah peringatan
 menjadi exception, sehingga keliru melaporkan tes lama lulus. Tes Laravel penuh
 masih perlu dijalankan di mesin pengguna.
+
+### 57.17 — Memo antrean melewati batas permintaan
+
+Pada suite pengguna, `RentalAdminSearchTest` menemukan dasbor menghitung satu
+unit pending padahal fixture memiliki dua, serta tidak menunjukkan pembatalan
+penjual. Hasil ini konsisten dengan memo `AdminQueues` yang bersifat static:
+PHPUnit menjalankan beberapa tes dan permintaan dalam proses yang sama, sehingga
+angka dari permintaan sebelumnya dapat terbawa meskipun data sudah berubah.
+
+Middleware grup web kini mengosongkan memo sebelum dan sesudah setiap
+permintaan, termasuk saat terjadi exception. Memo tetap menghindari kueri ulang
+di dalam satu permintaan; tindakan yang mengubah data dan membaca antrean lagi
+dalam permintaan yang sama tetap harus memanggil `AdminQueues::forget()`.
+Pembaca antrean di luar HTTP (misalnya pekerjaan/command mendatang) juga wajib
+mengatur invalidasi sendiri; saat audit tidak ada pembaca antrean non-HTTP di
+aplikasi. Memo static ini tidak dirancang untuk permintaan yang benar-benar
+berjalan bersamaan dalam satu proses, misalnya coroutine yang berbagi state.
+
+Tes integrasi baru menanam memo lama sebelum request pertama, kemudian mengubah
+jumlah pending dan pembatalan penjual di antara permintaan daftar dan dasbor.
+Pemeriksaan terisolasi middleware lulus untuk awal, akhir, dan exception; lint
+PHP dan tes sumber `AdminQueueNumbersTest` pada harness ketat juga lulus.
+Lingkungan audit tidak memiliki vendor Laravel atau driver basis data yang
+diperlukan: tes HTTP/database dan suite PHPUnit asli belum dijalankan di sini,
+sehingga diagnosis dan perbaikan masih perlu dikonfirmasi di mesin pengguna.
