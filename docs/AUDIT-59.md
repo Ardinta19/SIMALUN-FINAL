@@ -3915,3 +3915,18 @@ contoh yang sama kembali. Language server VS Code milik pengguna tidak tersedia
 di lingkungan audit, sehingga hilangnya peringatan perlu dikonfirmasi setelah
 pull dan reload editor; pemeriksaan server atau tes tidak membuktikan perilaku
 language server tersebut.
+
+### 57.14 — Penghitungan foto pada tes impor katalog
+
+Pengguna menjalankan suite hingga `CatalogImportTest` dan menemukan perbandingan
+foto `3` terhadap harapan `2`. Manifest tes memuat dua produk: produk pertama
+satu foto, produk kedua dua foto. Ringkasan `foto` memang menghitung foto yang
+baru disimpan, bukan jumlah produk; harapan tes diperbaiki menjadi tiga dan
+kini memeriksa jumlah record serta keberadaan ketiga file pada disk palsu.
+Tidak ada perubahan logika impor untuk temuan ini.
+
+Tes juga menerima peringatan penyalinan apa adanya ketika optimasi gambar tidak
+tersedia; bila optimasi berhasil, peringatan tetap harus kosong. Rencana impor
+manifest yang sama diperiksa secara terisolasi: dua produk dan tiga foto
+(1 + 2); sintaks PHP tes bersih. Tes Laravel dengan basis data belum dapat
+dijalankan di lingkungan audit tanpa `vendor/`.

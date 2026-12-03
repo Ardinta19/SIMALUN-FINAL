@@ -6,6 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalProduct;
 use App\Models\RentalProductImage;
 use App\Models\RentalProductVariant;
+use App\Support\CatalogImport;
 use App\Support\CatalogImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -77,9 +78,22 @@ class CatalogImportTest extends TestCase
         $hasil = $this->importer($manifest)->jalankan(false, function (string $baris) {});
 
         $this->assertSame(2, $hasil['ringkasan']['baru']);
-        $this->assertSame(2, $hasil['ringkasan']['foto']);
+        // Satu foto produk pertama + dua foto produk kedua, bukan dua produk.
+        $this->assertSame(3, $hasil['ringkasan']['foto']);
         $this->assertSame(2, $hasil['ringkasan']['varian']);
-        $this->assertSame([], $hasil['peringatan']);
+        $this->assertSame(3, RentalProductImage::count());
+
+        // Tanpa GD, impor tetap menyalin foto dan memberi peringatan per foto.
+        // Jangan menganggap semua lingkungan memiliki kemampuan optimasi.
+        $bisaOptimalkan = CatalogImport::optimalkan($this->akar.'/Wisuda/papan-wisuda-01.png') !== null;
+        if ($bisaOptimalkan) {
+            $this->assertSame([], $hasil['peringatan']);
+        } else {
+            $this->assertCount(3, $hasil['peringatan']);
+            foreach ($hasil['peringatan'] as $peringatan) {
+                $this->assertStringContainsString('foto disalin apa adanya', $peringatan);
+            }
+        }
 
         $wisuda = RentalCategory::where('name', 'Wisuda')->firstOrFail();
         $produk = RentalProduct::where('rental_category_id', $wisuda->id)->where('name', 'Papan Wisuda Akrilik')->firstOrFail();
@@ -99,7 +113,11 @@ class CatalogImportTest extends TestCase
 
         // Produk kedua memakai dua foto sekaligus dari dua subfolder berbeda.
         $kedua = RentalProduct::where('name', 'Papan Wisuda Kertas')->firstOrFail();
-        $this->assertSame(2, RentalProductImage::where('rental_product_id', $kedua->id)->count());
+        $fotoKedua = RentalProductImage::where('rental_product_id', $kedua->id)->get();
+        $this->assertCount(2, $fotoKedua);
+        foreach ($fotoKedua as $gambar) {
+            Storage::disk('public')->assertExists($gambar->path);
+        }
         $this->assertSame(175000, (int) $kedua->base_price);
     }
 
