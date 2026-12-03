@@ -3950,3 +3950,19 @@ mandiri mencakup mode dengan dan tanpa manifest serta nama yang tidak bentrok.
 Tes rencana mandiri lulus pada harness tanpa Laravel; tes database dan suite
 penuh masih harus dijalankan di lingkungan pengguna. Belum ada perubahan
 aturan penamaan atau migrasi data katalog yang ada.
+
+### 57.16 — Interpolasi variabel pada tes bagian unit
+
+Pengguna menemukan `Undefined variable $bagianAktif` dalam
+`ChangeScheduleAndRealtimeTest`, bukan pada view. Tes lama memakai teks Blade
+dalam string PHP berkutip ganda sehingga PHP menginterpolasi variabel yang
+seharusnya diperiksa secara literal. Lebih jauh, pola negatif lama tidak
+benar-benar memeriksa tag pembatalan. Diganti dengan pemeriksaan literal pada
+pembuka `<details>` pembatalan yang hanya terbuka jika ada galat `cancel`.
+
+Kesalahan lama berhasil direproduksi saat peringatan PHP dijadikan exception.
+Tes terkait lulus dalam harness yang menerapkan perlakuan tersebut; pemindaian
+string berinterpolasi di tes fitur dilakukan untuk meninjau pola serupa.
+Harness sebelumnya tidak setara PHPUnit Laravel: ia tidak mengubah peringatan
+menjadi exception, sehingga keliru melaporkan tes lama lulus. Tes Laravel penuh
+masih perlu dijalankan di mesin pengguna.

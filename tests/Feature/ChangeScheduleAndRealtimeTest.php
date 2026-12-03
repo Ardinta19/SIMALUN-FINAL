@@ -297,9 +297,10 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString('@if($bagianAktif === \'info\') open @endif', $unit);
         $this->assertStringContainsString('@if($bagianAktif === \'progress\') open @endif', $unit);
         // Bagian batal tidak boleh terbuka sendiri: itu tindakan merusak.
-        $this->assertStringNotContainsString("@if($bagianAktif === 'info') open @endif>
-@if($unit->progress", $unit);
-        $this->assertStringContainsString('@if($errors->has(\'cancel\')) open @endif', $unit);
+        $this->assertStringContainsString(
+            '<details class="unit-section" id="cancel-{{ $unit->id }}" @if($errors->has(\'cancel\')) open @endif>',
+            $unit
+        );
 
         // Navigasi memakai daftar yang sama dan menandai bagian aktif.
         $this->assertStringContainsString('$bagianUnit = array_values(array_filter([', $unit);
