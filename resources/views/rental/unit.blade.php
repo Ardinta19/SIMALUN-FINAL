@@ -65,7 +65,7 @@
     ], fn ($bagian) => $bagian['tampil']));
     usort($bagianUnit, fn ($a, $b) => ($a['kunci'] === $bagianAktif ? 0 : 1) <=> ($b['kunci'] === $bagianAktif ? 0 : 1));
 @endphp
-<nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div>@foreach($bagianUnit as $bagian)<a href="#{{ $bagian['kunci'] === 'info' ? 'unit-info' : $bagian['kunci'] }}-{{ $unit->id }}"@if($bagian['kunci'] === $bagianAktif) aria-current="true" @endif>{{ $bagian['label'] }}</a>@endforeach</div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
+<nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div>@foreach($bagianUnit as $bagian)<a href="#{{ in_array($bagian['kunci'], ['info', 'progress'], true) ? 'unit-'.$bagian['kunci'] : $bagian['kunci'] }}-{{ $unit->id }}"@if($bagian['kunci'] === $bagianAktif) aria-current="true" @endif>{{ $bagian['label'] }}</a>@endforeach</div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
 <article class="card body"><h2>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</h2>
 @php $waAdmin = \App\Support\RentalWhatsApp::adminLink($order, $unit); @endphp
 <div class="bk-progress-wrap">@include('rental._progress_steps', ['unit' => $unit])</div>

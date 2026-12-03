@@ -4036,3 +4036,27 @@ lulus (201 pernyataan untuk kelas tersebut). Harness bukan Laravel/HTTP dan
 vendor Laravel tidak tersedia di lingkungan audit; tes database baru dan suite
 asli belum dijalankan di sini. Pengguna sebelumnya menjalankan 742 tes sampai
 kegagalan ini; hasil itu belum membuktikan sisa suite lulus.
+
+### 57.20 — Tes panduan unit dan tautan perkembangan
+
+Suite pengguna mencapai `RentalUnitDetailTest` dan berhenti pada teks lama
+“Menunggu konfirmasi admin. Tanggal sudah ditahan”. Blok `UnitJourney` kini
+memisahkan judul dan penjelasan dalam elemen HTML berbeda; beberapa ekspektasi
+berikutnya di tes yang sama juga memakai kalimat dan pola ajakan sebelum alur
+menjadi satu langkah prioritas. Tes diperbarui untuk memeriksa kunci, judul,
+penjelasan dan tindakan yang sesuai di tahap konfirmasi, ongkos, pratinjau,
+revisi, verifikasi pembayaran, pengerjaan, dan pembatalan. Tes juga menjaga
+bahwa revisi desain lebih dulu ditampilkan meskipun bukti menunggu pemeriksaan.
+
+Saat meninjau HTML, ditemukan cacat terpisah: navigasi “Perkembangan” menunjuk
+`#progress-{id}` sementara lipatannya bernama `unit-progress-{id}`. Pemetaan
+navigasi diperbaiki; tes fitur kini memeriksa bahwa semua target navigasi benar-
+benar ada, termasuk ketika perkembangan merupakan bagian aktif.
+
+Kompilasi Blade dan lint PHP berhasil. Pemeriksaan terisolasi terhadap navigasi
+Blade memeriksa tujuh nama target dan penanda aktif; harness ketat untuk
+`UnitJourneyTest` (201 pernyataan) dan `ChangeScheduleAndRealtimeTest` (179)
+juga lulus. Ini bukan pengujian peramban atau HTTP Laravel asli: dependensi
+Laravel tidak tersedia di lingkungan audit, sehingga tes integrasi dan sisa
+suite perlu dikonfirmasi di mesin pengguna. Run pengguna terakhir berhenti pada
+770 tes dan satu kegagalan; hasil untuk sisa suite belum diketahui.

@@ -36,18 +36,72 @@ class RentalUnitDetailTest extends TestCase
         $order = RentalOrder::create(['reference' => (string) Str::uuid(), 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay()]);
         $unit = $order->units()->create(['rental_product_id' => $product->id, 'product_name' => 'Papan', 'unit_price' => 100, 'price_unit' => 'day', 'rental_amount' => 100, 'starts_on' => now()->addDays(3), 'event_on' => now()->addDays(3), 'ends_on' => now()->addDays(3), 'recipient_name' => 'Penerima', 'greeting' => 'Selamat', 'delivery_method' => 'delivery', 'delivery_address' => 'Alamat', 'return_method' => 'dropoff']);
         $url = route('rental.orders.unit', [$order, $unit]);
-        $this->actingAs($customer)->get($url)->assertOk()->assertSee('Menunggu konfirmasi admin. Tanggal sudah ditahan')->assertDontSee('Bayar melalui QRIS');
+        $response = $this->actingAs($customer)->get($url)->assertOk()
+            ->assertSee('data-live-key="confirm"', false)
+            ->assertSee('Menunggu konfirmasi admin')
+            ->assertSee('Tanggal sudah ditahan, tetapi belum dipastikan.')
+            ->assertDontSee('Bayar melalui QRIS');
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
         $unit->update(['status' => 'confirmed', 'transport_quote' => 20]);
-        $this->get($url)->assertOk()->assertSee('Penawaran ongkos siap diperiksa dan disetujui.')->assertSee('Menunggu pratinjau desain dari admin.')->assertDontSee('Bayar melalui QRIS');
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="transport_approve"', false)
+            ->assertSee('Setujui ongkos')
+            ->assertSee('Penawaran ongkos Rp 20 menunggu persetujuan pelanggan.')
+            ->assertSee('href="#transport-'.$unit->id.'"', false)
+            ->assertDontSee('Bayar melalui QRIS');
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
         $unit->update(['transport_approved_at' => now()]);
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="design_upload"', false)
+            ->assertSee('Menunggu pratinjau desain')
+            ->assertSee('Pelanggan belum menerima pratinjau apa pun sejak unit dikonfirmasi.');
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
         $preview = $unit->previews()->create(['version' => 1, 'image_path' => 'preview.png', 'created_by' => $admin->id, 'status' => 'pending']);
-        $this->get($url)->assertOk()->assertSee('Pratinjau desain siap diperiksa')->assertSee('Bayar melalui QRIS')->assertSee('Lihat pembayaran')
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="design_review"', false)
+            ->assertSee('Tinjau pratinjau desain')
+            ->assertSee('Pratinjau versi 1 belum disetujui pelanggan.')
+            ->assertSee('Periksa pratinjau')
+            ->assertSee('Bayar melalui QRIS')
             ->assertSee('Sisa tagihan unit ini')->assertSee('data-fill-remaining="120"', false);
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
         $preview->update(['status' => 'revision']);
-        $unit->payments()->create(['amount' => 120, 'proof_path' => 'proof.jpg', 'submitted_at' => now()]);
-        $this->get($url)->assertOk()->assertSee('Permintaan revisi sudah dikirim')->assertSee('Ada bukti pembayaran menunggu pemeriksaan admin.')->assertDontSee('Bayar melalui QRIS');
+        $payment = $unit->payments()->create(['amount' => 120, 'proof_path' => 'proof.jpg', 'submitted_at' => now()]);
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="design_upload"', false)
+            ->assertSee('Menunggu pratinjau desain')
+            ->assertSee('Pelanggan meminta revisi, dan belum ada pratinjau baru untuknya.')
+            ->assertSee('Bukti menunggu: Rp 120')->assertDontSee('Bayar melalui QRIS');
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
+        // Revisi lebih diprioritaskan daripada bukti; setelah desain disetujui,
+        // langkah berikutnya berubah menjadi pemeriksaan pembayaran.
+        $unit->previews()->create(['version' => 2, 'image_path' => 'revisi.png', 'created_by' => $admin->id, 'status' => 'approved']);
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="payment_verify"', false)
+            ->assertSee('Bukti pembayaran sedang diperiksa')
+            ->assertSee('Ada bukti pembayaran yang belum diperiksa.');
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
+        $payment->update(['status' => 'verified']);
+        $unit->update(['progress' => 'production']);
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="mark_ready"', false)
+            ->assertSee('href="#unit-progress-'.$unit->id.'" aria-current="true"', false)
+            ->assertSee('id="unit-progress-'.$unit->id.'"  open', false);
+        $this->assertUnitJumpTargetsExist($response->getContent());
+
         $unit->update(['status' => 'cancelled', 'cancel_reason' => 'Dibatalkan admin']);
-        $this->get($url)->assertOk()->assertSee('Unit ini dibatalkan.')->assertDontSee('Pratinjau desain siap diperiksa');
+        $response = $this->get($url)->assertOk()
+            ->assertSee('data-live-key="cancelled"', false)
+            ->assertSee('Unit ini dibatalkan.')
+            ->assertSee('Pesan ulang unit ini')
+            ->assertDontSee('Tinjau pratinjau desain');
+        $this->assertUnitJumpTargetsExist($response->getContent());
     }
     public function test_failed_payment_and_design_responses_preserve_safe_inputs(): void
     {
@@ -84,4 +138,14 @@ class RentalUnitDetailTest extends TestCase
         $this->actingAs($admin)->get(route('admin.rental.orders.show', $order))->assertOk()->assertSee('Konfirmasi unit');
     }
 
+    /** Setiap tautan navigasi bagian harus menunjuk ID yang benar di halaman. */
+    private function assertUnitJumpTargetsExist(string $html): void
+    {
+        $this->assertSame(1, preg_match('~<nav class="bk-jump bk-unit-jump"[^>]*>.*?</nav>~s', $html, $nav));
+        preg_match_all('~href="#([^"]+)"~', $nav[0], $matches);
+        $this->assertNotEmpty($matches[1]);
+        foreach ($matches[1] as $target) {
+            $this->assertStringContainsString('id="'.$target.'"', $html, 'Target navigasi tidak ditemukan: '.$target);
+        }
+    }
 }
