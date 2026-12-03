@@ -1,6 +1,7 @@
 @extends('catalog.layout')
 @section('title', 'Detail unit')
-@section('realtime_units', json_encode([['id' => $unit->id, 'url' => route('realtime.unit', $unit)]]))
+{{-- Section blok menjaga tanda kutip JSON agar dapat dibaca oleh json_decode. --}}
+@section('realtime_units'){!! json_encode([['id' => $unit->id, 'url' => route('realtime.unit', $unit)]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}@endsection
 @section('content')
 <p><a data-smart-back class="bk-back" href="{{ route('rental.orders.show', $order) }}">← Kembali ke unit pesanan</a></p>
 {{-- Kepala halaman memakai bahasa visual yang sama dengan checkout dan halaman

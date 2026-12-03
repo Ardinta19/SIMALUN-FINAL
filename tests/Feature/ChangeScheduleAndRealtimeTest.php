@@ -583,6 +583,15 @@ class ChangeScheduleAndRealtimeTest extends TestCase
 
         $this->assertStringContainsString("@section('realtime_units'", $unit);
         $this->assertStringContainsString("@section('realtime_units'", $admin);
+        foreach ([$unit, $admin] as $halaman) {
+            $this->assertStringContainsString("@section('realtime_units'){!! json_encode(", $halaman);
+            $this->assertStringContainsString('JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT', $halaman);
+        }
+        $controller = $this->baca('app/Http/Controllers/RealtimeController.php');
+        $this->assertStringNotContainsString('optional($pratinjau?->status)', $controller);
+        $this->assertStringNotContainsString('optional($pembayaran?->status)', $controller);
+        $this->assertStringNotContainsString('optional($pembayaran?->amount)', $controller);
+
         $this->assertStringContainsString('data-live-unit="{{ $unit->id }}"', $unit);
         $this->assertStringContainsString('data-live-journey', $unit);
         $this->assertStringContainsString('data-live-unit="{{ $unit->id }}"', $admin);

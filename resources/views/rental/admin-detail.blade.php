@@ -1,7 +1,8 @@
 @extends('layouts.admin')
 @section('back', route('admin.rental.orders'))
 @section('title', 'Detail pesanan admin')
-@section('realtime_units', json_encode($order->units->map(fn ($u) => ['id' => $u->id, 'url' => route('admin.realtime.admin-unit', $u)])->values()->all()))
+{{-- Konten section berbentuk JSON mentah, bukan section inline yang di-escape Blade. --}}
+@section('realtime_units'){!! json_encode($order->units->map(fn ($u) => ['id' => $u->id, 'url' => route('admin.realtime.admin-unit', $u)])->values()->all(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}@endsection
 @section('crumbs')<a href="{{ route('admin.rental.orders') }}">Pesanan sewa</a><span class="adm-crumbs__sep" aria-hidden="true">/</span><strong>Detail pesanan</strong>@endsection
 @section('content')
 @php

@@ -176,9 +176,9 @@ class RealtimeController extends Controller
             (string) optional($unit->design_override_at)->getTimestamp(),
             (string) optional($unit->deposit_forfeited_at)->getTimestamp(),
             (string) optional($unit->payment_late_resumed_at)->getTimestamp(),
-            (string) optional($pratinjau?->status),
-            (string) optional($pembayaran?->status),
-            (string) optional($pembayaran?->amount),
+            (string) ($pratinjau?->status ?? ''),
+            (string) ($pembayaran?->status ?? ''),
+            (string) ($pembayaran?->amount ?? ''),
             $permintaan ? $permintaan->id.':'.$permintaan->status : '-',
             // `updated_at` ikut dihitung sebagai jaring pengaman: lebih baik
             // memperbarui satu blok tanpa perubahan besar daripada membiarkan

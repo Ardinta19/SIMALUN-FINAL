@@ -3858,3 +3858,26 @@ Koreksi pemeriksaan sebelumnya: hasil statis "0 rute bermasalah" keliru
 untuk kasus ini. Alamat polling admin yang benar berbentuk
 `/admin/sewa/unit/{unit}/ringkas`; alamat pelanggan
 `/sewa/unit/{unit}/ringkas`, bukan `/realtime/unit/<id>`.
+
+### 57.11 — JSON section yang kosong dan sidik jari real-time
+
+Laporan pengguna memperlihatkan detail admin berhasil dirender tetapi
+`bk-realtime-config` berisi `"units":[]`. `@section('realtime_units', json_encode(...))`
+adalah section inline: `startSection()` Laravel men-escape tanda kutip JSON
+menjadi entitas HTML. Akibatnya `json_decode` gagal, baik pada detail admin
+maupun unit pelanggan. Kedua view kini memakai section blok dengan JSON mentah
+berflag `JSON_HEX_*`; partial tetap memvalidasi data dan membuat ulang JSON yang
+aman untuk elemen `<script>`. Tidak ada muat ulang otomatis.
+
+Ditemukan juga kesalahan terpisah pada `RealtimeController::versi`: Laravel
+`optional(...)` mengembalikan objek `Optional`, yang tidak dapat dikonversi
+ke string, termasuk saat nilai null. Tiga nilai status/jumlah pratinjau dan
+pembayaran kini dibaca dengan nullsafe dan default string kosong.
+
+Penjaga baru memeriksa konfigurasi JSON yang benar-benar dirender pada detail
+admin (dua unit) dan pelanggan, endpoint, pembatasan akses, serta perubahan
+sidik jari setelah perubahan status pratinjau dan pembayaran. Uji berbasis
+Laravel/basis data belum bisa dijalankan di lingkungan ini tanpa `vendor/`.
+Sebagai pemeriksaan terpisah, BladeCompiler dan trait section Laravel diuji
+secara terisolasi: masalah inline lama berhasil direproduksi dan JSON section
+baru untuk kedua halaman berhasil dibaca; ini bukan tes HTTP maupun browser.

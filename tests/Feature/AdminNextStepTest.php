@@ -90,14 +90,62 @@ class AdminNextStepTest extends TestCase
     public function test_detail_admin_mendaftarkan_url_realtime_dan_endpoint_terlindungi(): void
     {
         $unit = $this->unit(['status' => 'pending']);
+        $unitKedua = $this->unit(['status' => 'pending']);
         $url = route('admin.realtime.admin-unit', $unit);
 
         $halaman = $this->actingAs($this->admin)->get(route('admin.rental.orders.show', $this->order))->assertOk();
-        $halaman->assertSee($url, false);
+        $config = $this->realtimeConfig($halaman->getContent());
+        $this->assertSame([
+            ['id' => $unit->id, 'url' => $url],
+            ['id' => $unitKedua->id, 'url' => route('admin.realtime.admin-unit', $unitKedua)],
+        ], $config['units']);
         $this->getJson($url)->assertOk()->assertJsonStructure(['version', 'journey', 'next_step']);
 
         $customer = User::findOrFail($this->order->customer_id);
         $this->actingAs($customer)->getJson($url)->assertForbidden();
+    }
+
+    public function test_realtime_admin_mendeteksi_perubahan_pratinjau_dan_pembayaran(): void
+    {
+        $unit = $this->unit(['status' => 'confirmed', 'progress' => 'waiting']);
+        $preview = $unit->previews()->create([
+            'version' => 1, 'image_path' => 'contoh.jpg', 'status' => 'pending', 'created_by' => $this->admin->id,
+        ]);
+        $payment = $unit->payments()->create([
+            'amount' => 30, 'proof_path' => 'bukti.jpg', 'status' => 'pending', 'submitted_at' => now(),
+        ]);
+        $url = route('admin.realtime.admin-unit', $unit);
+        $awal = $this->actingAs($this->admin)->getJson($url)->assertOk()->json('version');
+        $preview->update(['status' => 'approved']);
+        $setelahDesain = $this->getJson($url)->assertOk()->json('version');
+        $this->assertNotSame($awal, $setelahDesain);
+        $payment->update(['status' => 'verified']);
+        $setelahBayar = $this->getJson($url)->assertOk()->json('version');
+        $this->assertNotSame($setelahDesain, $setelahBayar);
+    }
+
+    /** Baca JSON sebenarnya, bukan sekadar mencari URL di seluruh HTML. */
+    private function realtimeConfig(string $html): array
+    {
+        $found = preg_match('/<script type="application\/json" id="bk-realtime-config">(.*?)<\/script>/s', $html, $match);
+        $this->assertSame(1, $found, 'Konfigurasi real-time tidak ditemukan.');
+
+        return json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    public function test_detail_pelanggan_mendaftarkan_unit_realtime(): void
+    {
+        $unit = $this->unit(['status' => 'pending']);
+        $customer = User::findOrFail($this->order->customer_id);
+        $url = route('realtime.unit', $unit);
+
+        $halaman = $this->actingAs($customer)->get(route('rental.orders.unit', [$this->order, $unit]))->assertOk();
+        $config = $this->realtimeConfig($halaman->getContent());
+        $this->assertSame([['id' => $unit->id, 'url' => $url]], $config['units']);
+        $this->getJson($url)->assertOk()->assertJsonStructure(['version', 'journey', 'dates_html']);
+
+        $other = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($other)->getJson($url)->assertForbidden();
     }
 
     public function test_pengerjaan_tertahan_sampai_desain_disetujui(): void

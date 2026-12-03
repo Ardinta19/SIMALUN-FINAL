@@ -3,12 +3,9 @@
 | Lapisan pembaruan tanpa muat ulang halaman (putaran 57)
 |--------------------------------------------------------------------------
 | Dipasang di kerangka pelanggan dan kerangka admin, sekali per halaman.
-| Halaman yang ingin bagiannya ikut bergerak mendaftarkan dirinya lewat
-| `@section('realtime_units', json_encode([...]))`:
-|
-|     @section('realtime_units', json_encode([
-|         ['id' => $unit->id, 'url' => route('realtime.unit', $unit)],
-|     ]))
+| Halaman yang ingin bagiannya ikut bergerak mendaftarkan JSON dalam section
+| blok `realtime_units`. Section inline di-escape Blade dan merusak JSON;
+| gunakan json_encode dengan flag JSON_HEX_* di dalam section blok.
 |
 | Lalu menandai bagian yang boleh diganti dengan `data-live-unit="<id>"`,
 | `data-live-journey`, dan `data-live-nextstep`. Tanpa pendaftaran, skrip tetap
