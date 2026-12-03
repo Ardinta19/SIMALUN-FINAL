@@ -4145,3 +4145,20 @@ lingkungan target siap, konfigurasi scheduler perlu menjalankan `schedule:run`
 setiap menit dan memeriksa denyut/log serta cache bersama untuk `onOneServer()`.
 Beberapa pekerjaan dapat mengubah data dan mengirim pemberitahuan; jangan
 menjalankannya untuk percobaan pada database nyata tanpa persetujuan.
+
+**Tindak lanjut Composer:** pengguna memperbarui lockfile dan mendorong commit
+`4060355`. Peninjauan perubahan menunjukkan, antara lain, Laravel 12.62.0 →
+12.75.0, dompdf 3.1.5 → 3.1.6 dan Guzzle 7.11.1 → 7.17.2; `composer.json`
+tidak berubah. Pengguna melaporkan `composer audit --locked` tanpa advisory,
+`composer check-platform-reqs` seluruhnya lulus pada PHP 8.5.11, dan
+`php artisan test` setelah pembaruan lulus **1.091 tes, 8.541 assertion** dalam
+27,78 detik. Audit dan suite tersebut tidak dijalankan ulang di lingkungan audit
+ini, dan bukan pengujian peramban nyata.
+
+Persyaratan PHP perlu diperiksa pada lingkungan target: meskipun `composer.json`
+menyatakan `^8.2`, lockfile saat ini memuat OpenSpout 5.7.2 yang mensyaratkan
+PHP 8.4 atau 8.5, serta komponen Symfony yang mensyaratkan minimal 8.4.1.
+Karena itu PHP 8.2 atau 8.3 tidak cukup untuk memasang lockfile ini; jalankan
+`composer check-platform-reqs` pada lingkungan target dan gunakan versi PHP
+yang memenuhi seluruh dependensi. Audit bersih tidak menjamin keamanan aplikasi
+atau menggantikan penyiapan dan pengujian produksi lainnya.
