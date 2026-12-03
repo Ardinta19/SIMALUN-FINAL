@@ -4111,3 +4111,9 @@ sintaks PHP bersih. Suite Laravel dan `php artisan test` belum dapat dijalankan
 di lingkungan audit tanpa vendor; keberhasilan perubahan perlu dikonfirmasi di
 mesin pengguna. Bila tetap gagal, perlu nama tes terakhir dan keluaran lengkap
 untuk melanjutkan diagnosis, bukan sekadar menaikkan batas lagi.
+
+**Konfirmasi pengguna:** setelah perbaikan di `a94a529`, pengguna melaporkan
+`php artisan test` selesai dengan **1.091 tes lulus, 8.541 assertion**, dalam
+28,05 detik, tanpa galat memori pada keluaran yang diberikan. Ini memverifikasi
+suite pada mesin pengguna, bukan pengujian peramban atau pengukuran penggunaan
+memori produksi; penyebab rinci akumulasi memori tetap belum diprofilkan.
