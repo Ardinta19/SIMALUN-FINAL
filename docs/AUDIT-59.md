@@ -4014,3 +4014,25 @@ berhasil (201 pernyataan). Harness tersebut bukan Laravel/HTTP; vendor Laravel
 tidak tersedia di lingkungan audit, sehingga tes database baru dan suite asli
 masih perlu dijalankan di mesin pengguna. Run pengguna sebelumnya mencapai
 686 tes dengan satu kegagalan ini sebelum dihentikan.
+
+### 57.19 — Fixture pembayaran pertama di bawah batas DP
+
+Suite pengguna mencapai `RentalPaymentTest`: tes privasi bukti dan pencatatan
+kas mengirim Rp 20.000 sebagai pembayaran pertama dari tagihan Rp 100.000.
+Sejak aturan DP §7.7, pembayaran pertama minimal 30% dengan lantai Rp 10.000,
+kecuali pelunasan penuh; penolakan Rp 20.000 karena itu sesuai aturan yang ada.
+Fixture tes tersebut dinaikkan ke batas Rp 30.000 dan pemeriksaan pencatatan
+kas tetap memeriksa nominal yang sama serta mencegah pencatatan ganda.
+
+Tes integrasi tambahan mencakup Rp 29.999 ditolak tanpa menyisakan record atau
+berkas bukti, Rp 30.000 diterima, cicilan berikutnya Rp 1 diterima, dan tagihan
+Rp 5.000 boleh langsung dilunasi. Pemeriksaan pemakaian endpoint di tes lain
+menemukan nilai yang lebih kecil pada tes penolakan ongkos yang belum disetujui
+atau bukti tidak lengkap, bukan ekspektasi pembayaran pertama yang berhasil.
+Perilaku kode produksi tidak diubah.
+
+Lint PHP dan pemeriksaan aturan DP di `UnitJourneyTest` pada harness ketat
+lulus (201 pernyataan untuk kelas tersebut). Harness bukan Laravel/HTTP dan
+vendor Laravel tidak tersedia di lingkungan audit; tes database baru dan suite
+asli belum dijalankan di sini. Pengguna sebelumnya menjalankan 742 tes sampai
+kegagalan ini; hasil itu belum membuktikan sisa suite lulus.
