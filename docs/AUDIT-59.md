@@ -4117,3 +4117,31 @@ untuk melanjutkan diagnosis, bukan sekadar menaikkan batas lagi.
 28,05 detik, tanpa galat memori pada keluaran yang diberikan. Ini memverifikasi
 suite pada mesin pengguna, bukan pengujian peramban atau pengukuran penggunaan
 memori produksi; penyebab rinci akumulasi memori tetap belum diprofilkan.
+
+### 57.23 — Audit dependensi dan jadwal
+
+Pengguna melaporkan `npm audit` 12 temuan (1 rendah, 1 sedang, 8 tinggi,
+2 kritis) dan `composer audit` 55 advisory pada 13 paket. Keterpaparan tiap
+advisory bergantung penggunaan dan konfigurasi; jumlah tersebut bukan bukti
+bahwa semuanya dapat dieksploitasi pada aplikasi ini. Sebaliknya, tidak ada
+alasan menyatakan aplikasi aman sebelum dependensi PHP diperbarui dan diuji.
+
+Lockfile npm diperbarui dengan `npm audit fix --ignore-scripts --package-lock-only`
+tanpa `--force` dan tanpa mengubah rentang di `package.json`. Setelah `npm ci
+--ignore-scripts`, `npm audit` dan `npm audit --omit=dev` melaporkan 0 temuan;
+`npm run test:variants` lulus 3 tes dan `npm run build` lulus (Vite 7.3.8).
+Ini hasil audit saat dijalankan, bukan jaminan bebas kerentanan di masa depan;
+tes jsdom dan build bukan pengujian peramban nyata.
+
+Lockfile Composer belum diubah: lingkungan audit tidak memiliki PHP/Composer
+native atau akses ke Packagist, sehingga penyelesaian dependensi, audit ulang,
+dan suite Laravel dengan versi baru belum dapat diverifikasi di sini. Temuan
+Composer tetap menjadi penghambat sebelum produksi. Hasil 1.091 tes sebelumnya
+berlaku untuk dependensi lama, bukan untuk hasil pembaruan yang belum dilakukan.
+
+`php artisan schedule:list` pengguna memperlihatkan lima pekerjaan terdaftar,
+tetapi tidak membuktikan adanya runner atau keberhasilan eksekusi. Setelah
+lingkungan target siap, konfigurasi scheduler perlu menjalankan `schedule:run`
+setiap menit dan memeriksa denyut/log serta cache bersama untuk `onOneServer()`.
+Beberapa pekerjaan dapat mengubah data dan mengirim pemberitahuan; jangan
+menjalankannya untuk percobaan pada database nyata tanpa persetujuan.
