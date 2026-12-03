@@ -1,15 +1,36 @@
-# Panduan dan lembar hasil black-box testing SIMALUN
+# Panduan dan lembar hasil black-box testing Berkah Kreatif
 
 ## 1. Tujuan dan status
 
-Panduan ini menguji perilaku SIMALUN melalui browser sebagai tamu, pelanggan,
-dan admin: input apa yang diberikan dan output apa yang terlihat. **Seluruh
+Panduan ini menguji sistem **Berkah Kreatif untuk penyewaan papan bunga yang
+ada pada branch saat ini**, melalui browser sebagai tamu, pelanggan, dan admin:
+input apa yang diberikan dan output apa yang terlihat. Proyek ini memakai basis
+proyek SIMALUN lama, tetapi pengujian lama untuk laundry bukan spesifikasi
+produk ini. Peran kurir/driver, walk-in laundry, kiloan dan COD kurir tidak
+termasuk cakupan sistem sewa yang diuji di sini. **Seluruh
 kasus di bawah berstatus belum diuji sampai penguji mencatat hasil aktual.**
 Hasil yang diharapkan bukan bukti bahwa aplikasi sudah bekerja.
 
 Suite `php artisan test` yang dilaporkan pengguna lulus setelah pembaruan
 Composer (1.091 tes, 8.541 assertion); itu tidak menggantikan pengujian manual
 browser ini. Dokumen ini bukan sertifikasi keamanan atau persetujuan deploy.
+
+### Dasar penyusunan dan batas cakupan
+
+Kasus disusun dari sistem pada branch ini, bukan dari hasil lama di `A TESTING`:
+`routes/web.php`, controller `Rental*`, view katalog/sewa, dan tes fitur terkait
+checkout, desain, pembayaran, jadwal, privasi dan voucher. Itu adalah dasar
+perkiraan output; hasil browser aktual tetap harus diamati oleh penguji. Nama
+SIMALUN masih muncul pada sebagian konfigurasi/tampilan lama, namun bukan nama
+produk yang digunakan dalam laporan pengujian ini; tidak ada perubahan branding
+aplikasi dalam dokumen ini. Bila tampilan nyata atau kebutuhan yang disepakati
+berbeda, catat dan laporkan sebelum menganggap salah satunya benar.
+
+Cakupan meliputi katalog, autentikasi, sewa, status, ongkos, desain,
+pembayaran, privasi, pembatalan, jadwal, voucher, dan tampilan. Pengujian ini
+belum mencakup seluruh fungsi seperti ekspor keuangan, refund, pengingat
+terjadwal, impor katalog, dan pemulihan akun. Jangan menyimpulkan semua fitur
+sudah teruji dari daftar ini.
 
 ## 2. Persiapan aman
 
@@ -82,6 +103,24 @@ Gunakan satu pesanan uji utama **P1** untuk BB-06 sampai BB-15. Kasus yang
 membatalkan pesanan memakai pesanan **P2** terpisah.
 
 ## 4. Kasus dan langkah pengujian
+
+### Peta test case
+
+Kategori: **P** alur normal, **N** penolakan/input tidak valid atau akses
+terlarang, **E** kondisi batas. Beberapa kasus menguji lebih dari satu kategori.
+
+| Area | Pelaku | Kasus | Kategori |
+| --- | --- | --- | --- |
+| Katalog, warna, stok | Tamu/pelanggan, admin | BB-01, BB-03, BB-04, BB-23 | P, E |
+| Pendaftaran dan akses | Tamu/pelanggan | BB-02, BB-12, BB-19 | P, N |
+| Keranjang dan checkout | Pelanggan | BB-04, BB-05, BB-06, BB-20 | P, N, E |
+| Konfirmasi dan pembaruan | Admin/pelanggan | BB-07, BB-08 | P |
+| Desain dan revisi | Admin/pelanggan | BB-09, BB-21 | P |
+| Ongkos dan pembayaran | Admin/pelanggan | BB-10, BB-11, BB-13, BB-24, BB-26 | P, N, E |
+| Progres, rating, pembatalan | Admin/pelanggan | BB-14, BB-15, BB-16 | P, N |
+| Jadwal dan voucher | Admin/pelanggan | BB-17, BB-22, BB-25 | P, N |
+| Tampilan | Tamu/pelanggan/admin | BB-18 | P |
+
 
 ### BB-01 — Katalog tamu
 **Prasyarat:** server aktif; gunakan jendela tanpa login.
@@ -291,6 +330,94 @@ dialog bisa ditutup; isi penting tidak terpotong dan halaman tidak perlu
 menggulir menyamping. Ini pemeriksaan manual dasar, bukan audit aksesibilitas
 menyeluruh atau jaminan semua ukuran layar.
 
+### BB-19 — Nomor pelanggan duplikat (negatif)
+**Prasyarat:** nomor fiktif milik pelanggan A sudah terdaftar di database uji.
+1. Pada sesi tamu buka `/daftar` dan isi formulir dengan nomor A, tetapi nama
+   uji lain; lengkapi isian wajib.
+2. Kirim dan amati pesan di kolom nomor.
+
+**Output diharapkan:** pendaftaran ditolak karena nomor tidak tersedia; tidak
+tercipta akun baru dengan nomor tersebut. Jangan bagikan nomor pada laporan.
+
+### BB-20 — Tanggal pengembalian sebelum acara (batas/negatif)
+**Prasyarat:** pelanggan A dan keranjang baru berisi satu produk tersedia.
+1. Buka checkout dan pilih tanggal acara/penerimaan yang masih tersedia.
+2. Coba pilih/isi tanggal pengembalian sebelum tanggal acara dan lengkapi isian
+   wajib lain; bila kontrol mengizinkan, coba kirim.
+
+**Output diharapkan:** kontrol mencegah pilihan atau validasi menolak pengiriman;
+pesanan tidak dibuat dengan tanggal akhir sebelum tanggal acara.
+
+### BB-21 — Revisi pratinjau desain
+**Prasyarat:** unit uji lain sudah dikonfirmasi dan admin sudah mengunggah
+pratinjau; jangan gunakan P1 yang sudah disetujui pada BB-09.
+1. Pemilik unit membuka pratinjau, meminta revisi dengan catatan uji.
+2. Admin memeriksa status/catatan, lalu mengunggah pratinjau baru.
+3. Pelanggan memeriksa pratinjau terbaru dan menyetujuinya.
+
+**Output diharapkan:** permintaan revisi tercatat dan terlihat bagi admin;
+pratinjau terbaru dapat ditinjau dan disetujui. Versi yang sudah ditanggapi
+tidak boleh diperlakukan sebagai persetujuan pratinjau terbaru.
+
+### BB-22 — Voucher uji berlaku dan tidak berlaku
+**Prasyarat:** admin membuat atau sudah memiliki voucher uji aktif, berlaku,
+kuota tersedia, dan memenuhi syarat; siapkan keranjang uji terpisah. Jangan
+mengubah voucher asli. Ketahui nilai, cakupan dan syarat voucher uji.
+1. Pelanggan membuka checkout dan memasukkan kode voucher uji valid; periksa
+   estimasi dan rincian potongan.
+2. Ganti dengan kode fiktif yang tidak ada dan coba periksa/kirim.
+3. Kembalikan kode valid jika ingin menyelesaikan checkout uji terpisah.
+
+**Output diharapkan:** kode valid memberi estimasi potongan sesuai aturan dan
+cakupannya; kode tidak dikenal ditolak dengan penjelasan dan tidak membuat
+pesanan. Total akhir yang tersimpan harus konsisten dengan potongan yang berlaku.
+Menguji kode di checkout saja tidak membuktikan pemakaian sudah tersimpan.
+
+### BB-23 — Produk nonaktif tersembunyi dari katalog
+**Prasyarat:** admin memiliki produk **khusus uji** yang tidak digunakan oleh
+P1/P2 dan tidak terkait transaksi nyata; catat keadaannya sebelum perubahan.
+1. Di panel admin katalog, pastikan produk uji aktif dan tampak di katalog tamu.
+2. Nonaktifkan produk tersebut melalui kontrol admin.
+3. Buka katalog tamu dan coba akses detail produk itu dengan URL sebelumnya.
+4. Jika diperlukan untuk uji lain, aktifkan kembali produk uji melalui panel.
+
+**Output diharapkan:** produk nonaktif tidak tampil dalam katalog publik dan
+URL detailnya tidak memberikan halaman produk aktif. Produk lain tidak berubah.
+Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uji.
+
+### BB-24 — Serah terima sebelum lunas
+**Prasyarat:** unit uji terpisah dengan desain disetujui, progres siap, tetapi
+belum lunas terverifikasi. Gunakan bukti uji jika pembayaran parsial dibutuhkan.
+1. Sebagai admin buka detail unit dan cari tindakan serah terima.
+2. Jika tindakan tersedia, coba jalankan; bila tersembunyi/nonaktif, catat itu.
+3. Periksa status dan riwayat unit.
+
+**Output diharapkan:** serah terima tidak berhasil sebelum lunas terverifikasi;
+status tidak berubah menjadi diserahkan. Jika aksi dapat dikirim, sistem
+menampilkan alasan penolakan. Tidak ada pembayaran nyata.
+
+### BB-25 — Tolak pengajuan jadwal
+**Prasyarat:** unit uji aktif terpisah memiliki pengajuan tanggal baru yang
+menunggu; catat tanggal awal. Pengajuan harus memenuhi syarat stok.
+1. Sebagai admin buka pengajuan jadwal dan coba menolak tanpa alasan.
+2. Masukkan alasan uji, lalu tolak pengajuan.
+3. Sebagai pelanggan periksa tanggal dan alasan di riwayat.
+
+**Output diharapkan:** penolakan tanpa alasan tidak diproses; dengan alasan,
+pengajuan ditolak dan tanggal lama tetap berlaku serta alasan dapat diperiksa.
+
+### BB-26 — Format berkas bukti tidak valid
+**Prasyarat:** unit uji dikonfirmasi, bisa menerima pembayaran, dan belum
+memiliki pembayaran pertama; ongkos yang diperlukan sudah disetujui. Siapkan
+berkas teks `.txt` tanpa data pribadi dan nominal yang memenuhi aturan DP.
+1. Di halaman unit pilih berkas teks sebagai bukti pembayaran.
+2. Jika pemilih/halaman memungkinkan, coba kirim.
+3. Periksa pesan validasi dan riwayat pembayaran.
+
+**Output diharapkan:** pemilih mencegah pemilihan atau sistem menolak berkas
+bukan gambar yang didukung; tidak ada pembayaran baru yang tercatat. Jangan
+mengubah ekstensi berkas untuk menyamarkan jenisnya.
+
 ## 5. Lembar output pengujian
 
 Isi hasil aktual **setelah** setiap kasus. Gunakan satu baris per kasus;
@@ -323,6 +450,14 @@ tambahkan keterangan detail untuk langkah yang gagal/terhalang.
 | BB-16 | … | Belum diuji |
 | BB-17 | … | Belum diuji |
 | BB-18 | … | Belum diuji |
+| BB-19 | … | Belum diuji |
+| BB-20 | … | Belum diuji |
+| BB-21 | … | Belum diuji |
+| BB-22 | … | Belum diuji |
+| BB-23 | … | Belum diuji |
+| BB-24 | … | Belum diuji |
+| BB-25 | … | Belum diuji |
+| BB-26 | … | Belum diuji |
 
 ### Format temuan jika gagal
 
@@ -339,7 +474,7 @@ Dampak dan apakah bisa diulang:
 
 ### Rekap dan keputusan
 
-- Lulus: … / 18; gagal: …; terhalang: …; belum diuji: …
+- Lulus: … / 26; gagal: …; terhalang: …; belum diuji: …
 - Temuan yang belum diperbaiki / risiko yang diterima: …
 - Diuji ulang setelah perbaikan (ID, commit, hasil): …
 - Keputusan penguji/pemilik: …
