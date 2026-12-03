@@ -232,6 +232,77 @@ class AdminNextStepTest extends TestCase
             ->assertSee('Batas melanjutkan sudah terlewati');
     }
 
+    public function test_unit_batal_dengan_dp_hangus_tidak_menawarkan_lanjutkan(): void
+    {
+        $unit = $this->unit([
+            'status' => 'cancelled', 'status_before_cancel' => 'confirmed',
+            'cancel_code' => 'payment_timeout', 'cancelled_at' => now(), 'deposit_forfeited_at' => now(),
+        ]);
+        $this->actingAs($this->admin)->get(route('admin.rental.orders.show', $this->order))
+            ->assertOk()->assertSee('DP sudah dinyatakan hangus')
+            ->assertDontSee(route('admin.rental.resume', $unit), false);
+        $this->post(route('admin.rental.resume', $unit), ['reason' => 'Periksa'])
+            ->assertSessionHasErrors('unit');
+    }
+
+    public function test_unit_batal_menunggu_konfirmasi_yang_sudah_kedaluwarsa_tidak_menawarkan_lanjutkan(): void
+    {
+        $this->order->update(['confirmation_deadline' => now()->subHour()]);
+        $unit = $this->unit([
+            'status' => 'cancelled', 'status_before_cancel' => 'pending',
+            'cancel_code' => 'manual', 'cancelled_at' => now(),
+        ]);
+        $this->actingAs($this->admin)->get(route('admin.rental.orders.show', $this->order))
+            ->assertOk()->assertSee('Tenggat konfirmasi sudah terlewati')
+            ->assertDontSee(route('admin.rental.resume', $unit), false);
+        $this->post(route('admin.rental.resume', $unit), ['reason' => 'Periksa'])
+            ->assertSessionHasErrors('unit');
+    }
+
+    public function test_unit_batal_tanpa_status_sebelumnya_tidak_menawarkan_lanjutkan(): void
+    {
+        $unit = $this->unit(['status' => 'cancelled', 'status_before_cancel' => null, 'cancelled_at' => now()]);
+        $this->actingAs($this->admin)->get(route('admin.rental.orders.show', $this->order))
+            ->assertOk()->assertSee('Status sebelum pembatalan tidak tersedia')
+            ->assertDontSee(route('admin.rental.resume', $unit), false);
+        $this->post(route('admin.rental.resume', $unit), ['reason' => 'Periksa'])
+            ->assertSessionHasErrors('unit');
+    }
+
+    public function test_unit_batal_gagal_bayar_yang_lewat_masa_tenggang_menjelaskan_batas(): void
+    {
+        $unit = $this->unit([
+            'status' => 'cancelled', 'status_before_cancel' => 'confirmed',
+            'cancel_code' => 'payment_timeout', 'cancelled_at' => now(),
+            'starts_on' => now()->subDays(3), 'event_on' => now()->subDays(3), 'ends_on' => now()->subDays(2),
+        ]);
+        $this->actingAs($this->admin)->get(route('admin.rental.orders.show', $this->order))
+            ->assertOk()->assertSee('Batas melanjutkan sudah terlewati')
+            ->assertDontSee(route('admin.rental.resume', $unit), false);
+        $this->post(route('admin.rental.resume', $unit), ['reason' => 'Periksa'])
+            ->assertSessionHasErrors('unit');
+    }
+
+    public function test_batas_toleransi_pelunasan_berlaku_hingga_tepat_pukul_dua_belas_wib(): void
+    {
+        try {
+            \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-03 12:00:00', 'Asia/Jakarta'));
+            $unit = $this->unit([
+                'status' => 'cancelled', 'status_before_cancel' => 'confirmed',
+                'cancel_code' => 'payment_timeout', 'cancelled_at' => now(),
+                'starts_on' => '2026-12-02', 'event_on' => '2026-12-02', 'ends_on' => '2026-12-04',
+            ]);
+            $url = route('admin.rental.orders.show', $this->order);
+            $this->actingAs($this->admin)->get($url)->assertOk()->assertSee(route('admin.rental.resume', $unit), false);
+
+            \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-03 12:00:01', 'Asia/Jakarta'));
+            $this->get($url)->assertOk()->assertSee('Batas melanjutkan sudah terlewati')
+                ->assertDontSee(route('admin.rental.resume', $unit), false);
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
+    }
+
     public function test_daftar_pesanan_menampilkan_tugas_dan_keadaan_bersih(): void
     {
         // Pesanan A: satu unit menunggu konfirmasi → ada tugas.

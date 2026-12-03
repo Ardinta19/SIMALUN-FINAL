@@ -1137,7 +1137,7 @@ class RentalOrderController extends Controller
                     : 'Batas melanjutkan unit telah terlewati.']);
             }
             if ($unit->status_before_cancel === 'pending') {
-                if (! $unit->order->confirmation_deadline->isFuture()) throw ValidationException::withMessages(['unit' => 'Tenggat konfirmasi telah terlewati.']);
+                if (! ($unit->order->confirmation_deadline?->isFuture() ?? false)) throw ValidationException::withMessages(['unit' => 'Tenggat konfirmasi telah terlewati atau tidak tersedia.']);
                 $next = 'pending';
             } else {
                 if ($policy->isDue($unit) && ($unit->payableAmount() === null || $unit->verifiedNet() < $unit->payableAmount())) {

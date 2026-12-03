@@ -43,10 +43,28 @@
     }
 
     $deadlinePolicy = app(\App\Services\RentalPaymentDeadline::class);
-    $bisaLanjut = $unit->status === 'cancelled' && $unit->status_before_cancel
-        && ($unit->cancel_code === 'payment_timeout'
-            ? $deadlinePolicy->withinGrace($unit)
-            : now('Asia/Jakarta')->toDateString() <= $unit->starts_on->toDateString());
+    $bisaLanjut = false;
+    $alasanTidakLanjut = null;
+    if ($unit->status === 'cancelled') {
+        if (! in_array($unit->status_before_cancel, ['pending', 'confirmed'], true)) {
+            $alasanTidakLanjut = 'Status sebelum pembatalan tidak tersedia; unit tidak dapat dilanjutkan otomatis.';
+        } elseif ($unit->deposit_forfeited_at) {
+            $alasanTidakLanjut = 'DP sudah dinyatakan hangus; unit tidak dapat dilanjutkan.';
+        } else {
+            // Batas ini sama dengan penjaga di resume(): H+1 12.00 WIB untuk
+            // gagal bayar, akhir hari penerimaan untuk pembatalan lainnya.
+            $batasLanjut = $unit->cancel_code === 'payment_timeout'
+                ? $deadlinePolicy->graceDeadline($unit)
+                : \Carbon\CarbonImmutable::parse($unit->starts_on->toDateString(), 'Asia/Jakarta')->addDay()->subSecond();
+            if (now('Asia/Jakarta')->greaterThan($batasLanjut)) {
+                $alasanTidakLanjut = 'Batas melanjutkan sudah terlewati.';
+            } elseif ($unit->status_before_cancel === 'pending' && ! ($unit->order->confirmation_deadline?->isFuture() ?? false)) {
+                $alasanTidakLanjut = 'Tenggat konfirmasi sudah terlewati atau tidak tersedia; unit tidak dapat dilanjutkan.';
+            } else {
+                $bisaLanjut = true;
+            }
+        }
+    }
 
     // Satu jawaban untuk "apa langkah berikutnya": kelas yang sama yang dipakai
     // halaman pelanggan. Sebelumnya panel ini punya salinan aturannya sendiri,
@@ -104,6 +122,9 @@
             <p class="adm-help adm-flat">
                 Stok perlu dicek ulang. {{ $unit->status_before_cancel === 'pending' ? 'Unit kembali menunggu konfirmasi.' : 'Unit kembali dikonfirmasi bila pembayaran lunas dan stok tersedia.' }}
             </p>
+        @endif
+        @if($alasanTidakLanjut)
+            <p class="adm-help adm-flat">{{ $alasanTidakLanjut }}</p>
         @endif
         @if($journey['actor'] === 'customer' && $nextStep && ! $nextStepBlocker)
             {{-- Dua hal bisa berjalan sekaligus: pelanggan membayar, admin mulai

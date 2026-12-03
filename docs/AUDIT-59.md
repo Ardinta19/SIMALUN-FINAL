@@ -3881,3 +3881,22 @@ Laravel/basis data belum bisa dijalankan di lingkungan ini tanpa `vendor/`.
 Sebagai pemeriksaan terpisah, BladeCompiler dan trait section Laravel diuji
 secara terisolasi: masalah inline lama berhasil direproduksi dan JSON section
 baru untuk kedua halaman berhasil dibaca; ini bukan tes HTTP maupun browser.
+
+### 57.12 — Alasan unit batal tidak dapat dilanjutkan
+
+Hasil `AdminNextStepTest` dari mesin pengguna menunjukkan unit yang tanggalnya
+sudah lewat tidak menampilkan alasan, meskipun tombol lanjut memang tersembunyi.
+Panel kini menampilkan `Batas melanjutkan sudah terlewati` dan memakai batas
+waktu yang sama dengan `resume()`: akhir hari penerimaan untuk pembatalan biasa,
+dan H+1 pukul 12.00 WIB untuk `payment_timeout`.
+
+Panel juga tidak lagi menawarkan tombol yang pasti ditolak apabila DP sudah
+hangus, status sebelumnya tidak dapat dilanjutkan, atau unit yang sebelumnya
+menunggu konfirmasi sudah melewati tenggat. Masing-masing diberi alasan.
+Pengendali menjaga tenggat konfirmasi yang tidak tersedia agar tidak menjadi
+null-dereference; stok dan pembayaran tetap diperiksa ulang oleh server.
+
+`AdminNextStepTest` menjaga alasan, penolakan server untuk keadaan tersebut,
+dan batas tepat pukul 12.00 WIB. Tes ini membutuhkan Laravel dan basis data:
+belum dijalankan di lingkungan audit tanpa `vendor/`. Kompilasi Blade dan
+pemeriksaan sintaks PHP pada berkas terkait berhasil di sini.
