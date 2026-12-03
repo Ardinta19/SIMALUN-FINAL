@@ -24,12 +24,10 @@
         }
         $rtScript = public_path('js/bk-realtime.js');
 
-        // Konfigurasi disusun di sini, bukan lewat `@json([...])` yang ditulis
-        // beberapa baris: `@json` adalah direktif satu ekspresi, dan array
-        // multi-baris di dalamnya dikompilasi menjadi PHP yang tidak seimbang
-        // ("Unclosed '[' on line 9 does not match ')'"). Menyimpan array di
-        // variabel lalu mencetaknya dengan `json_encode` tidak punya masalah
-        // itu, dan tetap aman karena flag HEX menetralkan `<`, `&`, dan kutip.
+        // Susun konfigurasi di PHP lebih dulu. Direktif JSON Blade tidak cocok
+        // untuk array dengan koma karena pemisahan argumennya bisa merusak
+        // sintaks hasil kompilasi. Flag HEX pada keluaran menetralkan karakter
+        // khusus agar aman disisipkan ke elemen script.
         $rtConfig = [
             'notifUrl' => route('realtime.notifications'),
             'units' => $rtUnits,

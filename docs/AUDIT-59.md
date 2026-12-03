@@ -3900,3 +3900,18 @@ null-dereference; stok dan pembayaran tetap diperiksa ulang oleh server.
 dan batas tepat pukul 12.00 WIB. Tes ini membutuhkan Laravel dan basis data:
 belum dijalankan di lingkungan audit tanpa `vendor/`. Kompilasi Blade dan
 pemeriksaan sintaks PHP pada berkas terkait berhasil di sini.
+
+### 57.13 — Peringatan editor pada komentar real-time
+
+Pengguna melaporkan PHP2014 di `_realtime.blade.php` baris 27. Baris yang
+terlapor merupakan komentar PHP yang memuat contoh direktif dengan placeholder
+tiga titik, bukan ekspresi yang dieksekusi. Hasil kompilasi Blade diperiksa
+ulang dengan `php -l` dan tidak memiliki galat sintaks; 14 tes
+`AdminNextStepTest` juga dilaporkan lulus di mesin pengguna (78 assertion).
+
+Contoh dalam komentar ditulis ulang menjadi penjelasan tanpa sintaks direktif
+atau placeholder agar tidak membingungkan parser editor. Tes sumber mencegah
+contoh yang sama kembali. Language server VS Code milik pengguna tidak tersedia
+di lingkungan audit, sehingga hilangnya peringatan perlu dikonfirmasi setelah
+pull dan reload editor; pemeriksaan server atau tes tidak membuktikan perilaku
+language server tersebut.

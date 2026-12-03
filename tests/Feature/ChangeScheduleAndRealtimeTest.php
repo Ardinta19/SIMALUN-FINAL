@@ -436,6 +436,9 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         // Konfigurasi lapisan realtime memakai jalur yang aman: disusun di
         // `@php`, dicetak dengan `json_encode`.
         $lapisan = $this->baca('resources/views/layouts/component/_realtime.blade.php');
+        // Contoh direktif dengan placeholder tiga titik di komentar blok PHP
+        // dapat disalahbaca oleh sebagian language server sebagai kode.
+        $this->assertStringNotContainsString('@json([...])', $lapisan);
         $this->assertStringContainsString('$rtConfig = [', $lapisan);
         $this->assertStringContainsString('json_encode($rtConfig, JSON_UNESCAPED_SLASHES', $lapisan);
         $this->assertStringNotContainsString('<script type="application/json" id="bk-realtime-config">@json', $lapisan);
