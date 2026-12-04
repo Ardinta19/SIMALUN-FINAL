@@ -112,7 +112,7 @@ terlarang, **E** kondisi batas. Beberapa kasus menguji lebih dari satu kategori.
 | Area | Pelaku | Kasus | Kategori |
 | --- | --- | --- | --- |
 | Katalog, warna, stok | Tamu/pelanggan, admin | BB-01, BB-03, BB-04, BB-23 | P, E |
-| Pendaftaran dan akses | Tamu/pelanggan | BB-02, BB-12, BB-19 | P, N |
+| Pendaftaran dan akses | Tamu/pelanggan | BB-02, BB-12, BB-19, BB-27–BB-29 | P, N |
 | Keranjang dan checkout | Pelanggan | BB-04, BB-05, BB-06, BB-20 | P, N, E |
 | Konfirmasi dan pembaruan | Admin/pelanggan | BB-07, BB-08 | P |
 | Desain dan revisi | Admin/pelanggan | BB-09, BB-21 | P |
@@ -418,6 +418,89 @@ berkas teks `.txt` tanpa data pribadi dan nominal yang memenuhi aturan DP.
 bukan gambar yang didukung; tidak ada pembayaran baru yang tercatat. Jangan
 mengubah ekstensi berkas untuk menyamarkan jenisnya.
 
+### Persiapan khusus masuk dengan Google
+
+BB-27–BB-29 membutuhkan akses internet, aplikasi Google OAuth yang sudah
+menjadi milik/diizinkan penguji, dan akun Google uji dengan persetujuan
+pemiliknya. Berbeda dari data fiktif untuk pesanan, ini memerlukan akun Google
+nyata yang dikendalikan penguji; jangan gunakan akun pelanggan asli atau berbagi
+kata sandi, token, client secret, tangkapan layar data akun, maupun URL callback
+lengkap yang berisi kode/parameter OAuth. Lakukan hanya di lingkungan uji.
+
+1. Di proyek Google Cloud yang khusus uji, siapkan OAuth client jenis **Web
+   application** dan layar persetujuan sesuai kebutuhan. Jika aplikasi dalam
+   mode pengujian dan membatasi pengguna, tambahkan akun Google penguji sebagai
+   test user sesuai konfigurasi Google Cloud.
+2. Daftarkan **Authorized redirect URI** yang sama persis dengan callback
+   aplikasi, termasuk skema, host, port dan path. Contoh untuk server yang
+   benar-benar berjalan pada port 8000: `http://127.0.0.1:8000/auth/google/callback`.
+   `localhost` dan `127.0.0.1`, atau port berbeda, bukan URI yang sama.
+3. Pada `.env` instalasi **uji**, atur `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`, dan `GOOGLE_REDIRECT_URI` sesuai OAuth client dan
+   callback terdaftar. Jaga `.env` tetap privat dan jangan commit atau kirim
+   isinya. Jika konfigurasi Laravel sebelumnya di-cache, dari folder instalasi
+   uji jalankan `php artisan config:clear`, lalu mulai ulang server lokal.
+   Perintah ini menghapus cache konfigurasi; tidak menghapus data database.
+4. Untuk BB-27 siapkan pelanggan uji yang **aktif dan sudah terdaftar** dengan
+   email yang sama seperti email terverifikasi akun Google uji. Bila membuat
+   akun baru lewat formulir `/daftar`, isi email opsional tersebut; nomor, nama,
+   dan alamat tetap data uji. Masuk Google pertama kali dapat menautkan ID
+   Google ke akun uji dan menandai email terverifikasi di database uji.
+5. Untuk BB-28 siapkan akun Google uji lain dengan email terverifikasi yang
+   **belum terdaftar** di database uji. Jangan menghapus atau menonaktifkan akun
+   nyata untuk menyiapkannya. BB-29 membutuhkan sesi yang belum memberikan
+   persetujuan sehingga pilihan batal benar-benar tersedia.
+
+**Penting:** implementasi saat ini adalah **masuk saja**, bukan membuat akun
+baru lewat Google. Pendaftaran Google otomatis tidak tersedia. Kasus ini menguji
+Google OAuth asli; `GoogleLoginTest` yang memakai mock tidak membuktikan
+konfigurasi Google Cloud maupun alur browser tersebut bekerja.
+
+### BB-27 — Masuk dengan Google untuk akun terdaftar
+**Prasyarat:** persiapan Google di atas selesai; pelanggan uji aktif sudah
+terdaftar dengan email akun Google uji yang terverifikasi dan belum tertaut ke
+akun Google lain. Gunakan sesi tamu/browser terpisah.
+1. Buka `/masuk` dan pilih **Masuk dengan Google**.
+2. Pilih akun Google uji yang emailnya sesuai; jika diminta, setujui akses.
+3. Tunggu kembali ke aplikasi; periksa halaman dan identitas/peran yang masuk.
+4. Keluar dari aplikasi lalu coba masuk lagi menggunakan akun Google yang sama.
+
+**Output diharapkan:** Google mengarahkan kembali ke aplikasi, pelanggan masuk
+ke akunnya yang sudah ada dan diarahkan ke halaman yang sesuai; percobaan ulang
+menggunakan akun yang sama juga berhasil tanpa membuat akun pelanggan kedua.
+Untuk admin, gunakan akun admin uji yang sudah terdaftar dan sesuai email hanya
+jika memang ingin menguji peran admin secara terpisah; tidak terjadi kenaikan
+peran hanya karena masuk lewat Google.
+
+### BB-28 — Akun Google belum terdaftar ditolak
+**Prasyarat:** akun Google uji kedua memiliki email terverifikasi yang belum
+terdaftar; mulai dari sesi tamu dan pilih akun kedua pada pemilih Google.
+1. Buka `/masuk`, pilih **Masuk dengan Google**, dan pilih akun kedua.
+2. Selesaikan persetujuan jika diminta dan tunggu kembali ke aplikasi.
+3. Periksa status masuk dan pesan; jangan membuat akun baru dalam langkah ini.
+
+**Output diharapkan:** kembali ke halaman masuk dengan pesan bahwa akun belum
+terdaftar; tetap sebagai tamu dan tidak dibuat akun baru. Jika Google menolak
+akses sebelum callback karena konfigurasi/test user, tandai **terhalang**,
+bukan lulus atau gagal aturan aplikasi.
+
+### BB-29 — Batalkan masuk dengan Google
+**Prasyarat:** sesi tamu; Google menampilkan pilihan batal/menolak persetujuan
+untuk akun uji. Bila layar tersebut tidak muncul, tandai terhalang.
+1. Buka `/masuk` dan pilih **Masuk dengan Google**.
+2. Pada layar Google, batalkan atau tolak persetujuan jika pilihan tersedia.
+3. Amati apakah kembali ke aplikasi dan periksa status sesi.
+
+**Output diharapkan:** pengguna tidak masuk; bila Google mengembalikan respons
+penolakan ke aplikasi, aplikasi kembali ke halaman masuk dengan pesan kegagalan
+yang jelas. Jika pengguna hanya menutup tab atau menekan kembali tanpa callback,
+catat perilaku itu terpisah dan jangan anggap penanganan callback teruji.
+
+Kasus akun nonaktif, email yang tidak terverifikasi, dan konflik ID Google juga
+diperiksa oleh tes otomatis dengan mock; lakukan manual hanya bila tersedia
+akun uji dan keadaan yang aman. Jangan menonaktifkan akun orang lain atau
+mengubah identitas Google asli untuk memaksa prasyarat.
+
 ## 5. Lembar output pengujian
 
 Isi hasil aktual **setelah** setiap kasus. Gunakan satu baris per kasus;
@@ -458,6 +541,9 @@ tambahkan keterangan detail untuk langkah yang gagal/terhalang.
 | BB-24 | … | Belum diuji |
 | BB-25 | … | Belum diuji |
 | BB-26 | … | Belum diuji |
+| BB-27 | … | Belum diuji |
+| BB-28 | … | Belum diuji |
+| BB-29 | … | Belum diuji |
 
 ### Format temuan jika gagal
 
@@ -474,7 +560,7 @@ Dampak dan apakah bisa diulang:
 
 ### Rekap dan keputusan
 
-- Lulus: … / 26; gagal: …; terhalang: …; belum diuji: …
+- Lulus: … / 29; gagal: …; terhalang: …; belum diuji: …
 - Temuan yang belum diperbaiki / risiko yang diterima: …
 - Diuji ulang setelah perbaikan (ID, commit, hasil): …
 - Keputusan penguji/pemilik: …
