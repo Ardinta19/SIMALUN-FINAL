@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -89,6 +93,24 @@ class GoogleLoginTest extends TestCase
         $this->assertGuest();
         $this->get(route('login'))->assertOk()->assertSee('Gagal masuk dengan Google.')
             ->assertDontSee('rahasia-jangan-tampilkan');
+    }
+
+    public function test_google_http_failure_logs_only_safe_diagnostic_codes(): void
+    {
+        $request = new Request('POST', 'https://example.test/token?secret=rahasia');
+        $error = new RequestException('rahasia', $request, new Response(400, [], 'rahasia'), null, ['errno' => 60]);
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->andThrow($error);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+        Log::shouldReceive('warning')->once()->with('Callback masuk Google gagal', [
+            'exception_class' => RequestException::class,
+            'http_status' => 400,
+            'curl_errno' => 60,
+        ]);
+
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->get(route('login'))->assertOk()->assertDontSee('rahasia');
+        $this->assertGuest();
     }
 
     public function test_akun_nonaktif_diblokir_walau_email_cocok(): void

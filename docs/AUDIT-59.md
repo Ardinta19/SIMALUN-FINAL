@@ -4180,3 +4180,16 @@ state tidak cocok, dan kegagalan umum. Pemeriksaan PHP lint dan diff dilakukan;
 tes Laravel dan OAuth/browser nyata belum dijalankan di lingkungan ini. Bila
 sesi tidak bertahan, pesan flash pun dapat hilang dan membutuhkan diagnosis
 terpisah; belum ada bukti bahwa perubahan ini menyelesaikan penyebab login.
+
+
+### 57.25 — Diagnosis HTTP callback Google tanpa rahasia
+
+Penguji melaporkan `GuzzleHttp\Exception\RequestException` setelah memilih
+akun. Jenis ini saja tidak membuktikan penyebabnya: respons HTTP maupun
+kegagalan transport dapat menimbulkan exception tersebut. Log callback kini
+mencatat kelas exception, kode status HTTP (jika ada) dan errno cURL (jika ada),
+tanpa pesan exception, URL, request, respons atau token. Penanganan state dan
+verifikasi TLS tidak dilonggarkan. Tes mock memeriksa data yang dicatat;
+pemeriksaan sintaks dilakukan, tetapi tes Laravel dan OAuth nyata belum dapat
+dijalankan di lingkungan ini. Hasil pengguna dan perbaikan penyebab dasar
+masih menunggu diagnosis lebih lanjut.

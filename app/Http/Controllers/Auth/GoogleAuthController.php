@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
@@ -46,9 +48,17 @@ class GoogleAuthController extends Controller
                 'google' => 'Sesi masuk Google tidak cocok atau sudah berakhir. Mulai lagi dari halaman ini dan gunakan alamat situs yang sama.',
             ]);
         } catch (\Throwable $e) {
-            // Respons/token OAuth dapat muncul dalam pesan exception. Catat
-            // jenisnya saja agar tidak memasukkan rahasia ke log.
-            Log::warning('Callback masuk Google gagal', ['exception_class' => get_class($e)]);
+            // Jangan catat pesan exception, request, respons, atau URL: semuanya
+            // bisa mengandung kredensial OAuth. Hanya kode numerik untuk diagnosis.
+            $diagnosis = ['exception_class' => get_class($e), 'http_status' => null, 'curl_errno' => null];
+            if ($e instanceof RequestException || $e instanceof ConnectException) {
+                $errno = $e->getHandlerContext()['errno'] ?? null;
+                $diagnosis['curl_errno'] = is_int($errno) ? $errno : null;
+            }
+            if ($e instanceof RequestException && $e->hasResponse()) {
+                $diagnosis['http_status'] = $e->getResponse()->getStatusCode();
+            }
+            Log::warning('Callback masuk Google gagal', $diagnosis);
 
             return redirect()->route('login')->withErrors([
                 'google' => 'Gagal masuk dengan Google. Login mungkin dibatalkan atau terjadi masalah saat menghubungi Google. Silakan coba lagi.',
