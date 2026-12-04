@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Mockery;
 use Tests\TestCase;
 
@@ -58,9 +59,36 @@ class GoogleLoginTest extends TestCase
 
         $this->assertGuest();
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors('identifier');
+        $response->assertSessionHasErrors('google');
         // Sign-in only: tidak ada akun baru yang dibuat.
         $this->assertDatabaseMissing('users', ['email' => 'orangasing@gmail.com']);
+        $this->get(route('login'))->assertOk()
+            ->assertSee('data-no-splash="1"', false)
+            ->assertSee('Akun dengan email ini belum terdaftar. Silakan daftar terlebih dahulu.')
+            ->assertSee('class="alert alert-error" role="alert"', false);
+    }
+
+    public function test_google_invalid_state_shows_an_actionable_message_on_login(): void
+    {
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->andThrow(new InvalidStateException);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->assertGuest();
+        $this->get(route('login'))->assertOk()->assertSee('Sesi masuk Google tidak cocok atau sudah berakhir.');
+    }
+
+    public function test_google_failure_shows_a_generic_message_without_exposing_exception(): void
+    {
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->andThrow(new \RuntimeException('rahasia-jangan-tampilkan'));
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->assertGuest();
+        $this->get(route('login'))->assertOk()->assertSee('Gagal masuk dengan Google.')
+            ->assertDontSee('rahasia-jangan-tampilkan');
     }
 
     public function test_akun_nonaktif_diblokir_walau_email_cocok(): void
@@ -76,7 +104,7 @@ class GoogleLoginTest extends TestCase
 
         $this->assertGuest();
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors('identifier');
+        $response->assertSessionHasErrors('google');
     }
 
     public function test_email_google_belum_terverifikasi_ditolak(): void
@@ -98,7 +126,7 @@ class GoogleLoginTest extends TestCase
     {
         User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
         $this->mockGoogleUser('google-id', 'pelanggan@gmail.com', emailVerified: null);
-        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('identifier');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
     }
 
@@ -107,7 +135,7 @@ class GoogleLoginTest extends TestCase
         $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
         $user->forceFill(['google_id' => 'existing-google-id'])->save();
         $this->mockGoogleUser('different-google-id', 'pelanggan@gmail.com');
-        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('identifier');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
         $this->assertSame('existing-google-id', $user->fresh()->google_id);
     }
@@ -116,7 +144,7 @@ class GoogleLoginTest extends TestCase
     {
         User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
         $this->mockGoogleUser('', 'pelanggan@gmail.com');
-        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('identifier');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
     }
 

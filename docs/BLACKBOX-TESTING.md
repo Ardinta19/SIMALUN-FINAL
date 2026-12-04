@@ -456,6 +456,18 @@ baru lewat Google. Pendaftaran Google otomatis tidak tersedia. Kasus ini menguji
 Google OAuth asli; `GoogleLoginTest` yang memakai mock tidak membuktikan
 konfigurasi Google Cloud maupun alur browser tersebut bekerja.
 
+**Catatan percobaan awal (laporan penguji):** setelah mengatasi
+`redirect_uri_mismatch`, pemilih akun Google muncul, tetapi aplikasi kembali ke
+halaman masuk tanpa pesan yang terlihat baik untuk akun yang disebut sudah
+terdaftar maupun yang belum. Penyebabnya belum dipastikan dan prasyarat kedua
+akun perlu dikonfirmasi; BB-27 dan BB-28 belum dapat dinyatakan lulus. Pesan
+callback kini ditempatkan dalam peringatan di bagian atas formulir. Ulangi uji
+setelah mengambil pembaruan; belum ada hasil browser sesudah perbaikan.
+
+Gunakan alamat host yang sama saat memulai login dan menerima callback; cookie
+sesi harus bisa tersimpan. Jika tidak ada peringatan setelah pembaruan, catat
+apakah login biasa juga mempertahankan sesi, tanpa membagikan cookie atau token.
+
 ### BB-27 — Masuk dengan Google untuk akun terdaftar
 **Prasyarat:** persiapan Google di atas selesai; pelanggan uji aktif sudah
 terdaftar dengan email akun Google uji yang terverifikasi dan belum tertaut ke

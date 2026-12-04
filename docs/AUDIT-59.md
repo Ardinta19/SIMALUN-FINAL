@@ -4162,3 +4162,21 @@ Karena itu PHP 8.2 atau 8.3 tidak cukup untuk memasang lockfile ini; jalankan
 `composer check-platform-reqs` pada lingkungan target dan gunakan versi PHP
 yang memenuhi seluruh dependensi. Audit bersih tidak menjamin keamanan aplikasi
 atau menggantikan penyiapan dan pengujian produksi lainnya.
+
+
+### 57.24 — Pesan callback Google pada halaman masuk
+
+Penguji melaporkan pemilih Google sudah muncul setelah perbaikan URI, namun
+pemilihan akun berakhir di halaman masuk tanpa pesan yang terlihat. Penyebab
+login gagal belum diketahui. Sebelumnya pesan callback disimpan sebagai error
+`identifier` dan dirender di bawah kolom email/HP, bukan sebagai peringatan
+Google; kode itu saja tidak membuktikan penyebab pesan tidak muncul di browser.
+
+Pesan callback Google dipisahkan dan ditampilkan sebagai alert di atas formulir;
+state tidak cocok memperoleh petunjuk memulai ulang tanpa melewati validasi
+state. Kegagalan callback lain hanya mencatat kelas exception, tanpa pesan yang
+bisa mengandung data OAuth. Tes regresi ditambahkan untuk tampilan penolakan,
+state tidak cocok, dan kegagalan umum. Pemeriksaan PHP lint dan diff dilakukan;
+tes Laravel dan OAuth/browser nyata belum dijalankan di lingkungan ini. Bila
+sesi tidak bertahan, pesan flash pun dapat hilang dan membutuhkan diagnosis
+terpisah; belum ada bukti bahwa perubahan ini menyelesaikan penyebab login.

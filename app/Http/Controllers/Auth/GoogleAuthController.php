@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 /**
  * Login "Sign in with Google" — mode SIGN-IN ONLY (paling aman).
@@ -38,23 +40,35 @@ class GoogleAuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->user();
+        } catch (InvalidStateException) {
+            // Jangan melewati pemeriksaan state: sesi dan callback harus cocok.
+            return redirect()->route('login')->withErrors([
+                'google' => 'Sesi masuk Google tidak cocok atau sudah berakhir. Mulai lagi dari halaman ini dan gunakan alamat situs yang sama.',
+            ]);
         } catch (\Throwable $e) {
-            // Log untuk diagnosa (tidak membocorkan detail ke pengguna).
-            report($e);
+            // Respons/token OAuth dapat muncul dalam pesan exception. Catat
+            // jenisnya saja agar tidak memasukkan rahasia ke log.
+            Log::warning('Callback masuk Google gagal', ['exception_class' => get_class($e)]);
 
             return redirect()->route('login')->withErrors([
-                'identifier' => 'Gagal masuk dengan Google. Silakan coba lagi.',
+                'google' => 'Gagal masuk dengan Google. Login mungkin dibatalkan atau terjadi masalah saat menghubungi Google. Silakan coba lagi.',
             ]);
         }
 
         $email = strtolower((string) $googleUser->getEmail());
         $googleId = (string) $googleUser->getId();
 
+        if ($email === '' || $googleId === '') {
+            return redirect()->route('login')->withErrors([
+                'google' => 'Data akun dari Google tidak lengkap. Silakan coba lagi.',
+            ]);
+        }
+
         // Hanya terima email yang sudah diverifikasi Google.
         $emailVerified = $googleUser->user['email_verified'] ?? false;
-        if (! $email || $googleId === '' || $emailVerified !== true) {
+        if ($emailVerified !== true) {
             return redirect()->route('login')->withErrors([
-                'identifier' => 'Email Google kamu belum terverifikasi.',
+                'google' => 'Email Google kamu belum terverifikasi.',
             ]);
         }
 
@@ -65,7 +79,7 @@ class GoogleAuthController extends Controller
         // SIGN-IN ONLY: tidak ada akun → tolak, jangan buat baru.
         if (! $user) {
             return redirect()->route('login')->withErrors([
-                'identifier' => 'Akun dengan email ini belum terdaftar. Silakan daftar terlebih dahulu.',
+                'google' => 'Akun dengan email ini belum terdaftar. Silakan daftar terlebih dahulu.',
             ]);
         }
 
@@ -73,14 +87,14 @@ class GoogleAuthController extends Controller
         // ditautkan ke subjek Google lain.
         if ($user->google_id !== null && $user->google_id !== $googleId) {
             return redirect()->route('login')->withErrors([
-                'identifier' => 'Akun ini sudah terhubung dengan akun Google lain. Silakan masuk dengan metode yang sebelumnya digunakan.',
+                'google' => 'Akun ini sudah terhubung dengan akun Google lain. Silakan masuk dengan metode yang sebelumnya digunakan.',
             ]);
         }
 
         // Akun nonaktif tidak boleh masuk (sama seperti login biasa).
         if (! $user->is_active) {
             return redirect()->route('login')->withErrors([
-                'identifier' => 'Akun kamu sedang dinonaktifkan. Silakan hubungi admin.',
+                'google' => 'Akun kamu sedang dinonaktifkan. Silakan hubungi admin.',
             ]);
         }
 
@@ -99,7 +113,7 @@ class GoogleAuthController extends Controller
             $user->refresh();
             if ($user->google_id !== $googleId || ! $user->is_active) {
                 return redirect()->route('login')->withErrors([
-                    'identifier' => 'Akun tidak dapat ditautkan. Silakan masuk dengan metode yang sebelumnya digunakan.',
+                    'google' => 'Akun tidak dapat ditautkan. Silakan masuk dengan metode yang sebelumnya digunakan.',
                 ]);
             }
         }

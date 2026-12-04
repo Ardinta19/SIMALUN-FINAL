@@ -170,6 +170,10 @@ $oldText = function (string $key, $fallback = '') {
     <h1 class="card-title">Selamat datang</h1>
     <div class="card-sub">Masuk ke akun Berkah Kreatif kamu</div>
 
+    @error('google')
+      <div class="alert alert-error" role="alert">@include('layouts.component._icon', ['name' => 'alert-triangle', 'size' => 20])<span>{{ $message }}</span></div>
+    @enderror
+
     @if(session('error'))
       <div class="alert alert-error" role="alert">@include('layouts.component._icon', ['name' => 'alert-triangle', 'size' => 20])<span>{{ session('error') }}</span></div>
     @endif
