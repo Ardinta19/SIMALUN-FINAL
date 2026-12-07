@@ -8,6 +8,7 @@ import argparse
 import re
 from pathlib import Path
 from peta_bukti_blackbox import BUKTI
+from hasil_aktual_blackbox import HASIL_AKTUAL
 
 from docx import Document
 from docx.enum.section import WD_ORIENT
@@ -27,8 +28,8 @@ if args.output.exists() and not args.overwrite:
 source = (ROOT / 'docs/PANDUAN-BLACKBOX.md').read_text(encoding='utf-8')
 pattern = re.compile(r'^#### BB-(\d\d) — ([^\n]+)\n(.*?)(?=^<a id="bb-\d\d"></a>|^### Kelompok |^## F\. )', re.M | re.S)
 matches = list(pattern.finditer(source))
-if set(BUKTI) != set(range(1, 92)):
-    raise ValueError('Peta bukti harus memuat seluruh kasus BB-01 hingga BB-91.')
+if set(BUKTI) != set(range(1, 92)) or set(HASIL_AKTUAL) != set(range(1, 92)):
+    raise ValueError('Peta bukti dan hasil harus memuat seluruh kasus BB-01 hingga BB-91.')
 if [int(m.group(1)) for m in matches] != list(range(1, 92)):
     raise ValueError('Panduan harus memuat BB-01 hingga BB-91 secara berurutan.')
 
@@ -200,11 +201,11 @@ for row in [('Penguji', 'Belum diisi'), ('Tanggal atau periode', 'Belum diisi'),
 heading('2. Tujuan dan ruang lingkup')
 para('Pengujian dilakukan untuk mencatat perilaku sistem penyewaan papan bunga Berkah Kreatif berdasarkan masukan dan tindakan pengguna. Formulir ini berisi 91 kasus yang dikelompokkan menurut fungsi. Langkah dan hasil yang diharapkan disusun dari panduan sistem saat ini; keduanya bukan bukti bahwa pengujian telah berhasil.')
 para('Dokumen ini merupakan templat kerja yang diadaptasi dari prinsip dokumentasi pengujian, bukan pernyataan kepatuhan atau sertifikasi terhadap suatu standar. Pengujian keamanan mendalam, beban, backup dan pemulihan, serta kesiapan deployment membutuhkan pengujian tersendiri.')
-para('Penguji menyatakan seluruh 91 kasus beserta langkahnya telah dilakukan dan lulus. Pernyataan ini belum diverifikasi secara independen; bukti, tanggal, identitas, dan versi yang diuji masih perlu dilengkapi. Jika setelah pencocokan ada yang ternyata belum diperiksa atau gagal, perbaiki status dan rekap sesuai hasil sebenarnya.')
+para('Penguji menyatakan seluruh 91 kasus beserta langkahnya telah dilakukan dan lulus. Redaksi hasil aktual berikut merupakan draf berdasarkan pernyataan tersebut dan hasil yang diharapkan, bukan catatan pengamatan independen. Penguji perlu mencocokkan setiap rincian dengan pelaksanaan dan bukti, mengubahnya bila berbeda, serta melengkapi tanggal dan versi yang diuji.')
 heading('3. Petunjuk pengisian dan keselamatan')
 for text in [
     'Simpan salinan dokumen. Isi identitas, lalu kerjakan setiap kasus sesuai prasyarat dan langkah. Gunakan panduan terpadu jika membutuhkan petunjuk lebih rinci atau peta nomor lama.',
-    'Status Lulus diisi berdasarkan pernyataan penguji, bukan pemeriksaan mandiri penyusun. Lengkapi tanggal dan rincian hasil yang benar-benar terjadi; sesuaikan status jika catatan atau bukti menunjukkan kondisi lain.',
+    'Status Lulus diisi berdasarkan pernyataan penguji. Hasil aktual adalah draf berbahasa penguji yang disusun dari hasil yang diharapkan, bukan pengamatan langsung penyusun. Cocokkan setiap kalimat dengan hasil sebenarnya dan ubah bila berbeda; lengkapi tanggal pelaksanaan.',
     'Lulus berarti seluruh pemeriksaan sesuai. Gagal berarti ada hasil yang berbeda. Terhalang berarti prasyarat atau sarana tidak tersedia. Gunakan Belum diuji jika belum dijalankan atau belum selesai tanpa kegagalan maupun hambatan.',
     'Nomor bukti sudah dicantumkan sebagai Lampiran-BB di baris kasus. Di bagian lampiran, buka halaman awal yang disarankan dan tempel bukti sesuai ID. Gunakan akhiran -1, -2 dan seterusnya jika diperlukan lebih dari satu bukti.',
     'Gunakan akun, database, storage, notifikasi, dan kas khusus uji. Jangan melakukan transfer sungguhan atau menjalankan scheduler pada database yang belum terisolasi. Sensor data pribadi, kata sandi, token, tautan privat dan informasi pembayaran pada bukti.',
@@ -212,16 +213,16 @@ for text in [
 ]:
     para(text)
 heading('4. Hasil pengujian per kelompok')
-para('Status dan keterangan awal bersumber dari pernyataan penguji. Lengkapi tanggal, rincian hasil dan bukti yang sebenarnya; satu kasus dapat memerlukan beberapa bukti.')
+para('Status bersumber dari pernyataan penguji. Hasil aktual adalah draf yang harus dicocokkan dengan hasil sebenarnya. Lengkapi tanggal dan bukti; satu kasus dapat memerlukan beberapa bukti.')
 widths = [1.5, 5.3, 6.9, 5.5, 4.5, 2.0]
 for index, (first, last, name) in enumerate(groups, 1):
     heading(f'4.{index} {name}', 2)
     t = table(['ID', 'Skenario, peran dan prasyarat', 'Langkah dan data uji', 'Hasil yang diharapkan', 'Hasil aktual dan status', 'Bukti'], widths)
     for case in cases[first - 1:last]:
-        cells = add_row(t, [case['id'], '', '', case['expected'], '', 'Lampiran-' + case['id']], widths)
+        cells = add_row(t, [case['id'], '', '', case['expected'], '', 'Lampiran-' + case['id'].replace('-', '')], widths)
         paragraph_breaks(cells[1], [case['title'], 'Peran dan halaman: ' + case['role'], 'Prasyarat: ' + case['prereq']])
         paragraph_breaks(cells[2], [f'{n}. {text}' for n, text in enumerate(case['steps'], 1)] + (['Perlu dicatat: ' + case['notes']] if case['notes'] else []))
-        paragraph_breaks(cells[4], ['Tanggal: Belum diisi', 'Hasil aktual: Penguji menyatakan sesuai; rincian belum diisi.', 'Status: Lulus (pernyataan penguji)'])
+        paragraph_breaks(cells[4], ['Tanggal: Belum diisi', 'Hasil aktual: ' + HASIL_AKTUAL[int(case['id'][3:])], 'Status: Lulus (pernyataan penguji)'])
     para('')
 heading('5. Rekapitulasi pengujian')
 para('Rekap awal berdasarkan pernyataan penguji bahwa seluruh kasus lulus. Periksa dan perbarui apabila bukti atau hasil aktual berbeda. Jumlah seluruh status harus sama dengan 91.')
@@ -249,7 +250,7 @@ for index, (first, last, name) in enumerate(groups, 1):
         number = int(case['id'][3:])
         paths, shot = BUKTI[number]
         p = doc.add_paragraph()
-        p.add_run('Lampiran-' + case['id'] + ' - ' + case['title']).bold = True
+        p.add_run('Lampiran-' + case['id'].replace('-', '') + ' - ' + case['title']).bold = True
         if paths:
             p = para('Halaman awal: ')
             for i, path in enumerate(paths):
