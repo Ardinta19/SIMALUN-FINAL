@@ -20,9 +20,13 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--output', type=Path, default=ROOT / 'docs/LAPORAN-BLACKBOX-LAMPIRAN-BB.docx')
+parser.add_argument('--output', type=Path, help='Lokasi dokumen keluaran')
+parser.add_argument('--ringkas', action='store_true', help='Pilih 30 kasus inti tanpa mengubah ID dan rincian kasus asal')
 parser.add_argument('--overwrite', action='store_true')
 args = parser.parse_args()
+if args.output is None:
+    name = 'LAPORAN-BLACKBOX-INTI.docx' if args.ringkas else 'LAPORAN-BLACKBOX-LAMPIRAN-BB.docx'
+    args.output = ROOT / 'docs' / name
 if args.output.exists() and not args.overwrite:
     raise SystemExit('Berkas keluaran sudah ada. Gunakan --output untuk nama baru atau --overwrite untuk menimpa.')
 source = (ROOT / 'docs/PANDUAN-BLACKBOX.md').read_text(encoding='utf-8')
@@ -75,6 +79,21 @@ groups = [
     (88, 91, 'Pemeriksaan teknis bersama pengelola'),
 ]
 
+# Pilihan alur utama, validasi kritis, pengelolaan katalog dan pembatalan.
+# Nomor tetap mengacu pada panduan dan laporan lengkap, bukan nomor baru.
+INTI = {1, 3, 4, 7, 12, 14, 15, 16, 17, 19, 20, 22, 23, 24, 25, 26,
+        27, 28, 29, 31, 32, 34, 43, 53, 57, 60, 65, 66, 72, 84}
+if args.ringkas:
+    if len(INTI) != 30:
+        raise ValueError('Pilihan inti harus memuat 30 kasus unik.')
+    cases = [case for case in cases if int(case['id'][3:]) in INTI]
+    groups = [(first, last, name) for first, last, name in groups
+              if any(first <= int(case['id'][3:]) <= last for case in cases)]
+
+def cases_in_group(first, last):
+    return [case for case in cases if first <= int(case['id'][3:]) <= last]
+
+count = len(cases)
 doc = Document()
 sec = doc.sections[0]
 sec.orientation = WD_ORIENT.LANDSCAPE
@@ -186,7 +205,7 @@ def paragraph_breaks(cell, texts):
 
 p = doc.add_paragraph(style='Title')
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-p.add_run('LAPORAN PENGUJIAN BLACK-BOX')
+p.add_run('LAPORAN PENGUJIAN BLACK-BOX' + (' FUNGSI INTI' if args.ringkas else ''))
 p = doc.add_paragraph(style='Title')
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.add_run('SISTEM PENYEWAAN PAPAN BUNGA BERKAH KREATIF')
@@ -199,7 +218,11 @@ for row in [('Penguji', 'Belum diisi'), ('Tanggal atau periode', 'Belum diisi'),
             ('Perangkat dan peramban', 'Belum diisi'), ('Database dan storage khusus uji', 'Belum dipastikan')]:
     add_row(t, row, widths)
 heading('2. Tujuan dan ruang lingkup')
-para('Pengujian dilakukan untuk mencatat perilaku sistem penyewaan papan bunga Berkah Kreatif berdasarkan masukan dan tindakan pengguna. Formulir ini berisi 91 kasus yang dikelompokkan menurut fungsi. Langkah dan hasil yang diharapkan disusun dari panduan sistem saat ini; keduanya bukan bukti bahwa pengujian telah berhasil.')
+para(f'Pengujian dilakukan untuk mencatat perilaku sistem penyewaan papan bunga Berkah Kreatif berdasarkan masukan dan tindakan pengguna. Formulir ini berisi {count} kasus yang dikelompokkan menurut fungsi. Langkah dan hasil yang diharapkan disusun dari panduan sistem saat ini; keduanya bukan bukti bahwa pengujian telah berhasil.')
+if args.ringkas:
+    para('Laporan ini memilih 30 dari 91 kasus berdasarkan alur utama pelanggan dan admin serta validasi yang penting. ID asal dipertahankan sehingga nomor tidak berurutan. Rincian kasus yang dipilih tidak digabung atau disingkat; peran, prasyarat, langkah, hasil harapan, catatan, draf hasil aktual dan petunjuk bukti tetap mengikuti laporan lengkap.')
+    para('Sebanyak 61 kasus lain tidak dicantumkan dalam laporan ringkas dan tidak termasuk rekap atau kesimpulan laporan ini. Lihat docs/LAPORAN-BLACKBOX-LAMPIRAN-BB.docx dan docs/PANDUAN-BLACKBOX.md untuk seluruh 91 kasus, termasuk pemeriksaan teknis, scheduler, privasi lanjutan, profil, kas dan skenario alternatif yang tidak dipilih. Laporan inti tidak menggantikan cakupan pengujian lengkap.')
+    para('ID yang tidak dimuat dalam laporan ringkas: ' + ', '.join(f'BB-{n:02}' for n in range(1, 92) if n not in INTI) + '.')
 para('Dokumen ini merupakan templat kerja yang diadaptasi dari prinsip dokumentasi pengujian, bukan pernyataan kepatuhan atau sertifikasi terhadap suatu standar. Pengujian keamanan mendalam, beban, backup dan pemulihan, serta kesiapan deployment membutuhkan pengujian tersendiri.')
 para('Penguji menyatakan seluruh 91 kasus beserta langkahnya telah dilakukan dan lulus. Redaksi hasil aktual berikut merupakan draf berdasarkan pernyataan tersebut dan hasil yang diharapkan, bukan catatan pengamatan independen. Penguji perlu mencocokkan setiap rincian dengan pelaksanaan dan bukti, mengubahnya bila berbeda, serta melengkapi tanggal dan versi yang diuji.')
 heading('3. Petunjuk pengisian dan keselamatan')
@@ -218,17 +241,17 @@ widths = [1.5, 5.3, 6.9, 5.5, 4.5, 2.0]
 for index, (first, last, name) in enumerate(groups, 1):
     heading(f'4.{index} {name}', 2)
     t = table(['ID', 'Skenario, peran dan prasyarat', 'Langkah dan data uji', 'Hasil yang diharapkan', 'Hasil aktual dan status', 'Bukti'], widths)
-    for case in cases[first - 1:last]:
+    for case in cases_in_group(first, last):
         cells = add_row(t, [case['id'], '', '', case['expected'], '', 'Lampiran-' + case['id'].replace('-', '')], widths)
         paragraph_breaks(cells[1], [case['title'], 'Peran dan halaman: ' + case['role'], 'Prasyarat: ' + case['prereq']])
         paragraph_breaks(cells[2], [f'{n}. {text}' for n, text in enumerate(case['steps'], 1)] + (['Perlu dicatat: ' + case['notes']] if case['notes'] else []))
         paragraph_breaks(cells[4], ['Tanggal: Belum diisi', 'Hasil aktual: ' + HASIL_AKTUAL[int(case['id'][3:])], 'Status: Lulus (pernyataan penguji)'])
     para('')
 heading('5. Rekapitulasi pengujian')
-para('Rekap awal berdasarkan pernyataan penguji bahwa seluruh kasus lulus. Periksa dan perbarui apabila bukti atau hasil aktual berbeda. Jumlah seluruh status harus sama dengan 91.')
+para(f'Rekap awal berdasarkan pernyataan penguji bahwa seluruh kasus lulus. Periksa dan perbarui apabila bukti atau hasil aktual berbeda. Jumlah seluruh status dalam laporan ini harus sama dengan {count}.')
 widths_summary = [12.7, 13]
 t = table(['Keterangan', 'Jumlah'], widths_summary)
-for row in [('Jumlah kasus direncanakan', '91'), ('Lulus menurut penguji', '91'), ('Gagal menurut penguji', '0'), ('Terhalang menurut penguji', '0'), ('Belum diuji menurut penguji', '0')]:
+for row in [('Jumlah kasus direncanakan', str(count)), ('Lulus menurut penguji', str(count)), ('Gagal menurut penguji', '0'), ('Terhalang menurut penguji', '0'), ('Belum diuji menurut penguji', '0')]:
     add_row(t, row, widths_summary)
 heading('6. Temuan, hambatan dan tindak lanjut')
 para('Tambahkan baris jika ada lebih dari satu temuan. Isi hanya berdasarkan pengamatan; jangan menyimpulkan penyebab tanpa pemeriksaan.')
@@ -246,7 +269,7 @@ para('Gunakan bukti dari pengujian yang benar-benar dilakukan. Jika riwayat atau
 para('Hapus informasi pribadi, email, nomor, kata sandi, token, URL privat dan bukti transfer asli. Screenshot tidak selalu cukup membuktikan seluruh langkah, timing, proses otomatis atau tidak adanya perubahan; gunakan bukti tambahan yang aman dan catat keterbatasannya.')
 for index, (first, last, name) in enumerate(groups, 1):
     heading(f'Lampiran kelompok {index}. {name}', 2)
-    for case in cases[first - 1:last]:
+    for case in cases_in_group(first, last):
         number = int(case['id'][3:])
         paths, shot = BUKTI[number]
         p = doc.add_paragraph()
@@ -266,7 +289,7 @@ heading('9. Rujukan')
 para('ISO/IEC/IEEE 29119-3:2021, Software and systems engineering - Software testing - Part 3: Test documentation. Informasi publik: https://www.iso.org/standard/79429.html')
 para('ISTQB Certified Tester Foundation Level Syllabus versi 4.0.1, bagian pelaksanaan, pelaporan, dan ketertelusuran pengujian. https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf')
 para('Panduan internal: docs/PANDUAN-BLACKBOX.md. Formulir ini merangkum peran, prasyarat, langkah dan hasil yang diharapkan dari panduan tersebut.')
-doc.core_properties.title = 'Laporan Pengujian Black-Box Berkah Kreatif'
+doc.core_properties.title = 'Laporan Pengujian Black-Box Berkah Kreatif' + (' - Fungsi Inti' if args.ringkas else '')
 doc.core_properties.subject = 'Formulir pengujian berdasarkan kelompok fungsi'
 doc.core_properties.author = ''
 doc.save(args.output)
