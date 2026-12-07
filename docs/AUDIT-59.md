@@ -4219,3 +4219,9 @@ pemeriksaan `DepositPolicy::minimum` untuk total Rp5.000, Rp20.000, dan
 Rp100.000 (berturut-turut Rp5.000, Rp10.000, dan Rp30.000), serta konsistensi
 38 ID, laman, hasil dan rekap pada panduan. Tes regresi tampilan ditambahkan,
 namun Laravel/PHPUnit dan browser tidak dijalankan di lingkungan ini.
+
+### 57.27 — Penjelasan suka publik pada detail pesanan
+
+- Audit statis menemukan teks pada detail pesanan yang menyebut hanya pelanggan masuk dapat memberi atau membatalkan suka. Halaman apresiasi dan controller sudah menyediakan suka tamu, sehingga penjelasan tersebut menyesatkan pemilik tautan.
+- Penjelasan diperbarui agar menyebut pengunjung bertautan dapat memberi atau membatalkan suka tanpa masuk. Assertion feature test ditambahkan untuk detail pesanan pemilik dengan tautan aktif.
+- Validasi di lingkungan ini: pemeriksaan statis; Laravel/PHPUnit dan browser belum dijalankan untuk perubahan ini. Uji BB-48 pada lingkungan terisolasi tetap diperlukan.

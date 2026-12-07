@@ -972,8 +972,16 @@ Browser/perangkat dan ukuran layar: …
 Revisi aplikasi: …
 Lingkungan: database uji / belum dipastikan
 
-## F. Yang belum dicakup secara menyeluruh
+## F. Lanjutan dan batas cakupan
 
-Daftar ini tidak mencakup setiap kombinasi input dan kondisi. Refund/pengembalian dana, koreksi pembayaran, impor katalog, penjadwal otomatis dan tenggat, backup–restore, pengiriman email di server produksi, pengujian beban dan audit keamanan mendalam membutuhkan kasus, lingkungan aman, dan bukti tersendiri. Scheduler dapat mengubah pesanan/notifikasi: jangan menjalankannya di database yang belum diisolasi. `schedule:list` bukan bukti runner aktif. Pembayaran dalam dokumen ini hanya simulasi dan tidak membuktikan uang benar-benar berpindah.
+Untuk peta fungsi dan BB-39–BB-91 (termasuk skenario refund, koreksi,
+profil, katalog dan tugas terjadwal), lanjutkan ke
+`docs/PANDUAN-BLACKBOX-LANJUTAN.md`. Kasus lanjutan tetap harus dijalankan dan
+beberapa memerlukan pengelola serta lingkungan yang benar-benar terisolasi.
+
+Kedua panduan tidak mencakup setiap kombinasi input dan kondisi. Impor nyata,
+seluruh kondisi tenggat, backup–restore, pengiriman email di server produksi,
+pengujian beban dan audit keamanan mendalam membutuhkan rencana dan bukti
+tersendiri. Scheduler dapat mengubah pesanan/notifikasi: jangan menjalankannya di database yang belum diisolasi. `schedule:list` bukan bukti runner aktif. Pembayaran dalam dokumen ini hanya simulasi dan tidak membuktikan uang benar-benar berpindah.
 
 **Catatan pemeriksaan:** langkah disusun berdasarkan rute, view, controller, dan panduan yang tersedia; belum semuanya diuji di browser atau SMTP oleh penyusun. Jika hasil berbeda dari yang diharapkan, catat dan minta bantuan; jangan mengubah database atau file sistem secara langsung.

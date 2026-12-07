@@ -58,6 +58,15 @@ class PublicAppreciationTest extends TestCase
         $jawaban->assertDontSee('Masuk sebagai pelanggan untuk memberi suka');
     }
 
+    public function test_pemilik_melihat_penjelasan_bahwa_tamu_dapat_memberi_suka(): void
+    {
+        $this->actingAs($this->order->customer)
+            ->get(route('rental.orders.show', $this->order))
+            ->assertOk()
+            ->assertSee('memberi atau membatalkan suka, tanpa perlu masuk.')
+            ->assertDontSee('Pelanggan yang masuk dapat memberi atau membatalkan suka.');
+    }
+
     public function test_tamu_bisa_menekan_suka_langsung(): void
     {
         $this->post(route('rental.order.like', $this->token), ['liked' => '1'])
