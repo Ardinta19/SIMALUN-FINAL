@@ -15,7 +15,7 @@ Satu judul **BB-xx** adalah satu kasus. Baca dari atas: **peran dan laman → pr
 - **Lulus:** semua output sesuai. **Gagal:** ada output yang berbeda. **Terhalang:** prasyarat tidak tersedia sehingga tidak bisa diselesaikan. **Belum diuji:** belum dijalankan. Bagian yang terhalang tidak boleh dianggap lulus.
 
 ### Catatan status dari percakapan
-Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identitas/peran yang masuk, percobaan ulang Google, pemakaian tautan reset, perubahan kata sandi dan login dengan kata sandi baru **belum semuanya dikonfirmasi**. Karena itu BB-04 dan BB-07 belum dinyatakan lulus. Laporan tersebut bukan bukti bahwa kasus lain sudah lulus.
+Penguji menyatakan telah menjalankan seluruh 91 kasus dan hasilnya sesuai. Pernyataan ini belum diverifikasi secara independen; rincian hasil, tanggal, versi aplikasi dan bukti masing-masing kasus masih perlu dilengkapi. Status di lembar panduan berikut tetap kosong sebagai formulir umum, bukan bantahan atau bukti hasil tersebut.
 
 ## B. Persiapan aman — baca sebelum mengklik
 
@@ -52,7 +52,7 @@ Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identit
 
 ## C. Cara mencatat hasil
 
-Gunakan [laporan Word berbentuk tabel per kelompok](LAPORAN-BLACKBOX-TABEL.docx) untuk mencatat hasil dan menempelkan bukti. [Formulir versi sebelumnya](FORMULIR-HASIL-BLACKBOX.docx) tetap tersedia bagi yang sudah mengisinya. Simpan salinan sebelum mengisi; hasil aktual dan status tetap perlu dicatat setelah pengujian.
+Gunakan [laporan dengan petunjuk Lampiran-BB](LAPORAN-BLACKBOX-LAMPIRAN-BB.docx) untuk melengkapi hasil yang dinyatakan penguji, atau [formulir tabel kosong](LAPORAN-BLACKBOX-TABEL.docx) untuk pengujian baru. [Formulir versi sebelumnya](FORMULIR-HASIL-BLACKBOX.docx) tetap tersedia bagi yang sudah mengisinya. Simpan salinan sebelum mengisi; hasil aktual dan status tetap perlu dicatat setelah pengujian.
 
 Setelah setiap kasus, isi tiga baris **Hasil aktual**, **Status**, dan **Bukti/catatan**. Contoh yang hanya ilustrasi: “BB-12: katalog terbuka, detail dan pencarian sesuai; Lulus; browser Chrome”. Jangan menulis “lulus” hanya karena hasil yang diharapkan tertulis di sini. Bila gagal, catat langkah, pesan yang terlihat dan kondisi awal tanpa rahasia; berhenti sebelum melakukan langkah yang bergantung pada kasus gagal.
 
