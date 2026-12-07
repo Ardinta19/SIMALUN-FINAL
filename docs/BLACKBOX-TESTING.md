@@ -26,8 +26,8 @@ produk yang digunakan dalam laporan pengujian ini; tidak ada perubahan branding
 aplikasi dalam dokumen ini. Bila tampilan nyata atau kebutuhan yang disepakati
 berbeda, catat dan laporkan sebelum menganggap salah satunya benar.
 
-Untuk panduan langkah lebih rinci bagi pemula, termasuk kasus pemulihan kata
-sandi dan pemeriksaan keterangan DP, lihat `docs/PANDUAN-BLACKBOX-PEMULA.md`.
+Untuk panduan rinci yang menyatukan kasus pemula dan lanjutan, serta rekap
+91 kasus yang dikelompokkan menurut alur, lihat [panduan terpadu](PANDUAN-BLACKBOX.md).
 
 Cakupan meliputi katalog, autentikasi, sewa, status, ongkos, desain,
 pembayaran, privasi, pembatalan, jadwal, voucher, dan tampilan. Pengujian ini
