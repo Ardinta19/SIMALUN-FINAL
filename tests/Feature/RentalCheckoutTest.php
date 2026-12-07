@@ -46,7 +46,11 @@ class RentalCheckoutTest extends TestCase
         $this->actingAs($customer)->post(route('cart.store', $product), ['quantity' => 2]);
         $this->get(route('rental.checkout'))->assertOk()->assertSee('Unit 1')->assertSee('Unit 2')->assertSee('Tahapan penyewaan')->assertSee('Salin detail dari unit sebelumnya')->assertSee('pilihan paket tidak disalin')->assertSee('data-checkout-submit', false)->assertSee('data-checkout-status', false)->assertSee('Ketentuan penyewaan')->assertSee('Konfirmasi dan stok.')->assertSee('DP dan pelunasan.')->assertSee('Jangan kirim pembayaran nyata.')
             ->assertSee('data-same-day', false)->assertSee('(wajib)')->assertSee('(opsional)')
-            ->assertSee('id="checkout-1-delivery-hint"', false)->assertSee('id="checkout-1-return-hint"', false);
+            ->assertSee('id="checkout-1-delivery-hint"', false)->assertSee('id="checkout-1-return-hint"', false)
+            ->assertSee('Pembayaran pertama minimal '.\App\Support\DepositPolicy::PERCENT.'%')
+            ->assertSee('minimum Rp '.number_format(\App\Support\DepositPolicy::MINIMUM_RUPIAH, 0, ',', '.'))
+            ->assertSee('Cicilan selanjutnya tidak memiliki minimum DP dan tidak boleh melebihi sisa tagihan.')
+            ->assertDontSee('DP tidak memiliki minimum atau tenggat awal.');
     }
 
     public function test_checkout_errors_link_to_the_affected_unit_fields_and_preserve_other_input(): void

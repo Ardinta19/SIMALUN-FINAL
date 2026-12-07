@@ -26,6 +26,9 @@ produk yang digunakan dalam laporan pengujian ini; tidak ada perubahan branding
 aplikasi dalam dokumen ini. Bila tampilan nyata atau kebutuhan yang disepakati
 berbeda, catat dan laporkan sebelum menganggap salah satunya benar.
 
+Untuk panduan langkah lebih rinci bagi pemula, termasuk kasus pemulihan kata
+sandi dan pemeriksaan keterangan DP, lihat `docs/PANDUAN-BLACKBOX-PEMULA.md`.
+
 Cakupan meliputi katalog, autentikasi, sewa, status, ongkos, desain,
 pembayaran, privasi, pembatalan, jadwal, voucher, dan tampilan. Pengujian ini
 belum mencakup seluruh fungsi seperti ekspor keuangan, refund, pengingat
@@ -187,7 +190,7 @@ pesanan. Jangan mengirim ulang hanya untuk memeriksa duplikasi.
 
 ### BB-07 — Admin mengonfirmasi P1
 **Prasyarat:** BB-06; jendela Admin masuk sebagai admin uji.
-1. Buka panel admin `/admin`, lalu daftar pesanan sewa dan rincian P1.
+1. Buka panel admin `/admin/dashboard`, lalu daftar pesanan sewa dan rincian P1.
 2. Cocokkan produk, warna, tanggal, dan rincian dengan P1.
 3. Konfirmasikan unit P1 menggunakan kontrol yang tersedia.
 
@@ -254,7 +257,7 @@ secara privat setelah dibuka pemilik/admin.
 1. Salin URL detail P1 dan URL gambar bukti dari sesi A/Admin; jangan bagikan
    URL ke luar lingkungan uji.
 2. Buka kedua URL di sesi B.
-3. Buka `/admin` di sesi B.
+3. Buka `/admin/dashboard` di sesi B.
 
 **Output diharapkan:** B tidak dapat melihat isi pesanan atau bukti P1 maupun
 mengakses panel admin (akses ditolak atau diarahkan sesuai mekanisme aplikasi).

@@ -17,7 +17,11 @@ class RentalHelpTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($customer)->get(route('customer.help'))->assertOk()->assertSee('Pusat bantuan')->assertSee('Lompat ke bagian bantuan')->assertSee('aria-label="Navigasi utama"', false)->assertSee(\App\Support\Laundry::phoneDisplay())->assertSee('QRIS')->assertDontSee('Azka Laundry')->assertDontSee('6281234567890')
             ->assertSee('Apakah harus punya akun untuk memesan?')->assertSee('Bisakah beberapa papan dalam satu pesanan memiliki tanggal berbeda?')
-            ->assertSee('Bagaimana rating dan suka bekerja?')->assertSee('keranjang tetap tersimpan');
+            ->assertSee('Bagaimana rating dan suka bekerja?')->assertSee('keranjang tetap tersimpan')
+            ->assertSee('Pembayaran pertama minimal '.\App\Support\DepositPolicy::PERCENT.'%')
+            ->assertSee('minimum Rp '.number_format(\App\Support\DepositPolicy::MINIMUM_RUPIAH, 0, ',', '.'))
+            ->assertSee('Cicilan selanjutnya tidak memiliki minimum DP dan tidak boleh melebihi sisa tagihan.')
+            ->assertDontSee('DP tidak memiliki minimum atau tenggat awal.');
         // Tanpa nomor khusus pembayaran, halaman memakai nomor WhatsApp usaha
         // sehingga tidak pernah menjadi jalan buntu.
         $this->get(route('customer.help'))->assertOk()

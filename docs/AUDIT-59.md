@@ -4193,3 +4193,29 @@ verifikasi TLS tidak dilonggarkan. Tes mock memeriksa data yang dicatat;
 pemeriksaan sintaks dilakukan, tetapi tes Laravel dan OAuth nyata belum dapat
 dijalankan di lingkungan ini. Hasil pengguna dan perbaikan penyebab dasar
 masih menunggu diagnosis lebih lanjut.
+
+
+### 57.26 — Panduan black-box pemula dan keterangan DP
+
+Peninjauan statis untuk panduan pengguna menemukan ketidaksesuaian: ketentuan di
+checkout dan pusat bantuan menyatakan DP tanpa minimum, sedangkan
+`DepositPolicy` dan `RentalPaymentController::store` menerapkan minimum pada
+pembayaran pertama per unit: 30% dengan lantai Rp10.000, dibatasi total tagihan;
+nominal berikutnya tidak memiliki minimum DP dan dibatasi sisa. Ini berpotensi
+menyesatkan pelanggan sebelum membuat pesanan. Dua halaman kini menjelaskan
+aturan yang sudah diterapkan, menggunakan konstanta `DepositPolicy` untuk angka.
+Tidak ada perubahan perhitungan ataupun penambahan reload otomatis.
+
+Panduan pemula `docs/PANDUAN-BLACKBOX-PEMULA.md` memuat 38 kasus, peran,
+halaman, langkah, hasil harapan, dan isian aktual, termasuk reset kata sandi,
+Google, pengelolaan dasar dan uji konsistensi keterangan DP. Rute panel pada
+panduan awal diperbaiki menjadi `/admin/dashboard`. Kasus refund, impor,
+scheduler, keamanan menyeluruh dan backup masih perlu rencana tambahan. Login
+Google dan penerimaan email reset dilaporkan berhasil oleh pengguna; langkah
+lengkap BB-27 dan BB-30 belum dikonfirmasi dan tidak dinyatakan lulus.
+
+Validasi yang dijalankan di lingkungan ini: PHP WASM lint untuk kedua file tes,
+pemeriksaan `DepositPolicy::minimum` untuk total Rp5.000, Rp20.000, dan
+Rp100.000 (berturut-turut Rp5.000, Rp10.000, dan Rp30.000), serta konsistensi
+38 ID, laman, hasil dan rekap pada panduan. Tes regresi tampilan ditambahkan,
+namun Laravel/PHPUnit dan browser tidak dijalankan di lingkungan ini.
