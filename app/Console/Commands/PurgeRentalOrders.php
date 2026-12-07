@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Notifications\RentalUpdate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -75,6 +76,8 @@ class PurgeRentalOrders extends Command
 
         $jumlah = $this->hitung();
         $total = array_sum($jumlah);
+        if ($this->option('keep-finance')) $total -= $jumlah['finance_entries'];
+        if (! $this->option('with-notifications')) $total -= $jumlah['notifications'];
 
         if ($total === 0) {
             $this->info('Tidak ada pesanan sewa. Tidak ada yang perlu dihapus.');
@@ -84,7 +87,8 @@ class PurgeRentalOrders extends Command
 
         $this->table(['Tabel', 'Isi', 'Baris'], collect(self::LANGKAH)
             ->map(fn (array $baris) => [$baris[0], $baris[1], number_format($jumlah[$baris[0]] ?? 0, 0, ',', '.')])
-            ->push(['finance_entries', 'catatan buku kas dari sewa', number_format($jumlah['finance_entries'] ?? 0, 0, ',', '.')])
+            ->push(['finance_entries', $this->option('keep-finance') ? 'catatan kas sewa (dipertahankan)' : 'catatan buku kas dari sewa', number_format($jumlah['finance_entries'] ?? 0, 0, ',', '.')])
+            ->push(['notifications', $this->option('with-notifications') ? 'notifikasi pesanan sewa' : 'notifikasi pesanan (dipertahankan)', number_format($jumlah['notifications'] ?? 0, 0, ',', '.')])
             ->all());
 
         if ($this->option('dry-run')) {
@@ -103,6 +107,18 @@ class PurgeRentalOrders extends Command
 
         $terhapus = DB::transaction(function () use ($jumlah) {
             $riwayat = [];
+            // Kembalikan hanya kuota dari pemakaian sewa yang akan dihapus.
+            // Pemakaian voucher modul lain tetap diperhitungkan.
+            $pemakaian = DB::table('rental_voucher_usages')
+                ->selectRaw('voucher_id, COUNT(*) as total')->groupBy('voucher_id')->get();
+            foreach ($pemakaian as $usage) {
+                $voucher = DB::table('vouchers')->where('id', $usage->voucher_id)->lockForUpdate()->first();
+                if (! $voucher || (int) $voucher->used_count < (int) $usage->total) {
+                    throw new \RuntimeException('Jumlah pemakaian voucher tidak konsisten. Tidak ada data yang dihapus; periksa data sebelum mencoba lagi.');
+                }
+                DB::table('vouchers')->where('id', $usage->voucher_id)
+                    ->update(['used_count' => (int) $voucher->used_count - (int) $usage->total]);
+            }
             foreach (self::LANGKAH as [$tabel, $keterangan]) {
                 $riwayat[$tabel] = DB::table($tabel)->delete();
             }
@@ -115,8 +131,7 @@ class PurgeRentalOrders extends Command
 
             if ($this->option('with-notifications')) {
                 $riwayat['notifications'] = DB::table('notifications')
-                    ->where(fn ($query) => $query->where('data', 'like', '%/sewa/%')->orWhere('data', 'like', '%rental%'))
-                    ->delete();
+                    ->where('type', RentalUpdate::class)->delete();
             }
 
             return $riwayat;
@@ -129,6 +144,7 @@ class PurgeRentalOrders extends Command
 
         $this->newLine();
         $this->info('Pesanan sewa dikosongkan. Katalog, voucher, universitas, dan akun tidak berubah.');
+        $this->line('Berkas bukti, pratinjau dan referensi di storage tidak dihapus oleh perintah ini.');
         $this->line('Langkah berikutnya: buka /admin/sewa untuk memastikan daftar kosong, lalu mulai pesanan uji dari katalog.');
 
         return self::SUCCESS;
@@ -146,6 +162,7 @@ class PurgeRentalOrders extends Command
         foreach (self::LANGKAH as [$tabel]) {
             $jumlah[$tabel] = (int) DB::table($tabel)->count();
         }
+        $jumlah['notifications'] = (int) DB::table('notifications')->where('type', RentalUpdate::class)->count();
         $jumlah['finance_entries'] = (int) DB::table('finance_entries')
             ->whereIn('source_type', ['rental_payment', 'rental_refund'])
             ->count();

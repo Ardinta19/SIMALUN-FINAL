@@ -4225,3 +4225,10 @@ namun Laravel/PHPUnit dan browser tidak dijalankan di lingkungan ini.
 - Audit statis menemukan teks pada detail pesanan yang menyebut hanya pelanggan masuk dapat memberi atau membatalkan suka. Halaman apresiasi dan controller sudah menyediakan suka tamu, sehingga penjelasan tersebut menyesatkan pemilik tautan.
 - Penjelasan diperbarui agar menyebut pengunjung bertautan dapat memberi atau membatalkan suka tanpa masuk. Assertion feature test ditambahkan untuk detail pesanan pemilik dengan tautan aktif.
 - Validasi di lingkungan ini: pemeriksaan statis; Laravel/PHPUnit dan browser belum dijalankan untuk perubahan ini. Uji BB-48 pada lingkungan terisolasi tetap diperlukan (nomor lama; lihat peta penomoran pada panduan terpadu).
+
+### 57.28 — Persiapan pembersihan data uji dan identitas akun terhapus
+
+- Pemeriksaan kode menemukan bahwa purge menghapus catatan pemakaian voucher sewa tanpa mengurangi `used_count`; kuota dapat tetap terpakai meskipun riwayatnya hilang. Perintah sekarang mengurangi hitungan sesuai baris sewa dalam transaksi dan berhenti bila data tidak konsisten.
+- Opsi notifikasi sekarang menyasar tipe notifikasi pesanan sewa, termasuk ketika tidak ada pesanan; notifikasi lain tidak dihapus. Catatan kas manual dan audit tetap di luar cakupan. Berkas fisik di storage tidak dihapus.
+- Perintah interaktif khusus local/testing disiapkan untuk melepaskan identitas satu pelanggan yang sudah soft-delete tanpa menghapus baris akunnya. Pengguna masih harus memverifikasi database uji, memiliki cadangan, dan mengonfirmasi di terminal; `APP_ENV` sendiri bukan bukti isolasi database.
+- Tes fitur ditambahkan, dan keempat berkas PHP yang berubah diperiksa sintaksnya menggunakan PHP WASM. PHPUnit/Laravel, database pengguna, browser dan OAuth nyata belum diuji pada perubahan ini; tidak ada perintah pembersihan yang dijalankan.

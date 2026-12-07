@@ -7,6 +7,9 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
+use App\Models\Voucher;
+use App\Notifications\RentalUpdate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -130,6 +133,56 @@ class PurgeRentalOrdersTest extends TestCase
         // Tanpa pilihan itu, catatan kas dari sewa ikut dibersihkan.
         $this->artisan('rental:purge-orders', ['--force' => true])->assertSuccessful();
         $this->assertDatabaseCount('finance_entries', 0);
+    }
+
+    public function test_purge_mengembalikan_kuota_sewa_dan_hanya_menghapus_notifikasi_sewa(): void
+    {
+        $order = $this->pesanan();
+        $voucher = Voucher::create([
+            'code' => 'UJI', 'description' => 'Voucher uji', 'type' => 'fixed',
+            'value' => 10000, 'min_order' => 0, 'used_count' => 2, 'is_active' => true,
+        ]);
+        DB::table('rental_voucher_usages')->insert([
+            'voucher_id' => $voucher->id, 'rental_order_id' => $order->id,
+            'customer_id' => $order->customer_id, 'discount_amount' => 10000,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $manual = FinanceEntry::create([
+            'entry_date' => '2026-11-15', 'period_key' => '2026-11', 'entry_type' => 'expense',
+            'category' => 'operational', 'amount' => 1000, 'source_type' => 'manual',
+        ]);
+        DB::table('audit_logs')->insert(['action' => 'uji.tetap', 'actor_id' => $order->customer_id]);
+        foreach ([RentalUpdate::class, 'App\\Notifications\\Lain'] as $type) {
+            DB::table('notifications')->insert([
+                'id' => (string) Str::uuid(), 'type' => $type, 'notifiable_type' => User::class,
+                'notifiable_id' => $order->customer_id, 'data' => '{"rental_order_id":1}',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $this->artisan('rental:purge-orders', ['--dry-run' => true, '--with-notifications' => true])->assertSuccessful();
+        $this->assertSame(2, (int) $voucher->fresh()->used_count);
+        $this->assertDatabaseCount('notifications', 2);
+
+        $this->artisan('rental:purge-orders', ['--force' => true, '--with-notifications' => true])->assertSuccessful();
+        $this->assertSame(1, (int) $voucher->fresh()->used_count);
+        $this->assertDatabaseCount('rental_voucher_usages', 0);
+        $this->assertDatabaseMissing('notifications', ['type' => RentalUpdate::class]);
+        $this->assertDatabaseHas('notifications', ['type' => 'App\\Notifications\\Lain']);
+        $this->assertDatabaseCount('vouchers', 1);
+        $this->assertDatabaseHas('finance_entries', ['id' => $manual->id, 'source_type' => 'manual']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'uji.tetap']);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_hanya_notifikasi_pesanan_tetap_dapat_dihapus_tanpa_pesanan(): void
+    {
+        $user = User::factory()->create();
+        DB::table('notifications')->insert([
+            'id' => (string) Str::uuid(), 'type' => RentalUpdate::class, 'notifiable_type' => User::class,
+            'notifiable_id' => $user->id, 'data' => '{}', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->artisan('rental:purge-orders', ['--force' => true, '--with-notifications' => true])->assertSuccessful();
+        $this->assertDatabaseCount('notifications', 0);
     }
 
     public function test_aturan_penjagaan_produksi(): void
