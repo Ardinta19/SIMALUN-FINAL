@@ -1,5 +1,7 @@
 # Panduan dan lembar hasil black-box testing Berkah Kreatif
 
+> **Arsip panduan awal:** Nomor BB di dokumen ini adalah nomor lama dan berbeda dari [panduan terpadu](PANDUAN-BLACKBOX.md) yang sudah diurutkan ulang. Gunakan panduan terpadu untuk pengujian dan rekap; bagian H di sana memetakan nomor lama ke baru.
+
 ## 1. Tujuan dan status
 
 Panduan ini menguji sistem **Berkah Kreatif untuk penyewaan papan bunga yang

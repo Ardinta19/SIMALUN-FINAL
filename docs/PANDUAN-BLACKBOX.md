@@ -15,7 +15,7 @@ Satu judul **BB-xx** adalah satu kasus. Baca dari atas: **peran dan laman → pr
 - **Lulus:** semua output sesuai. **Gagal:** ada output yang berbeda. **Terhalang:** prasyarat tidak tersedia sehingga tidak bisa diselesaikan. **Belum diuji:** belum dijalankan. Bagian yang terhalang tidak boleh dianggap lulus.
 
 ### Catatan status dari percakapan
-Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identitas/peran yang masuk, percobaan ulang Google, pemakaian tautan reset, perubahan kata sandi dan login dengan kata sandi baru **belum semuanya dikonfirmasi**. Karena itu BB-27 dan BB-30 belum dinyatakan lulus. Laporan tersebut bukan bukti bahwa kasus lain sudah lulus.
+Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identitas/peran yang masuk, percobaan ulang Google, pemakaian tautan reset, perubahan kata sandi dan login dengan kata sandi baru **belum semuanya dikonfirmasi**. Karena itu BB-04 dan BB-07 belum dinyatakan lulus. Laporan tersebut bukan bukti bahwa kasus lain sudah lulus.
 
 ## B. Persiapan aman — baca sebelum mengklik
 
@@ -33,7 +33,7 @@ Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identit
 6. Jangan membagikan isi `.env`, kata sandi, kunci, token, email, URL callback/reset lengkap, cookie, bukti transfer, nomor pesanan asli atau tangkapan layar yang belum disensor. Tautan pemulihan bersifat rahasia. Riwayat log email mode `log` juga dapat berisi token.
 7. Kredensial yang pernah terkirim ke chat harus dianggap terpapar: cabut Sandi Aplikasi Gmail dan Client Secret lama, siapkan penggantinya secara privat. Kunci aplikasi yang terpapar harus ditangani sebelum produksi; jangan buat kunci baru tanpa memahami dampak pada data terenkripsi. Jangan pakai kredensial uji terpapar untuk produksi.
 8. Kasus email nyata memerlukan konfigurasi SMTP yang berfungsi dan akun uji yang dikendalikan penguji. `MAIL_MAILER=log` tidak mengirim email keluar. Tidak perlu membagikan konfigurasi SMTP.
-9. Untuk Google (BB-27–29), aplikasi dan OAuth client uji perlu dikonfigurasi, termasuk redirect URI yang cocok persis dengan alamat browser, misalnya `http://127.0.0.1:8000/auth/google/callback`. Jika Google dalam mode pengujian, tambahkan akun Google uji sebagai pengguna uji bila diperlukan. Akun yang berhasil masuk harus sudah terdaftar dan aktif di aplikasi dengan email Google yang terverifikasi; Google tidak membuat akun baru otomatis. Jangan kirim URL callback lengkap atau rahasia.
+9. Untuk Google (BB-04, BB-05 dan BB-06), aplikasi dan OAuth client uji perlu dikonfigurasi, termasuk redirect URI yang cocok persis dengan alamat browser, misalnya `http://127.0.0.1:8000/auth/google/callback`. Jika Google dalam mode pengujian, tambahkan akun Google uji sebagai pengguna uji bila diperlukan. Akun yang berhasil masuk harus sudah terdaftar dan aktif di aplikasi dengan email Google yang terverifikasi; Google tidak membuat akun baru otomatis. Jangan kirim URL callback lengkap atau rahasia.
 
 ### Peta halaman yang sering dibuka
 
@@ -52,9 +52,9 @@ Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identit
 
 ## C. Cara mencatat hasil
 
-Setelah setiap kasus, isi tiga baris **Hasil aktual**, **Status**, dan **Bukti/catatan**. Contoh yang hanya ilustrasi: “BB-01: katalog terbuka, detail dan pencarian sesuai; Lulus; browser Chrome”. Jangan menulis “lulus” hanya karena hasil yang diharapkan tertulis di sini. Bila gagal, catat langkah, pesan yang terlihat dan kondisi awal tanpa rahasia; berhenti sebelum melakukan langkah yang bergantung pada kasus gagal.
+Setelah setiap kasus, isi tiga baris **Hasil aktual**, **Status**, dan **Bukti/catatan**. Contoh yang hanya ilustrasi: “BB-12: katalog terbuka, detail dan pencarian sesuai; Lulus; browser Chrome”. Jangan menulis “lulus” hanya karena hasil yang diharapkan tertulis di sini. Bila gagal, catat langkah, pesan yang terlihat dan kondisi awal tanpa rahasia; berhenti sebelum melakukan langkah yang bergantung pada kasus gagal.
 
-Panduan ini menyatukan 91 kasus pemula dan lanjutan. Nomor BB tetap, tetapi urutannya dikelompokkan berdasarkan pekerjaan; karena itu nomor tidak selalu berurutan. Setiap kasus hanya ada satu kali. Hasil yang diharapkan berasal dari pemeriksaan kode dan bukan bukti pengujian browser.
+Panduan ini menyatukan 91 kasus pemula dan lanjutan. Nomor BB kini berurutan mengikuti kelompok dan urutan kasus. Penomoran berubah dari versi panduan sebelumnya; lihat peta nomor lama ke baru di bagian H jika sudah memiliki catatan lama. Setiap kasus hanya ada satu kali. Hasil yang diharapkan berasal dari pemeriksaan kode dan bukan bukti pengujian browser.
 
 Catat status **setiap bagian** kasus yang memiliki beberapa langkah. Keseluruhan **Gagal** jika ada bagian gagal; jika tidak ada kegagalan tetapi ada bagian terhalang, **Terhalang**; jika ada bagian yang belum dikerjakan dan tidak ada halangan, **Belum diuji**. Hanya jika semua bagian lulus, kasus keseluruhan **Lulus**. Catat kondisi awal dan tindakan terakhir.
 
@@ -66,25 +66,25 @@ Mulai dari kelompok 1 lalu kelompok 2 bila ingin mengikuti perjalanan pelanggan 
 
 | Kelompok | Kasus dalam urutan saran |
 | --- | --- |
-| 1. Akun dan akses masuk | [BB-02](#bb-02), [BB-19](#bb-19), [BB-83](#bb-83), [BB-27](#bb-27), [BB-28](#bb-28), [BB-29](#bb-29), [BB-30](#bb-30), [BB-31](#bb-31), [BB-32](#bb-32), [BB-84](#bb-84), [BB-85](#bb-85) |
-| 2. Alur utama pelanggan sampai selesai | [BB-01](#bb-01), [BB-03](#bb-03), [BB-04](#bb-04), [BB-81](#bb-81), [BB-05](#bb-05), [BB-20](#bb-20), [BB-38](#bb-38), [BB-06](#bb-06), [BB-07](#bb-07), [BB-08](#bb-08), [BB-09](#bb-09), [BB-10](#bb-10), [BB-11](#bb-11), [BB-12](#bb-12), [BB-13](#bb-13), [BB-14](#bb-14), [BB-15](#bb-15) |
-| 3. Katalog dan data penawaran admin | [BB-50](#bb-50), [BB-51](#bb-51), [BB-52](#bb-52), [BB-53](#bb-53), [BB-54](#bb-54), [BB-55](#bb-55), [BB-56](#bb-56), [BB-23](#bb-23), [BB-80](#bb-80), [BB-35](#bb-35), [BB-57](#bb-57), [BB-58](#bb-58), [BB-59](#bb-59), [BB-79](#bb-79), [BB-22](#bb-22) |
-| 4. Profil dan alamat | [BB-39](#bb-39), [BB-40](#bb-40), [BB-41](#bb-41), [BB-42](#bb-42), [BB-43](#bb-43), [BB-44](#bb-44), [BB-33](#bb-33), [BB-45](#bb-45), [BB-46](#bb-46) |
-| 5. Perubahan unit, desain, jadwal, pembatalan dan pengembalian | [BB-21](#bb-21), [BB-61](#bb-61), [BB-62](#bb-62), [BB-63](#bb-63), [BB-17](#bb-17), [BB-25](#bb-25), [BB-64](#bb-64), [BB-16](#bb-16), [BB-65](#bb-65), [BB-72](#bb-72), [BB-73](#bb-73), [BB-74](#bb-74) |
-| 6. Pembayaran, refund dan buku kas | [BB-26](#bb-26), [BB-66](#bb-66), [BB-67](#bb-67), [BB-68](#bb-68), [BB-69](#bb-69), [BB-70](#bb-70), [BB-71](#bb-71), [BB-24](#bb-24), [BB-36](#bb-36), [BB-75](#bb-75), [BB-76](#bb-76) |
-| 7. Suka, privasi, notifikasi dan audit | [BB-47](#bb-47), [BB-48](#bb-48), [BB-49](#bb-49), [BB-60](#bb-60), [BB-82](#bb-82), [BB-90](#bb-90), [BB-37](#bb-37), [BB-78](#bb-78), [BB-34](#bb-34), [BB-77](#bb-77) |
-| 8. Tampilan dan navigasi | [BB-18](#bb-18), [BB-91](#bb-91) |
-| 9. Pemeriksaan teknis bersama pengelola | [BB-86](#bb-86), [BB-87](#bb-87), [BB-88](#bb-88), [BB-89](#bb-89) |
+| 1. Akun dan akses masuk | [BB-01](#bb-01), [BB-02](#bb-02), [BB-03](#bb-03), [BB-04](#bb-04), [BB-05](#bb-05), [BB-06](#bb-06), [BB-07](#bb-07), [BB-08](#bb-08), [BB-09](#bb-09), [BB-10](#bb-10), [BB-11](#bb-11) |
+| 2. Alur utama pelanggan sampai selesai | [BB-12](#bb-12), [BB-13](#bb-13), [BB-14](#bb-14), [BB-15](#bb-15), [BB-16](#bb-16), [BB-17](#bb-17), [BB-18](#bb-18), [BB-19](#bb-19), [BB-20](#bb-20), [BB-21](#bb-21), [BB-22](#bb-22), [BB-23](#bb-23), [BB-24](#bb-24), [BB-25](#bb-25), [BB-26](#bb-26), [BB-27](#bb-27), [BB-28](#bb-28) |
+| 3. Katalog dan data penawaran admin | [BB-29](#bb-29), [BB-30](#bb-30), [BB-31](#bb-31), [BB-32](#bb-32), [BB-33](#bb-33), [BB-34](#bb-34), [BB-35](#bb-35), [BB-36](#bb-36), [BB-37](#bb-37), [BB-38](#bb-38), [BB-39](#bb-39), [BB-40](#bb-40), [BB-41](#bb-41), [BB-42](#bb-42), [BB-43](#bb-43) |
+| 4. Profil dan alamat | [BB-44](#bb-44), [BB-45](#bb-45), [BB-46](#bb-46), [BB-47](#bb-47), [BB-48](#bb-48), [BB-49](#bb-49), [BB-50](#bb-50), [BB-51](#bb-51), [BB-52](#bb-52) |
+| 5. Perubahan unit, desain, jadwal, pembatalan dan pengembalian | [BB-53](#bb-53), [BB-54](#bb-54), [BB-55](#bb-55), [BB-56](#bb-56), [BB-57](#bb-57), [BB-58](#bb-58), [BB-59](#bb-59), [BB-60](#bb-60), [BB-61](#bb-61), [BB-62](#bb-62), [BB-63](#bb-63), [BB-64](#bb-64) |
+| 6. Pembayaran, refund dan buku kas | [BB-65](#bb-65), [BB-66](#bb-66), [BB-67](#bb-67), [BB-68](#bb-68), [BB-69](#bb-69), [BB-70](#bb-70), [BB-71](#bb-71), [BB-72](#bb-72), [BB-73](#bb-73), [BB-74](#bb-74), [BB-75](#bb-75) |
+| 7. Suka, privasi, notifikasi dan audit | [BB-76](#bb-76), [BB-77](#bb-77), [BB-78](#bb-78), [BB-79](#bb-79), [BB-80](#bb-80), [BB-81](#bb-81), [BB-82](#bb-82), [BB-83](#bb-83), [BB-84](#bb-84), [BB-85](#bb-85) |
+| 8. Tampilan dan navigasi | [BB-86](#bb-86), [BB-87](#bb-87) |
+| 9. Pemeriksaan teknis bersama pengelola | [BB-88](#bb-88), [BB-89](#bb-89), [BB-90](#bb-90), [BB-91](#bb-91) |
 
 ## E. Kasus pengujian per kelompok
 
 ### Kelompok 1. Akun dan akses masuk
 
-Pakai akun uji milik penguji. BB-31 bergantung pada BB-30; kasus Google memerlukan konfigurasi dan akun yang sesuai.
+Pakai akun uji milik penguji. BB-08 bergantung pada BB-07; kasus Google memerlukan konfigurasi dan akun yang sesuai.
 
-<a id="bb-02"></a>
+<a id="bb-01"></a>
 
-#### BB-02 — Daftar dan masuk pelanggan
+#### BB-01 — Daftar dan masuk pelanggan
 
 **Peran dan laman:** Tamu · pendaftaran `/daftar` → halaman masuk `/login`.
 
@@ -106,9 +106,9 @@ Jangan mengirim percobaan berulang terlalu cepat karena ada pembatasan.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-19"></a>
+<a id="bb-02"></a>
 
-#### BB-19 — Nomor pelanggan duplikat (negatif)
+#### BB-02 — Nomor pelanggan duplikat (negatif)
 
 **Peran dan laman:** Tamu · `/daftar`.
 
@@ -128,9 +128,9 @@ tercipta akun baru dengan nomor tersebut. Jangan bagikan nomor pada laporan.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-83"></a>
+<a id="bb-03"></a>
 
-#### BB-83 — Pengujian kredensial login salah
+#### BB-03 — Pengujian kredensial login salah
 
 **Peran dan laman:** Tamu · /login.
 
@@ -150,9 +150,9 @@ tercipta akun baru dengan nomor tersebut. Jangan bagikan nomor pada laporan.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-27"></a>
+<a id="bb-04"></a>
 
-#### BB-27 — Masuk dengan Google untuk akun terdaftar
+#### BB-04 — Masuk dengan Google untuk akun terdaftar
 
 **Peran dan laman:** Tamu · `/login` → tombol Google → kembali ke aplikasi.
 
@@ -179,9 +179,9 @@ peran hanya karena masuk lewat Google.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-28"></a>
+<a id="bb-05"></a>
 
-#### BB-28 — Akun Google belum terdaftar ditolak
+#### BB-05 — Akun Google belum terdaftar ditolak
 
 **Peran dan laman:** Tamu · `/login` → tombol Google → kembali ke aplikasi.
 
@@ -204,9 +204,9 @@ bukan lulus atau gagal aturan aplikasi.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-29"></a>
+<a id="bb-06"></a>
 
-#### BB-29 — Batalkan masuk dengan Google
+#### BB-06 — Batalkan masuk dengan Google
 
 **Peran dan laman:** Tamu · `/login` → layar persetujuan Google jika tersedia.
 
@@ -234,9 +234,9 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-30"></a>
+<a id="bb-07"></a>
 
-#### BB-30 — Minta email dan ubah kata sandi
+#### BB-07 — Minta email dan ubah kata sandi
 
 **Peran dan laman:** Tamu · `/forgot-password` → kotak masuk email uji → tautan email → form **Buat kata sandi baru** → `/login`.
 
@@ -259,20 +259,20 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-31"></a>
+<a id="bb-08"></a>
 
-#### BB-31 — Tautan reset yang sudah dipakai tidak berlaku lagi
+#### BB-08 — Tautan reset yang sudah dipakai tidak berlaku lagi
 
-**Peran dan laman:** Tamu · tautan privat yang digunakan di BB-30 → form reset.
+**Peran dan laman:** Tamu · tautan privat yang digunakan di BB-07 → form reset.
 
-**Prasyarat:** BB-30 sudah berhasil mengubah kata sandi dengan tautan email uji. Jangan minta tautan baru sebelum langkah ini. Uji hanya akun milik sendiri.
+**Prasyarat:** BB-07 sudah berhasil mengubah kata sandi dengan tautan email uji. Jangan minta tautan baru sebelum langkah ini. Uji hanya akun milik sendiri.
 
 1. Keluar dari akun uji jika sudah masuk.
-2. Buka kembali tautan yang sama dari email BB-30 di komputer server. Form masih bisa muncul; itu bukan bukti token masih berlaku.
+2. Buka kembali tautan yang sama dari email BB-07 di komputer server. Form masih bisa muncul; itu bukan bukti token masih berlaku.
 3. Isi email dan kata sandi baru lain secara privat, lalu tekan **Simpan kata sandi**.
 4. Baca pesan dan jangan membagikan URL atau kata sandi.
 
-**Output diharapkan:** permintaan perubahan kedua ditolak dengan pesan tautan tidak berlaku/kedaluwarsa. Kata sandi hasil BB-30 tetap berlaku; jangan mengasumsikan penggantian kedua berhasil.
+**Output diharapkan:** permintaan perubahan kedua ditolak dengan pesan tautan tidak berlaku/kedaluwarsa. Kata sandi hasil BB-07 tetap berlaku; jangan mengasumsikan penggantian kedua berhasil.
 
 **Hasil aktual:** …
 
@@ -280,16 +280,16 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-32"></a>
+<a id="bb-09"></a>
 
-#### BB-32 — Email yang tidak terdaftar pada formulir reset
+#### BB-09 — Email yang tidak terdaftar pada formulir reset
 
 **Peran dan laman:** Tamu · `/forgot-password`.
 
 **Prasyarat:** email uji yang pasti tidak terdaftar; jangan gunakan alamat milik orang lain. Jangan lakukan terlalu cepat karena ada pembatasan percobaan.
 
 1. Isi alamat uji tidak terdaftar dan pilih **Kirim tautan pemulihan**.
-2. Perhatikan pesan di halaman. Bandingkan sifat umumnya dengan pesan BB-30, tanpa membagikan alamat.
+2. Perhatikan pesan di halaman. Bandingkan sifat umumnya dengan pesan BB-07, tanpa membagikan alamat.
 
 **Output diharapkan:** pesan umum ditampilkan, tanpa memberi tahu secara langsung apakah akun ada. Tidak ada akun baru atau perubahan kata sandi yang dibuat. Jika tidak bisa memastikan alamat belum terdaftar, tandai terhalang.
 
@@ -299,9 +299,9 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-84"></a>
+<a id="bb-10"></a>
 
-#### BB-84 — Google: akun lokal dinonaktifkan ditolak
+#### BB-10 — Google: akun lokal dinonaktifkan ditolak
 
 **Peran dan laman:** Tamu · /login → Masuk dengan Google.
 
@@ -321,9 +321,9 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-85"></a>
+<a id="bb-11"></a>
 
-#### BB-85 — Login Google: konflik tautan identitas
+#### BB-11 — Login Google: konflik tautan identitas
 
 **Peran dan laman:** Tamu · /login → Masuk dengan Google.
 
@@ -344,11 +344,11 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 ### Kelompok 2. Alur utama pelanggan sampai selesai
 
-Ikuti urutan ini untuk P1. BB-10 bersyarat; BB-14 memerlukan lunas dan desain disetujui. BB-15 memerlukan pengembalian. Jika syarat tidak terpenuhi, hentikan bagian terkait dan catat terhalang.
+Ikuti urutan ini untuk P1. BB-23 bersyarat; BB-27 memerlukan lunas dan desain disetujui. BB-28 memerlukan pengembalian. Jika syarat tidak terpenuhi, hentikan bagian terkait dan catat terhalang.
 
-<a id="bb-01"></a>
+<a id="bb-12"></a>
 
-#### BB-01 — Katalog tamu
+#### BB-12 — Katalog tamu
 
 **Peran dan laman:** Tamu · katalog `/` → detail produk `/katalog/{produk}`.
 
@@ -371,9 +371,9 @@ kosong yang jelas. Data tidak berubah hanya karena halaman dilihat.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-03"></a>
+<a id="bb-13"></a>
 
-#### BB-03 — Pilih varian warna
+#### BB-13 — Pilih varian warna
 
 **Peran dan laman:** Tamu/pelanggan · katalog `/` dan detail produk → `/keranjang`.
 
@@ -394,9 +394,9 @@ Jika produk tidak memiliki varian, tandai terhalang, bukan lulus.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-04"></a>
+<a id="bb-14"></a>
 
-#### BB-04 — Keranjang dan ketersediaan
+#### BB-14 — Keranjang dan ketersediaan
 
 **Peran dan laman:** Pelanggan A · `/keranjang` → `/checkout` jika memeriksa tanggal.
 
@@ -418,9 +418,9 @@ terhalang, jangan simpulkan lulus untuk seluruh kasus.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-81"></a>
+<a id="bb-15"></a>
 
-#### BB-81 — Tamu diminta masuk sebelum checkout
+#### BB-15 — Tamu diminta masuk sebelum checkout
 
 **Peran dan laman:** Tamu · / → /keranjang → checkout.
 
@@ -440,9 +440,9 @@ terhalang, jangan simpulkan lulus untuk seluruh kasus.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-05"></a>
+<a id="bb-16"></a>
 
-#### BB-05 — Validasi checkout
+#### BB-16 — Validasi checkout
 
 **Peran dan laman:** Pelanggan A · `/keranjang` → `/checkout`.
 
@@ -454,7 +454,7 @@ terhalang, jangan simpulkan lulus untuk seluruh kasus.
 **Output diharapkan:** pengiriman ditahan, pesan/penanda menunjukkan isian yang
 bermasalah, dan pesanan baru tidak dibuat. Isian lain tetap dapat diperbaiki.
 
-**Yang dicatat:** nama kolom yang ditandai dan apakah pesanan baru terlihat atau tidak. Jangan terus ke BB-06 bila tidak jelas apakah pesanan sudah dibuat.
+**Yang dicatat:** nama kolom yang ditandai dan apakah pesanan baru terlihat atau tidak. Jangan terus ke BB-19 bila tidak jelas apakah pesanan sudah dibuat.
 
 **Hasil aktual:** …
 
@@ -462,9 +462,9 @@ bermasalah, dan pesanan baru tidak dibuat. Isian lain tetap dapat diperbaiki.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-20"></a>
+<a id="bb-17"></a>
 
-#### BB-20 — Tanggal pengembalian sebelum acara (batas/negatif)
+#### BB-17 — Tanggal pengembalian sebelum acara (batas/negatif)
 
 **Peran dan laman:** Pelanggan A · `/keranjang` → `/checkout`.
 
@@ -484,9 +484,9 @@ pesanan tidak dibuat dengan tanggal akhir sebelum tanggal acara.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-38"></a>
+<a id="bb-18"></a>
 
-#### BB-38 — Ketentuan DP sama dengan aturan pembayaran
+#### BB-18 — Ketentuan DP sama dengan aturan pembayaran
 
 **Peran dan laman:** Pelanggan A · `/checkout` → **Ketentuan penyewaan**; lalu `/customer/help` → **Kapan batas pelunasan?**.
 
@@ -496,9 +496,9 @@ pesanan tidak dibuat dengan tanggal akhir sebelum tanggal acara.
 2. Temukan **Ketentuan penyewaan**, buka **Baca lima poin lengkap**, dan baca bagian **DP dan pelunasan**.
 3. Buka `/customer/help`, lalu buka **Kapan batas pelunasan?**.
 4. Bandingkan kedua penjelasan: pembayaran pertama minimal 30% total per unit dengan lantai Rp10.000; jika total kurang dari lantai, boleh langsung lunas sebesar total. Cicilan setelahnya tidak memiliki minimum DP dan tidak boleh melebihi sisa tagihan.
-5. Untuk membuktikan penolakan dan penerimaan nominal sesungguhnya, jalankan BB-11 secara terpisah dengan bukti uji dan data terisolasi.
+5. Untuk membuktikan penolakan dan penerimaan nominal sesungguhnya, jalankan BB-24 secara terpisah dengan bukti uji dan data terisolasi.
 
-**Output diharapkan:** kedua halaman menyebut aturan pembayaran pertama, pilihan pelunasan penuh, cicilan berikutnya, dan batas pelunasan secara konsisten. Tidak ada kalimat yang menyatakan DP pertama tidak memiliki minimum. BB-38 hanya menguji keterangan; tidak membuktikan verifikasi pembayaran.
+**Output diharapkan:** kedua halaman menyebut aturan pembayaran pertama, pilihan pelunasan penuh, cicilan berikutnya, dan batas pelunasan secara konsisten. Tidak ada kalimat yang menyatakan DP pertama tidak memiliki minimum. BB-18 hanya menguji keterangan; tidak membuktikan verifikasi pembayaran.
 
 **Hasil aktual:** …
 
@@ -506,13 +506,13 @@ pesanan tidak dibuat dengan tanggal akhir sebelum tanggal acara.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-06"></a>
+<a id="bb-19"></a>
 
-#### BB-06 — Checkout berhasil (P1)
+#### BB-19 — Checkout berhasil (P1)
 
 **Peran dan laman:** Pelanggan A · `/checkout` → daftar pesanan `/sewa` → detail P1.
 
-**Prasyarat:** BB-05; stok tersedia. Untuk alur sederhana gunakan satu unit,
+**Prasyarat:** BB-16; stok tersedia. Untuk alur sederhana gunakan satu unit,
 metode ambil dan pengembalian sendiri bila tersedia, tanpa item tambahan.
 1. Isi tanggal acara/penerimaan, tanggal pengembalian, penerima, ucapan, metode
    penerimaan/pengembalian, dan isian wajib lain dengan data fiktif.
@@ -531,13 +531,13 @@ pesanan. Jangan mengirim ulang hanya untuk memeriksa duplikasi.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-07"></a>
+<a id="bb-20"></a>
 
-#### BB-07 — Admin mengonfirmasi P1
+#### BB-20 — Admin mengonfirmasi P1
 
 **Peran dan laman:** Admin · `/admin/dashboard` → daftar pesanan `/admin/sewa` → rincian P1.
 
-**Prasyarat:** BB-06; jendela Admin masuk sebagai admin uji.
+**Prasyarat:** BB-19; jendela Admin masuk sebagai admin uji.
 1. Buka panel admin `/admin/dashboard`, lalu daftar pesanan sewa dan rincian P1.
 2. Cocokkan produk, warna, tanggal, dan rincian dengan P1.
 3. Konfirmasikan unit P1 menggunakan kontrol yang tersedia.
@@ -555,9 +555,9 @@ memaksa status lewat perubahan database.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-08"></a>
+<a id="bb-21"></a>
 
-#### BB-08 — Perubahan tampil tanpa muat ulang otomatis
+#### BB-21 — Perubahan tampil tanpa muat ulang otomatis
 
 **Peran dan laman:** Pelanggan A · detail unit P1 di `/sewa` dan Admin · rincian P1 di `/admin/sewa`.
 
@@ -583,13 +583,13 @@ perubahan ini.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-09"></a>
+<a id="bb-22"></a>
 
-#### BB-09 — Pratinjau dan persetujuan desain
+#### BB-22 — Pratinjau dan persetujuan desain
 
 **Peran dan laman:** Pelanggan A · detail unit P1 → Admin · rincian P1.
 
-**Prasyarat:** P1 dikonfirmasi; pratinjau berhasil diunggah pada BB-08.
+**Prasyarat:** P1 dikonfirmasi; pratinjau berhasil diunggah pada BB-21.
 1. Di A buka gambar pratinjau unit P1 dan periksa bahwa itu gambar uji.
 2. Setujui pratinjau menggunakan tindakan yang tersedia.
 3. Di Admin periksa status desain dan langkah unit berikutnya.
@@ -605,9 +605,9 @@ admin melihat desain disetujui; unit siap dilanjutkan sesuai aturan lain.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-10"></a>
+<a id="bb-23"></a>
 
-#### BB-10 — Penawaran ongkos (bersyarat)
+#### BB-23 — Penawaran ongkos (bersyarat)
 
 **Peran dan laman:** Admin dan pelanggan A · rincian unit pesanan antar/jemput.
 
@@ -630,9 +630,9 @@ disetujui, pembayaran belum boleh diproses.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-11"></a>
+<a id="bb-24"></a>
 
-#### BB-11 — Validasi dan kirim bukti pembayaran
+#### BB-24 — Validasi dan kirim bukti pembayaran
 
 **Peran dan laman:** Pelanggan A · `/sewa` → rincian unit P1 → bagian pembayaran.
 
@@ -649,7 +649,7 @@ gambar bukti uji tersedia; belum ada pembayaran P1.
 tidak menghasilkan pembayaran; nominal sah tercatat menunggu verifikasi,
 belum dianggap lunas terverifikasi. Jika tagihan kecil sehingga tidak ada
 nominal positif di bawah batas, tandai bagian negatif terhalang dan lanjutkan
-pembayaran sah. Untuk konsisten dengan BB-12, simpan URL halaman bukti uji
+pembayaran sah. Untuk konsisten dengan BB-25, simpan URL halaman bukti uji
 secara privat setelah dibuka pemilik/admin.
 
 **Yang dicatat:** batas DP yang ditampilkan, hasil nominal kurang, hasil nominal sah, status bukti. Gambar hanya bertuliskan bukti uji, tanpa transfer nyata.
@@ -660,13 +660,13 @@ secara privat setelah dibuka pemilik/admin.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-12"></a>
+<a id="bb-25"></a>
 
-#### BB-12 — Privasi pesanan dan bukti
+#### BB-25 — Privasi pesanan dan bukti
 
 **Peran dan laman:** Pelanggan B · URL detail pesanan dan bukti milik A (disalin secara privat), lalu `/admin/dashboard`.
 
-**Prasyarat:** P1 dan bukti dari BB-11; pelanggan B masuk di jendela terpisah.
+**Prasyarat:** P1 dan bukti dari BB-24; pelanggan B masuk di jendela terpisah.
 1. Salin URL detail P1 dan URL gambar bukti dari sesi A/Admin; jangan bagikan
    URL ke luar lingkungan uji.
 2. Buka kedua URL di sesi B.
@@ -684,9 +684,9 @@ Catat status/pesan yang terlihat, tanpa menyalin data pribadi ke laporan.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-13"></a>
+<a id="bb-26"></a>
 
-#### BB-13 — Verifikasi dan buku kas
+#### BB-26 — Verifikasi dan buku kas
 
 **Peran dan laman:** Admin · `/admin/sewa` → rincian P1; kemudian `/admin/buku-kas`.
 
@@ -708,13 +708,13 @@ serah terima tetap belum dapat diselesaikan sampai sisa dibayar dan diverifikasi
 
 **Bukti/catatan aman:** …
 
-<a id="bb-14"></a>
+<a id="bb-27"></a>
 
-#### BB-14 — Progres sampai pengembalian
+#### BB-27 — Progres sampai pengembalian
 
 **Peran dan laman:** Admin · rincian P1 pada `/admin/sewa`; pelanggan A · rincian unit P1.
 
-**Prasyarat:** desain P1 disetujui dan total P1 lunas terverifikasi. Jika BB-11
+**Prasyarat:** desain P1 disetujui dan total P1 lunas terverifikasi. Jika BB-24
 hanya mengirim DP, kirim dan verifikasi sisa dengan gambar uji terlebih dahulu.
 1. Sebagai admin, buka P1 dan majukan progres satu tahap per tindakan yang
    ditawarkan: pengerjaan, siap, serah terima, lalu kembali.
@@ -734,9 +734,9 @@ Pengujian ini memverifikasi jalur sukses, bukan seluruh jalur penolakan.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-15"></a>
+<a id="bb-28"></a>
 
-#### BB-15 — Penilaian setelah selesai
+#### BB-28 — Penilaian setelah selesai
 
 **Peran dan laman:** Pelanggan A · `/sewa` → detail P1 yang sudah selesai.
 
@@ -759,11 +759,11 @@ selesaikan unit tersebut atau tandai kasus terhalang.
 
 ### Kelompok 3. Katalog dan data penawaran admin
 
-Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang masih aktif; BB-58 dan BB-59 memerlukan P3 dari BB-57. BB-55 dan BB-57 membuat pesanan uji.
+Gunakan kategori/produk/item fiktif khusus uji. BB-32 membutuhkan reservasi yang masih aktif; BB-40 dan BB-41 memerlukan P3 dari BB-39. BB-34 dan BB-39 membuat pesanan uji.
 
-<a id="bb-50"></a>
+<a id="bb-29"></a>
 
-#### BB-50 — Kategori katalog: tambah dan ubah
+#### BB-29 — Kategori katalog: tambah dan ubah
 
 **Peran dan laman:** Admin · /admin/katalog → Kategori.
 
@@ -783,9 +783,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-51"></a>
+<a id="bb-30"></a>
 
-#### BB-51 — Kategori yang masih berisi papan tidak dapat dihapus
+#### BB-30 — Kategori yang masih berisi papan tidak dapat dihapus
 
 **Peran dan laman:** Admin · /admin/katalog → Kategori.
 
@@ -805,9 +805,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-52"></a>
+<a id="bb-31"></a>
 
-#### BB-52 — Produk katalog: tambah dan ubah
+#### BB-31 — Produk katalog: tambah dan ubah
 
 **Peran dan laman:** Admin · /admin/katalog → Tambah papan.
 
@@ -827,9 +827,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-53"></a>
+<a id="bb-32"></a>
 
-#### BB-53 — Stok tidak bisa dikurangi saat ada reservasi
+#### BB-32 — Stok tidak bisa dikurangi saat ada reservasi
 
 **Peran dan laman:** Admin · /admin/katalog → ubah papan.
 
@@ -849,9 +849,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-54"></a>
+<a id="bb-33"></a>
 
-#### BB-54 — Varian warna uji: tambah dan nonaktifkan
+#### BB-33 — Varian warna uji: tambah dan nonaktifkan
 
 **Peran dan laman:** Admin · /admin/katalog → papan uji → Tambah warna baru.
 
@@ -871,9 +871,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-55"></a>
+<a id="bb-34"></a>
 
-#### BB-55 — Paket durasi dan kesesuaian tanggal
+#### BB-34 — Paket durasi dan kesesuaian tanggal
 
 **Peran dan laman:** Admin · /admin/katalog → papan uji → Tambah paket baru; pelanggan · /checkout.
 
@@ -893,9 +893,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-56"></a>
+<a id="bb-35"></a>
 
-#### BB-56 — Galeri foto produk uji
+#### BB-35 — Galeri foto produk uji
 
 **Peran dan laman:** Admin · /admin/katalog → papan uji → Tambah foto ke galeri.
 
@@ -915,9 +915,9 @@ Gunakan kategori/produk/item fiktif khusus uji. BB-53 membutuhkan reservasi yang
 
 **Bukti/catatan aman:** …
 
-<a id="bb-23"></a>
+<a id="bb-36"></a>
 
-#### BB-23 — Produk nonaktif tersembunyi dari katalog
+#### BB-36 — Produk nonaktif tersembunyi dari katalog
 
 **Peran dan laman:** Admin · `/admin/katalog`; tamu · `/` → detail produk uji.
 
@@ -940,9 +940,9 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-80"></a>
+<a id="bb-37"></a>
 
-#### BB-80 — Halaman produk di luar ketersediaan
+#### BB-37 — Halaman produk di luar ketersediaan
 
 **Peran dan laman:** Tamu · / → detail papan uji.
 
@@ -962,9 +962,9 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-35"></a>
+<a id="bb-38"></a>
 
-#### BB-35 — Tambah universitas dan tarif uji
+#### BB-38 — Tambah universitas dan tarif uji
 
 **Peran dan laman:** Admin · `/admin/universitas`.
 
@@ -983,9 +983,9 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-57"></a>
+<a id="bb-39"></a>
 
-#### BB-57 — Item tambahan: tambah dan masuk tagihan
+#### BB-39 — Item tambahan: tambah dan masuk tagihan
 
 **Peran dan laman:** Admin · /admin/item-tambahan; pelanggan A · /checkout → P3.
 
@@ -1006,13 +1006,13 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-58"></a>
+<a id="bb-40"></a>
 
-#### BB-58 — Harga item tambahan tidak mengubah pesanan lama
+#### BB-40 — Harga item tambahan tidak mengubah pesanan lama
 
 **Peran dan laman:** Admin · /admin/item-tambahan; pelanggan A · detail P3.
 
-**Prasyarat:** BB-57 berhasil membuat P3 dengan dua item seharga Rp12.000; semua data uji.
+**Prasyarat:** BB-39 berhasil membuat P3 dengan dua item seharga Rp12.000; semua data uji.
 
 1. Catat nilai item pada P3.
 2. Admin mengubah harga item uji menjadi Rp20.000 dan menyimpan.
@@ -1028,13 +1028,13 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-59"></a>
+<a id="bb-41"></a>
 
-#### BB-59 — Item tambahan sudah terpakai tidak dapat dihapus
+#### BB-41 — Item tambahan sudah terpakai tidak dapat dihapus
 
 **Peran dan laman:** Admin · /admin/item-tambahan.
 
-**Prasyarat:** BB-57 telah memakai item tambahan uji dalam P3.
+**Prasyarat:** BB-39 telah memakai item tambahan uji dalam P3.
 
 1. Cari item uji yang dipakai P3.
 2. Lihat kontrol hapus atau penjelasan, lalu coba hapus hanya jika kontrol tersedia.
@@ -1050,9 +1050,9 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-79"></a>
+<a id="bb-42"></a>
 
-#### BB-79 — Item tambahan nonaktif tidak dipilih untuk checkout baru
+#### BB-42 — Item tambahan nonaktif tidak dipilih untuk checkout baru
 
 **Peran dan laman:** Admin · /admin/item-tambahan; pelanggan A · /checkout.
 
@@ -1072,9 +1072,9 @@ Perubahan status produk menulis data sehingga hanya boleh dilakukan pada data uj
 
 **Bukti/catatan aman:** …
 
-<a id="bb-22"></a>
+<a id="bb-43"></a>
 
-#### BB-22 — Voucher uji berlaku dan tidak berlaku
+#### BB-43 — Voucher uji berlaku dan tidak berlaku
 
 **Peran dan laman:** Admin · `/admin/voucher-sewa`; pelanggan A · `/checkout`.
 
@@ -1101,11 +1101,11 @@ Menguji kode di checkout saja tidak membuktikan pemakaian sudah tersimpan.
 
 ### Kelompok 4. Profil dan alamat
 
-A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifan. BB-44 memerlukan pesanan D yang masih berjalan. Gunakan alamat fiktif.
+A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifan. BB-49 memerlukan pesanan D yang masih berjalan. Gunakan alamat fiktif.
 
-<a id="bb-39"></a>
+<a id="bb-44"></a>
 
-#### BB-39 — Ubah nama profil pelanggan
+#### BB-44 — Ubah nama profil pelanggan
 
 **Peran dan laman:** Pelanggan A · /profile/edit → Data pribadi.
 
@@ -1125,9 +1125,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-40"></a>
+<a id="bb-45"></a>
 
-#### BB-40 — Nomor HP profil sudah dipakai
+#### BB-45 — Nomor HP profil sudah dipakai
 
 **Peran dan laman:** Pelanggan B · /profile/edit → Data pribadi.
 
@@ -1147,9 +1147,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-41"></a>
+<a id="bb-46"></a>
 
-#### BB-41 — Ubah kata sandi saat masuk
+#### BB-46 — Ubah kata sandi saat masuk
 
 **Peran dan laman:** Pelanggan A · /profile/edit → Ganti kata sandi → /login.
 
@@ -1169,9 +1169,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-42"></a>
+<a id="bb-47"></a>
 
-#### BB-42 — Foto profil: unggah dan hapus
+#### BB-47 — Foto profil: unggah dan hapus
 
 **Peran dan laman:** Pelanggan A · /profile/edit → Data pribadi.
 
@@ -1192,9 +1192,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-43"></a>
+<a id="bb-48"></a>
 
-#### BB-43 — Nonaktifkan akun pelanggan khusus uji
+#### BB-48 — Nonaktifkan akun pelanggan khusus uji
 
 **Peran dan laman:** Pelanggan C sekali pakai · /profile/edit → Hapus akun.
 
@@ -1215,9 +1215,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-44"></a>
+<a id="bb-49"></a>
 
-#### BB-44 — Cegah nonaktifkan akun dengan pesanan berjalan
+#### BB-49 — Cegah nonaktifkan akun dengan pesanan berjalan
 
 **Peran dan laman:** Pelanggan D sekali pakai · /profile/edit → Hapus akun.
 
@@ -1237,9 +1237,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-33"></a>
+<a id="bb-50"></a>
 
-#### BB-33 — Alamat pelanggan uji
+#### BB-50 — Alamat pelanggan uji
 
 **Peran dan laman:** Pelanggan A · `/customer/addresses` → halaman tambah/edit alamat.
 
@@ -1258,9 +1258,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-45"></a>
+<a id="bb-51"></a>
 
-#### BB-45 — Jadikan alamat lain sebagai alamat utama
+#### BB-51 — Jadikan alamat lain sebagai alamat utama
 
 **Peran dan laman:** Pelanggan A · /customer/addresses.
 
@@ -1280,9 +1280,9 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Bukti/catatan aman:** …
 
-<a id="bb-46"></a>
+<a id="bb-52"></a>
 
-#### BB-46 — Hapus alamat utama uji
+#### BB-52 — Hapus alamat utama uji
 
 **Peran dan laman:** Pelanggan A · /customer/addresses.
 
@@ -1304,16 +1304,16 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 ### Kelompok 5. Perubahan unit, desain, jadwal, pembatalan dan pengembalian
 
-Gunakan unit terpisah sesuai prasyarat, bukan P1 yang sudah selesai. BB-65 memerlukan P2 dibatalkan pada BB-16. Untuk BB-73 pilih hanya unit uji karena kotak dapat tercentang sejak awal.
+Gunakan unit terpisah sesuai prasyarat, bukan P1 yang sudah selesai. BB-61 memerlukan P2 dibatalkan pada BB-60. Untuk BB-63 pilih hanya unit uji karena kotak dapat tercentang sejak awal.
 
-<a id="bb-21"></a>
+<a id="bb-53"></a>
 
-#### BB-21 — Revisi pratinjau desain
+#### BB-53 — Revisi pratinjau desain
 
 **Peran dan laman:** Admin dan pelanggan A · detail unit uji terpisah → bagian pratinjau desain.
 
 **Prasyarat:** unit uji lain sudah dikonfirmasi dan admin sudah mengunggah
-pratinjau; jangan gunakan P1 yang sudah disetujui pada BB-09.
+pratinjau; jangan gunakan P1 yang sudah disetujui pada BB-22.
 1. Pemilik unit membuka pratinjau, meminta revisi dengan catatan uji.
 2. Admin memeriksa status/catatan, lalu mengunggah pratinjau baru.
 3. Pelanggan memeriksa pratinjau terbaru dan menyetujuinya.
@@ -1330,9 +1330,9 @@ tidak boleh diperlakukan sebagai persetujuan pratinjau terbaru.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-61"></a>
+<a id="bb-54"></a>
 
-#### BB-61 — Pemilik mengubah detail unit sebelum pengerjaan
+#### BB-54 — Pemilik mengubah detail unit sebelum pengerjaan
 
 **Peran dan laman:** Pelanggan A · /sewa → detail unit P5.
 
@@ -1352,9 +1352,9 @@ tidak boleh diperlakukan sebagai persetujuan pratinjau terbaru.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-62"></a>
+<a id="bb-55"></a>
 
-#### BB-62 — Detail unit tidak dapat diubah setelah pembayaran terverifikasi
+#### BB-55 — Detail unit tidak dapat diubah setelah pembayaran terverifikasi
 
 **Peran dan laman:** Pelanggan A · /sewa → detail unit P6.
 
@@ -1374,9 +1374,9 @@ tidak boleh diperlakukan sebagai persetujuan pratinjau terbaru.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-63"></a>
+<a id="bb-56"></a>
 
-#### BB-63 — Tolak ongkos dan minta penawaran baru
+#### BB-56 — Tolak ongkos dan minta penawaran baru
 
 **Peran dan laman:** Admin dan pelanggan A · detail unit P7 dengan antar/jemput.
 
@@ -1397,9 +1397,9 @@ tidak boleh diperlakukan sebagai persetujuan pratinjau terbaru.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-17"></a>
+<a id="bb-57"></a>
 
-#### BB-17 — Perubahan jadwal
+#### BB-57 — Perubahan jadwal
 
 **Peran dan laman:** Pelanggan A dan Admin · detail unit uji terpisah dan pengajuan jadwal.
 
@@ -1421,9 +1421,9 @@ tidak tersedia, pengajuan/persetujuan harus ditolak, bukan memindahkan jadwal.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-25"></a>
+<a id="bb-58"></a>
 
-#### BB-25 — Tolak pengajuan jadwal
+#### BB-58 — Tolak pengajuan jadwal
 
 **Peran dan laman:** Admin dan pelanggan A · detail unit dan pengajuan jadwal uji.
 
@@ -1444,9 +1444,9 @@ pengajuan ditolak dan tanggal lama tetap berlaku serta alasan dapat diperiksa.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-64"></a>
+<a id="bb-59"></a>
 
-#### BB-64 — Tarik pengajuan perubahan jadwal
+#### BB-59 — Tarik pengajuan perubahan jadwal
 
 **Peran dan laman:** Pelanggan A dan Admin · detail unit P8.
 
@@ -1466,9 +1466,9 @@ pengajuan ditolak dan tanggal lama tetap berlaku serta alasan dapat diperiksa.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-16"></a>
+<a id="bb-60"></a>
 
-#### BB-16 — Pembatalan unit terpisah (P2)
+#### BB-60 — Pembatalan unit terpisah (P2)
 
 **Peran dan laman:** Pelanggan A dan Admin · detail unit P2 yang berbeda dari P1.
 
@@ -1491,9 +1491,9 @@ catat kondisi unit dan tandai terhalang/gagal sesuai prasyaratnya.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-65"></a>
+<a id="bb-61"></a>
 
-#### BB-65 — Pesan ulang unit yang dibatalkan
+#### BB-61 — Pesan ulang unit yang dibatalkan
 
 **Peran dan laman:** Pelanggan A · detail unit P2 yang dibatalkan → checkout.
 
@@ -1513,9 +1513,9 @@ catat kondisi unit dan tandai terhalang/gagal sesuai prasyaratnya.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-72"></a>
+<a id="bb-62"></a>
 
-#### BB-72 — Admin membatalkan karena kesalahan penjual
+#### BB-62 — Admin membatalkan karena kesalahan penjual
 
 **Peran dan laman:** Admin · /admin/sewa → detail unit P13; pelanggan A · unit P13.
 
@@ -1535,9 +1535,9 @@ catat kondisi unit dan tandai terhalang/gagal sesuai prasyaratnya.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-73"></a>
+<a id="bb-63"></a>
 
-#### BB-73 — Pengembalian beberapa papan
+#### BB-63 — Pengembalian beberapa papan
 
 **Peran dan laman:** Admin · /admin/jadwal-sewa → bagian papan belum ditandai kembali.
 
@@ -1558,9 +1558,9 @@ catat kondisi unit dan tandai terhalang/gagal sesuai prasyaratnya.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-74"></a>
+<a id="bb-64"></a>
 
-#### BB-74 — Lembar jadwal harian
+#### BB-64 — Lembar jadwal harian
 
 **Peran dan laman:** Admin · /admin/jadwal-sewa → lembar harian.
 
@@ -1584,9 +1584,9 @@ catat kondisi unit dan tandai terhalang/gagal sesuai prasyaratnya.
 
 Semua tindakan hanya simulasi di database dan storage terisolasi. BB-71 memerlukan BB-70; gunakan unit terpisah agar tidak merusak alur utama. Refund hanya pencatatan, bukan transfer.
 
-<a id="bb-26"></a>
+<a id="bb-65"></a>
 
-#### BB-26 — Format berkas bukti tidak valid
+#### BB-65 — Format berkas bukti tidak valid
 
 **Peran dan laman:** Pelanggan A · `/sewa` → detail unit uji → bagian pembayaran.
 
@@ -1743,9 +1743,9 @@ mengubah ekstensi berkas untuk menyamarkan jenisnya.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-24"></a>
+<a id="bb-72"></a>
 
-#### BB-24 — Serah terima sebelum lunas
+#### BB-72 — Serah terima sebelum lunas
 
 **Peran dan laman:** Admin · `/admin/sewa` → detail unit uji yang belum lunas.
 
@@ -1767,9 +1767,9 @@ menampilkan alasan penolakan. Tidak ada pembayaran nyata.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-36"></a>
+<a id="bb-73"></a>
 
-#### BB-36 — Catatan kas manual dan ekspor CSV
+#### BB-73 — Catatan kas manual dan ekspor CSV
 
 **Peran dan laman:** Admin · `/admin/buku-kas` → file CSV yang diunduh secara lokal.
 
@@ -1788,9 +1788,9 @@ menampilkan alasan penolakan. Tidak ada pembayaran nyata.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-75"></a>
+<a id="bb-74"></a>
 
-#### BB-75 — Pengaturan pembayaran uji
+#### BB-74 — Pengaturan pembayaran uji
 
 **Peran dan laman:** Admin · /admin/pengaturan-pembayaran-sewa.
 
@@ -1810,9 +1810,9 @@ menampilkan alasan penolakan. Tidak ada pembayaran nyata.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-76"></a>
+<a id="bb-75"></a>
 
-#### BB-76 — Validasi pengaturan pembayaran
+#### BB-75 — Validasi pengaturan pembayaran
 
 **Peran dan laman:** Admin · /admin/pengaturan-pembayaran-sewa.
 
@@ -1834,11 +1834,11 @@ menampilkan alasan penolakan. Tidak ada pembayaran nyata.
 
 ### Kelompok 7. Suka, privasi, notifikasi dan audit
 
-Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari kasus sebelumnya; jangan membagikan tautan atau gambar.
+Pakai sesi berbeda untuk A, B, admin dan tamu. BB-81 memerlukan berkas uji dari kasus sebelumnya; jangan membagikan tautan atau gambar.
 
-<a id="bb-47"></a>
+<a id="bb-76"></a>
 
-#### BB-47 — Suka dan batalkan suka produk
+#### BB-76 — Suka dan batalkan suka produk
 
 **Peran dan laman:** Pelanggan A · / → kartu atau detail produk aktif.
 
@@ -1858,9 +1858,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-48"></a>
+<a id="bb-77"></a>
 
-#### BB-48 — Tautan suka untuk tamu dan privasi
+#### BB-77 — Tautan suka untuk tamu dan privasi
 
 **Peran dan laman:** Pelanggan A · /sewa → detail pesanan uji → Suka publik; jendela tamu · tautan itu.
 
@@ -1881,9 +1881,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-49"></a>
+<a id="bb-78"></a>
 
-#### BB-49 — Buka ringkasan pesanan dan privasinya
+#### BB-78 — Buka ringkasan pesanan dan privasinya
 
 **Peran dan laman:** Pelanggan A/Admin · ringkasan P1; pelanggan B · URL yang sama.
 
@@ -1903,9 +1903,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-60"></a>
+<a id="bb-79"></a>
 
-#### BB-60 — Foto referensi pesanan hanya untuk pemilik dan admin
+#### BB-79 — Foto referensi pesanan hanya untuk pemilik dan admin
 
 **Peran dan laman:** Pelanggan A · /checkout dan P4; Admin/B · detail/URL referensi.
 
@@ -1925,9 +1925,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-82"></a>
+<a id="bb-80"></a>
 
-#### BB-82 — Autorisasi gambar pratinjau desain
+#### BB-80 — Autorisasi gambar pratinjau desain
 
 **Peran dan laman:** Admin/A/B · gambar pratinjau desain unit uji.
 
@@ -1947,9 +1947,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-90"></a>
+<a id="bb-81"></a>
 
-#### BB-90 — Akses foto referensi dan bukti tanpa login
+#### BB-81 — Akses foto referensi dan bukti tanpa login
 
 **Peran dan laman:** Jendela tamu · URL privat bukti atau referensi uji.
 
@@ -1968,9 +1968,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-37"></a>
+<a id="bb-82"></a>
 
-#### BB-37 — Akses halaman admin dari pelanggan
+#### BB-82 — Akses halaman admin dari pelanggan
 
 **Peran dan laman:** Pelanggan B · `/admin/dashboard`, `/admin/buku-kas`, `/admin/katalog`.
 
@@ -1988,9 +1988,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-78"></a>
+<a id="bb-83"></a>
 
-#### BB-78 — Pencarian pesanan admin dan pelanggan
+#### BB-83 — Pencarian pesanan admin dan pelanggan
 
 **Peran dan laman:** Admin · /admin/sewa; pelanggan A · /sewa.
 
@@ -2010,9 +2010,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-34"></a>
+<a id="bb-84"></a>
 
-#### BB-34 — Notifikasi dalam aplikasi
+#### BB-84 — Notifikasi dalam aplikasi
 
 **Peran dan laman:** Pelanggan A · `/customer/notifications`; Admin · `/admin/notifications`.
 
@@ -2030,13 +2030,13 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 **Bukti/catatan aman:** …
 
-<a id="bb-77"></a>
+<a id="bb-85"></a>
 
-#### BB-77 — Audit aktivitas admin
+#### BB-85 — Audit aktivitas admin
 
 **Peran dan laman:** Admin · /admin/audit.
 
-**Prasyarat:** Sudah ada tindakan uji yang diaudit, misalnya tambah universitas pada BB-35 atau item tambahan pada BB-57.
+**Prasyarat:** Sudah ada tindakan uji yang diaudit, misalnya tambah universitas pada BB-38 atau item tambahan pada BB-39.
 
 1. Buka /admin/audit setelah satu tindakan uji.
 2. Temukan entri berdasarkan waktu dan jenis tindakan menggunakan filter yang tersedia.
@@ -2056,9 +2056,9 @@ Pakai sesi berbeda untuk A, B, admin dan tamu. BB-90 memerlukan berkas uji dari 
 
 Lakukan pada halaman yang sudah dapat dibuka; catat perangkat dan browser yang digunakan.
 
-<a id="bb-18"></a>
+<a id="bb-86"></a>
 
-#### BB-18 — Tampilan dan navigasi
+#### BB-86 — Tampilan dan navigasi
 
 **Peran dan laman:** Tamu/pelanggan/admin · `/`, `/keranjang`, detail unit, `/admin/dashboard`.
 
@@ -2082,9 +2082,9 @@ menyeluruh atau jaminan semua ukuran layar.
 
 **Bukti/catatan aman:** …
 
-<a id="bb-91"></a>
+<a id="bb-87"></a>
 
-#### BB-91 — Tema dan dialog dengan pilihan pengguna
+#### BB-87 — Tema dan dialog dengan pilihan pengguna
 
 **Peran dan laman:** Tamu/pelanggan/admin · halaman yang menyediakan tema dan dialog.
 
@@ -2106,11 +2106,11 @@ menyeluruh atau jaminan semua ukuran layar.
 
 ### Kelompok 9. Pemeriksaan teknis bersama pengelola
 
-BB-86 dan BB-89 memakai terminal, bukan browser. BB-87–88 memerlukan runner dan lingkungan yang terisolasi; schedule:list saja bukan bukti runner bekerja.
+BB-88 dan BB-91 memakai terminal, bukan browser. BB-89 dan BB-90 memerlukan runner dan lingkungan yang terisolasi; schedule:list saja bukan bukti runner bekerja.
 
-<a id="bb-86"></a>
+<a id="bb-88"></a>
 
-#### BB-86 — Lihat daftar tugas penjadwal
+#### BB-88 — Lihat daftar tugas penjadwal
 
 **Peran dan laman:** PowerShell lokal · folder proyek.
 
@@ -2129,9 +2129,9 @@ BB-86 dan BB-89 memakai terminal, bukan browser. BB-87–88 memerlukan runner da
 
 **Bukti/catatan aman:** …
 
-<a id="bb-87"></a>
+<a id="bb-89"></a>
 
-#### BB-87 — Penjadwal konfirmasi: bukti pelaksanaan terisolasi
+#### BB-89 — Penjadwal konfirmasi: bukti pelaksanaan terisolasi
 
 **Peran dan laman:** Lingkungan uji terisolasi · jadwal, detail unit, dan pemantauan admin.
 
@@ -2151,9 +2151,9 @@ BB-86 dan BB-89 memakai terminal, bukan browser. BB-87–88 memerlukan runner da
 
 **Bukti/catatan aman:** …
 
-<a id="bb-88"></a>
+<a id="bb-90"></a>
 
-#### BB-88 — Penjadwal pengingat dan penutupan: bukti terisolasi
+#### BB-90 — Penjadwal pengingat dan penutupan: bukti terisolasi
 
 **Peran dan laman:** Lingkungan uji terisolasi · notifikasi dan rincian unit.
 
@@ -2173,9 +2173,9 @@ BB-86 dan BB-89 memakai terminal, bukan browser. BB-87–88 memerlukan runner da
 
 **Bukti/catatan aman:** …
 
-<a id="bb-89"></a>
+<a id="bb-91"></a>
 
-#### BB-89 — Impor katalog: simulasi tanpa menulis
+#### BB-91 — Impor katalog: simulasi tanpa menulis
 
 **Peran dan laman:** PowerShell lokal · folder proyek; /admin/katalog.
 
@@ -2302,6 +2302,109 @@ Jumlah: Lulus … / 91 · Gagal … · Terhalang … · Belum diuji …
 
 ## G. Batas cakupan dan tindak lanjut
 
-Kasus dalam panduan ini adalah rencana; tidak otomatis lulus. Penguji pernah melaporkan login Google berhasil dan email reset diterima, namun itu belum membuktikan semua langkah BB-27 dan BB-30 maupun kasus lain. Tes otomatis, pemeriksaan kode, dan `schedule:list` bukan bukti browser, OAuth, SMTP, scheduler atau layanan produksi berfungsi.
+Kasus dalam panduan ini adalah rencana; tidak otomatis lulus. Penguji pernah melaporkan login Google berhasil dan email reset diterima, namun itu belum membuktikan semua langkah BB-04 dan BB-07 maupun kasus lain. Tes otomatis, pemeriksaan kode, dan `schedule:list` bukan bukti browser, OAuth, SMTP, scheduler atau layanan produksi berfungsi.
 
 Panduan tidak mencakup setiap kombinasi, impor nyata, seluruh tenggat, aksesibilitas formal, pengujian serentak, beban, audit keamanan mendalam, backup–restore, email produksi, atau deployment. Hal-hal tersebut memerlukan rencana dan bukti tersendiri. Scheduler dapat mengubah pesanan dan notifikasi: jangan menjalankannya pada database yang belum diisolasi. Pembayaran di sini hanya simulasi; pencatatan refund tidak membuktikan uang berpindah. Jika ditemukan masalah yang berdampak pada data atau uang, hentikan dan minta bantuan.
+
+## H. Peta nomor lama ke nomor baru
+
+Gunakan tabel ini hanya untuk memindahkan catatan dari panduan sebelum penomoran ulang. Cocokkan judul dan hasil aktual terlebih dahulu; jangan menandai lulus bila hasilnya belum terbukti. Semua nomor di bagian A–G memakai **nomor baru**. Nomor pada dokumen `BLACKBOX-TESTING.md` adalah nomor versi lama.
+
+<details>
+<summary>Buka peta 91 nomor lama</summary>
+
+| Nomor lama | Nomor baru | Kasus |
+| --- | --- | --- |
+| BB-01 | [BB-12](#bb-12) | Katalog tamu |
+| BB-02 | [BB-01](#bb-01) | Daftar dan masuk pelanggan |
+| BB-03 | [BB-13](#bb-13) | Pilih varian warna |
+| BB-04 | [BB-14](#bb-14) | Keranjang dan ketersediaan |
+| BB-05 | [BB-16](#bb-16) | Validasi checkout |
+| BB-06 | [BB-19](#bb-19) | Checkout berhasil (P1) |
+| BB-07 | [BB-20](#bb-20) | Admin mengonfirmasi P1 |
+| BB-08 | [BB-21](#bb-21) | Perubahan tampil tanpa muat ulang otomatis |
+| BB-09 | [BB-22](#bb-22) | Pratinjau dan persetujuan desain |
+| BB-10 | [BB-23](#bb-23) | Penawaran ongkos (bersyarat) |
+| BB-11 | [BB-24](#bb-24) | Validasi dan kirim bukti pembayaran |
+| BB-12 | [BB-25](#bb-25) | Privasi pesanan dan bukti |
+| BB-13 | [BB-26](#bb-26) | Verifikasi dan buku kas |
+| BB-14 | [BB-27](#bb-27) | Progres sampai pengembalian |
+| BB-15 | [BB-28](#bb-28) | Penilaian setelah selesai |
+| BB-16 | [BB-60](#bb-60) | Pembatalan unit terpisah (P2) |
+| BB-17 | [BB-57](#bb-57) | Perubahan jadwal |
+| BB-18 | [BB-86](#bb-86) | Tampilan dan navigasi |
+| BB-19 | [BB-02](#bb-02) | Nomor pelanggan duplikat (negatif) |
+| BB-20 | [BB-17](#bb-17) | Tanggal pengembalian sebelum acara (batas/negatif) |
+| BB-21 | [BB-53](#bb-53) | Revisi pratinjau desain |
+| BB-22 | [BB-43](#bb-43) | Voucher uji berlaku dan tidak berlaku |
+| BB-23 | [BB-36](#bb-36) | Produk nonaktif tersembunyi dari katalog |
+| BB-24 | [BB-72](#bb-72) | Serah terima sebelum lunas |
+| BB-25 | [BB-58](#bb-58) | Tolak pengajuan jadwal |
+| BB-26 | [BB-65](#bb-65) | Format berkas bukti tidak valid |
+| BB-27 | [BB-04](#bb-04) | Masuk dengan Google untuk akun terdaftar |
+| BB-28 | [BB-05](#bb-05) | Akun Google belum terdaftar ditolak |
+| BB-29 | [BB-06](#bb-06) | Batalkan masuk dengan Google |
+| BB-30 | [BB-07](#bb-07) | Minta email dan ubah kata sandi |
+| BB-31 | [BB-08](#bb-08) | Tautan reset yang sudah dipakai tidak berlaku lagi |
+| BB-32 | [BB-09](#bb-09) | Email yang tidak terdaftar pada formulir reset |
+| BB-33 | [BB-50](#bb-50) | Alamat pelanggan uji |
+| BB-34 | [BB-84](#bb-84) | Notifikasi dalam aplikasi |
+| BB-35 | [BB-38](#bb-38) | Tambah universitas dan tarif uji |
+| BB-36 | [BB-73](#bb-73) | Catatan kas manual dan ekspor CSV |
+| BB-37 | [BB-82](#bb-82) | Akses halaman admin dari pelanggan |
+| BB-38 | [BB-18](#bb-18) | Ketentuan DP sama dengan aturan pembayaran |
+| BB-39 | [BB-44](#bb-44) | Ubah nama profil pelanggan |
+| BB-40 | [BB-45](#bb-45) | Nomor HP profil sudah dipakai |
+| BB-41 | [BB-46](#bb-46) | Ubah kata sandi saat masuk |
+| BB-42 | [BB-47](#bb-47) | Foto profil: unggah dan hapus |
+| BB-43 | [BB-48](#bb-48) | Nonaktifkan akun pelanggan khusus uji |
+| BB-44 | [BB-49](#bb-49) | Cegah nonaktifkan akun dengan pesanan berjalan |
+| BB-45 | [BB-51](#bb-51) | Jadikan alamat lain sebagai alamat utama |
+| BB-46 | [BB-52](#bb-52) | Hapus alamat utama uji |
+| BB-47 | [BB-76](#bb-76) | Suka dan batalkan suka produk |
+| BB-48 | [BB-77](#bb-77) | Tautan suka untuk tamu dan privasi |
+| BB-49 | [BB-78](#bb-78) | Buka ringkasan pesanan dan privasinya |
+| BB-50 | [BB-29](#bb-29) | Kategori katalog: tambah dan ubah |
+| BB-51 | [BB-30](#bb-30) | Kategori yang masih berisi papan tidak dapat dihapus |
+| BB-52 | [BB-31](#bb-31) | Produk katalog: tambah dan ubah |
+| BB-53 | [BB-32](#bb-32) | Stok tidak bisa dikurangi saat ada reservasi |
+| BB-54 | [BB-33](#bb-33) | Varian warna uji: tambah dan nonaktifkan |
+| BB-55 | [BB-34](#bb-34) | Paket durasi dan kesesuaian tanggal |
+| BB-56 | [BB-35](#bb-35) | Galeri foto produk uji |
+| BB-57 | [BB-39](#bb-39) | Item tambahan: tambah dan masuk tagihan |
+| BB-58 | [BB-40](#bb-40) | Harga item tambahan tidak mengubah pesanan lama |
+| BB-59 | [BB-41](#bb-41) | Item tambahan sudah terpakai tidak dapat dihapus |
+| BB-60 | [BB-79](#bb-79) | Foto referensi pesanan hanya untuk pemilik dan admin |
+| BB-61 | [BB-54](#bb-54) | Pemilik mengubah detail unit sebelum pengerjaan |
+| BB-62 | [BB-55](#bb-55) | Detail unit tidak dapat diubah setelah pembayaran terverifikasi |
+| BB-63 | [BB-56](#bb-56) | Tolak ongkos dan minta penawaran baru |
+| BB-64 | [BB-59](#bb-59) | Tarik pengajuan perubahan jadwal |
+| BB-65 | [BB-61](#bb-61) | Pesan ulang unit yang dibatalkan |
+| BB-66 | [BB-66](#bb-66) | Admin menolak bukti pembayaran |
+| BB-67 | [BB-67](#bb-67) | Verifikasi bukti berkelompok |
+| BB-68 | [BB-68](#bb-68) | Koreksi nominal pembayaran terverifikasi |
+| BB-69 | [BB-69](#bb-69) | Tolak koreksi nominal yang tidak berubah atau terlalu besar |
+| BB-70 | [BB-70](#bb-70) | Catat pengembalian dana sebagian |
+| BB-71 | [BB-71](#bb-71) | Tolak pengembalian melebihi sisa |
+| BB-72 | [BB-62](#bb-62) | Admin membatalkan karena kesalahan penjual |
+| BB-73 | [BB-63](#bb-63) | Pengembalian beberapa papan |
+| BB-74 | [BB-64](#bb-64) | Lembar jadwal harian |
+| BB-75 | [BB-74](#bb-74) | Pengaturan pembayaran uji |
+| BB-76 | [BB-75](#bb-75) | Validasi pengaturan pembayaran |
+| BB-77 | [BB-85](#bb-85) | Audit aktivitas admin |
+| BB-78 | [BB-83](#bb-83) | Pencarian pesanan admin dan pelanggan |
+| BB-79 | [BB-42](#bb-42) | Item tambahan nonaktif tidak dipilih untuk checkout baru |
+| BB-80 | [BB-37](#bb-37) | Halaman produk di luar ketersediaan |
+| BB-81 | [BB-15](#bb-15) | Tamu diminta masuk sebelum checkout |
+| BB-82 | [BB-80](#bb-80) | Autorisasi gambar pratinjau desain |
+| BB-83 | [BB-03](#bb-03) | Pengujian kredensial login salah |
+| BB-84 | [BB-10](#bb-10) | Google: akun lokal dinonaktifkan ditolak |
+| BB-85 | [BB-11](#bb-11) | Login Google: konflik tautan identitas |
+| BB-86 | [BB-88](#bb-88) | Lihat daftar tugas penjadwal |
+| BB-87 | [BB-89](#bb-89) | Penjadwal konfirmasi: bukti pelaksanaan terisolasi |
+| BB-88 | [BB-90](#bb-90) | Penjadwal pengingat dan penutupan: bukti terisolasi |
+| BB-89 | [BB-91](#bb-91) | Impor katalog: simulasi tanpa menulis |
+| BB-90 | [BB-81](#bb-81) | Akses foto referensi dan bukti tanpa login |
+| BB-91 | [BB-87](#bb-87) | Tema dan dialog dengan pilihan pengguna |
+
+</details>

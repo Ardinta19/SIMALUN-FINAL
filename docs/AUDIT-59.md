@@ -4224,4 +4224,4 @@ namun Laravel/PHPUnit dan browser tidak dijalankan di lingkungan ini.
 
 - Audit statis menemukan teks pada detail pesanan yang menyebut hanya pelanggan masuk dapat memberi atau membatalkan suka. Halaman apresiasi dan controller sudah menyediakan suka tamu, sehingga penjelasan tersebut menyesatkan pemilik tautan.
 - Penjelasan diperbarui agar menyebut pengunjung bertautan dapat memberi atau membatalkan suka tanpa masuk. Assertion feature test ditambahkan untuk detail pesanan pemilik dengan tautan aktif.
-- Validasi di lingkungan ini: pemeriksaan statis; Laravel/PHPUnit dan browser belum dijalankan untuk perubahan ini. Uji BB-48 pada lingkungan terisolasi tetap diperlukan.
+- Validasi di lingkungan ini: pemeriksaan statis; Laravel/PHPUnit dan browser belum dijalankan untuk perubahan ini. Uji BB-48 pada lingkungan terisolasi tetap diperlukan (nomor lama; lihat peta penomoran pada panduan terpadu).
