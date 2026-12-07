@@ -52,6 +52,8 @@ Penguji melaporkan login Google sudah bisa dan email pemulihan diterima. Identit
 
 ## C. Cara mencatat hasil
 
+Gunakan [formulir hasil yang dapat diedit di Word](FORMULIR-HASIL-BLACKBOX.docx) untuk mencatat hasil dan menempelkan bukti. Simpan salinan sebelum mengisi; pencatatan status dan hasil aktual tetap perlu dilakukan setelah pengujian.
+
 Setelah setiap kasus, isi tiga baris **Hasil aktual**, **Status**, dan **Bukti/catatan**. Contoh yang hanya ilustrasi: “BB-12: katalog terbuka, detail dan pencarian sesuai; Lulus; browser Chrome”. Jangan menulis “lulus” hanya karena hasil yang diharapkan tertulis di sini. Bila gagal, catat langkah, pesan yang terlihat dan kondisi awal tanpa rahasia; berhenti sebelum melakukan langkah yang bergantung pada kasus gagal.
 
 Panduan ini menyatukan 91 kasus pemula dan lanjutan. Nomor BB kini berurutan mengikuti kelompok dan urutan kasus. Penomoran berubah dari versi panduan sebelumnya; lihat peta nomor lama ke baru di bagian H jika sudah memiliki catatan lama. Setiap kasus hanya ada satu kali. Hasil yang diharapkan berasal dari pemeriksaan kode dan bukan bukti pengujian browser.
