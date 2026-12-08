@@ -52,7 +52,7 @@ Penguji menyatakan telah menjalankan seluruh 91 kasus dan hasilnya sesuai. Perny
 
 ## C. Cara mencatat hasil
 
-Gunakan [laporan fungsi inti 30 kasus](LAPORAN-BLACKBOX-INTI.docx) untuk versi ringkas, [laporan lengkap dengan petunjuk Lampiran-BB](LAPORAN-BLACKBOX-LAMPIRAN-BB.docx) untuk melengkapi hasil yang dinyatakan penguji, atau [formulir tabel kosong](LAPORAN-BLACKBOX-TABEL.docx) untuk pengujian baru. [Formulir versi sebelumnya](FORMULIR-HASIL-BLACKBOX.docx) tetap tersedia bagi yang sudah mengisinya. Simpan salinan sebelum mengisi; hasil aktual dan status tetap perlu dicatat setelah pengujian.
+Gunakan [laporan lengkap 91 kasus berbasis catatan](LAPORAN-BLACKBOX-CATATAN-91.docx) bila screenshot tidak diwajibkan, [laporan fungsi inti 30 kasus](LAPORAN-BLACKBOX-INTI.docx) untuk versi ringkas, [laporan lengkap dengan petunjuk Lampiran-BB](LAPORAN-BLACKBOX-LAMPIRAN-BB.docx) untuk melengkapi hasil yang dinyatakan penguji, atau [formulir tabel kosong](LAPORAN-BLACKBOX-TABEL.docx) untuk pengujian baru. [Formulir versi sebelumnya](FORMULIR-HASIL-BLACKBOX.docx) tetap tersedia bagi yang sudah mengisinya. Simpan salinan sebelum mengisi; hasil aktual dan status tetap perlu dicatat setelah pengujian.
 
 Setelah setiap kasus, isi tiga baris **Hasil aktual**, **Status**, dan **Bukti/catatan**. Contoh yang hanya ilustrasi: “BB-12: katalog terbuka, detail dan pencarian sesuai; Lulus; browser Chrome”. Jangan menulis “lulus” hanya karena hasil yang diharapkan tertulis di sini. Bila gagal, catat langkah, pesan yang terlihat dan kondisi awal tanpa rahasia; berhenti sebelum melakukan langkah yang bergantung pada kasus gagal.
 
