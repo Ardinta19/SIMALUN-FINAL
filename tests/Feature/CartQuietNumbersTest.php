@@ -30,8 +30,8 @@ class CartQuietNumbersTest extends TestCase
 
         // Angka ditulis lewat satu pintu: `write()` memakai bkScramble bila ada.
         $this->assertStringContainsString("document.querySelector('[data-cart-total]')", $script);
-        $this->assertStringContainsString("write(total, payload.total_label", $script);
-        $this->assertStringContainsString("write(counter, payload.count + ' unit'", $script);
+        $this->assertStringContainsString("write(document.querySelector('[data-cart-total]'), payload.total_label", $script);
+        $this->assertStringContainsString("write(document.querySelector('[data-cart-total-count]'), payload.count + ' unit'", $script);
         $this->assertStringContainsString('window.bkScramble', $script);
         // Tanpa skrip scramble, angka tetap berganti seketika.
         $this->assertStringContainsString('node.textContent = text;', $script);

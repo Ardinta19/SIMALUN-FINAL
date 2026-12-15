@@ -137,7 +137,9 @@ class ProductVariantTest extends TestCase
         $live = File::get(public_path('js/berkah-cart-live.js'));
         $this->assertStringContainsString("Accept: 'application/json'", $live);
         $this->assertStringContainsString('FormData(form)', $live);
-        $this->assertStringContainsString('window.location.reload()', $live, 'Kegagalan harus kembali ke jalur formulir biasa agar pesan server tampil.');
+        $this->assertStringNotContainsString('window.location.reload()', $live, 'Keranjang tidak boleh memuat ulang secara otomatis.');
+        $this->assertStringContainsString('showFailure()', $live);
+        $this->assertStringContainsString('data-cart-error', File::get(resource_path('views/catalog/cart.blade.php')));
 
         $layout = File::get(resource_path('views/catalog/layout.blade.php'));
         $this->assertSame(1, substr_count($layout, 'berkah-variants.js'));

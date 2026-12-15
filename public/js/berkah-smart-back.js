@@ -94,11 +94,11 @@
        dua kali — pengunjung akan melompat dua halaman ke belakang. */
     var leaving = false;
 
+    // Halaman dapat dipulihkan dari back-forward cache tanpa menjalankan ulang
+    // skrip. Kunci klik dari kunjungan sebelumnya tidak boleh tetap menempel.
+    window.addEventListener('pageshow', function () { leaving = false; });
+
     document.addEventListener('click', function (event) {
-        if (leaving) {
-            event.preventDefault();
-            return;
-        }
         // Biarkan perilaku bawaan untuk klik tengah, Ctrl/Cmd, Shift, Alt.
         if (event.defaultPrevented || event.button !== 0) return;
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -107,6 +107,11 @@
         if (!anchor) return;
         if (anchor.hasAttribute('download')) return;
 
+        // Batasi hanya tombol Kembali, bukan semua tautan dan tombol halaman.
+        if (leaving) {
+            event.preventDefault();
+            return;
+        }
         if (!cameFromSameSite(anchor)) return;
 
         leaving = true;

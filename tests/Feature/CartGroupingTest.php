@@ -91,6 +91,22 @@ class CartGroupingTest extends TestCase
         $this->assertArrayHasKey($idLain, $sisa, 'Kelompok bertanggal lain tidak boleh tersentuh.');
     }
 
+    public function test_minus_berulang_memakai_id_pertama_yang_tetap_ada_sampai_unit_terakhir(): void
+    {
+        $product = $this->produk();
+        $idA = (string) Str::uuid();
+        $idB = (string) Str::uuid();
+        $idC = (string) Str::uuid();
+        $cart = [$idA => $this->entri($product->id), $idB => $this->entri($product->id), $idC => $this->entri($product->id)];
+        $this->withSession(['rental_cart' => $cart])->get(route('cart.index'))
+            ->assertOk()->assertSee(route('cart.decrement', $idA));
+
+        foreach ([2, 1, 0] as $count) {
+            $this->postJson(route('cart.decrement', $idA))->assertOk()->assertJsonPath('count', $count);
+        }
+        $this->assertSame([], session('rental_cart'));
+    }
+
     public function test_tombol_hapus_menghapus_semua_unit_kelompok_tanpa_menyentuh_kelompok_lain(): void
     {
         $product = $this->produk();

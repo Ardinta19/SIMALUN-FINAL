@@ -58,6 +58,8 @@ npm install --save-dev laravel-echo pusher-js
 cp resources/js/echo.js.example resources/js/echo.js
 ```
 
+Template ini mengirim event `bk:rental-update` saat notifikasi diterima; event tersebut tidak memuat ulang halaman. Jika ingin menampilkan pembaruan, tambahkan pendengar event yang sesuai dan uji bersama alur pembaruan yang sudah ada.
+
 Lalu di `resources/js/app.js`, tambahkan satu baris di paling atas:
 
 ```js

@@ -885,7 +885,7 @@ class UiKitTest extends TestCase
         // bukan lagi deretan kartu per unit dengan tombol "+ Tambah unit".
         $this->assertStringContainsString('class="cart-qty"', $cart);
         $this->assertStringContainsString('class="bk-qty-btn"', $cart);
-        $this->assertStringContainsString("route('cart.decrement', \$last)", $cart);
+        $this->assertStringContainsString("route('cart.decrement', \$first)", $cart);
         $this->assertStringContainsString("route('cart.duplicate', \$first)", $cart);
         $this->assertStringContainsString("route('cart.clear', \$first)", $cart);
         $this->assertStringContainsString('aria-label="Kurangi satu unit', $cart);

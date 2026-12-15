@@ -42,6 +42,11 @@
     @endif
 </header>
 
+<div class="notice" role="alert" data-cart-error hidden>
+    <span data-cart-error-message></span>
+    <a href="{{ route('cart.index') }}">Segarkan keranjang</a>
+</div>
+
 @if(count($cart))
 {{-- Dua kolom di layar lebar: baris papan di kiri, ringkasan menempel di
      kanan. Di ponsel ringkasan turun ke bawah daftar — tombol lanjut tetap
@@ -54,7 +59,6 @@
             $variant = $variants[$group['key']] ?? null;
             $qty = count($group['ids']);
             $first = $group['ids'][0];
-            $last = $group['ids'][$qty - 1];
             $hasDates = ! empty($group['starts_on']) && ! empty($group['ends_on']);
             $datesExpired = $hasDates && $group['starts_on'] < now('Asia/Jakarta')->toDateString();
             $available = $product && $product->is_active && $product->category && $product->category->is_active
@@ -69,7 +73,7 @@
         @endphp
         {{-- Satu id per kelompok, bukan per papan: papan yang sama bisa muncul
              beberapa kali dengan warna atau tanggal berbeda. --}}
-        <article class="card body cart-item" id="cart-group-{{ substr(md5($group['key']), 0, 8) }}" data-cart-group="{{ $group['key'] }}">
+        <article class="card body cart-item" id="cart-group-{{ substr(md5($group['key']), 0, 8) }}" data-cart-group="{{ $group['key'] }}" @if($variant) data-cart-stock="{{ $variant->stock }}" @endif>
             @if($available && $imageUrl)
                 <img class="cart-image" src="{{ $imageUrl }}" alt="Contoh {{ $product->name }}{{ $variant ? ' warna '.$variant->name : '' }}" loading="lazy" decoding="async">
             @else
@@ -106,7 +110,7 @@
                 <div class="cart-row__foot">
                 @if($available)
                     <div class="cart-qty" role="group" aria-label="Jumlah unit {{ $product->name }}">
-                        <form method="post" action="{{ route('cart.decrement', $last) }}" data-cart-live>@csrf
+                        <form method="post" action="{{ route('cart.decrement', $first) }}" data-cart-live>@csrf
                             <button type="submit" class="bk-qty-btn" aria-label="Kurangi satu unit {{ $product->name }}">&minus;</button>
                         </form>
                         <span class="bk-qty-num" aria-live="polite" data-cart-count>{{ $qty }}</span>
@@ -116,11 +120,9 @@
                                  tidak mungkin diproses, jadi aksinya tidak dirender sama sekali
                                  (tombol tetap tampil agar bentuk stepper tidak berubah). --}}
                             <button type="button" class="bk-qty-btn" aria-label="Tambah satu unit {{ $product->name }}, tidak tersedia karena tanggal sudah lewat" disabled>+</button>
-                        @elseif($variantFull)
-                            <button type="button" class="bk-qty-btn" aria-label="Stok warna {{ $variant->name }} sudah dipakai semua" disabled>+</button>
                         @else
                             <form method="post" action="{{ route('cart.duplicate', $first) }}" data-cart-live>@csrf
-                                <button type="submit" class="bk-qty-btn" aria-label="Tambah satu unit {{ $product->name }}">+</button>
+                                <button type="submit" class="bk-qty-btn" data-cart-add aria-label="Tambah satu unit {{ $product->name }}" @disabled($variantFull)>+</button>
                             </form>
                         @endif
                     </div>
@@ -153,7 +155,7 @@
     <aside class="cart-summary" id="cart-next" aria-labelledby="cart-summary-title">
         <div class="cart-summary__head">
             <h2 id="cart-summary-title">Ringkasan</h2>
-            <span class="cart-summary__chip">{{ count($cart) }} unit</span>
+            <span class="cart-summary__chip" data-cart-summary-count>{{ count($cart) }} unit</span>
         </div>
 
         <div class="cart-total">
@@ -173,18 +175,17 @@
         @guest<p class="muted">Kamu akan diminta masuk atau daftar; keranjang ini tetap tersimpan di peramban yang sama.</p>@endguest
         <a class="btn secondary" href="{{ route('welcome') }}">Tambah papan lain</a>
         @if($cartWa)
-            <a class="btn secondary" href="{{ $cartWa }}" target="_blank" rel="noopener noreferrer">Tanya keranjang ini lewat WhatsApp</a>
+            <a class="btn secondary" data-cart-whatsapp href="{{ $cartWa }}" target="_blank" rel="noopener noreferrer">Tanya keranjang ini lewat WhatsApp</a>
         @endif
         </div>
     </aside>
 </div>
-@else
-<div class="card body cart-empty" data-bk-reveal="up">
+@endif
+<div class="card body cart-empty" data-cart-empty @if(count($cart)) hidden @endif>
     <span class="cart-empty__icon" aria-hidden="true"><span class="bk-i">@include('layouts.component._icon', ['name' => 'shopping-bag', 'size' => 32])</span></span>
     <h2>Keranjangmu masih kosong</h2>
     <p class="muted">Pilih papan dari katalog untuk memulai pesanan.</p>
     <a class="btn" href="{{ route('welcome') }}">Jelajahi katalog</a>
 </div>
-@endif
 </div>
 @endsection

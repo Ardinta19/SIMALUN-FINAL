@@ -8,8 +8,8 @@
  *  1. Inisialisasi Echo dengan driver Reverb.
  *  2. Subscribe ke channel privat user yang lagi login.
  *  3. Listen notifikasi `App\Notifications\RentalUpdate`.
- *  4. Saat notif masuk, reload halaman (versi paling sederhana —
- *     bisa di-tweak jadi patch DOM kalau perlu).
+ *  4. Saat notif masuk, kirim event agar tampilan dapat diperbarui tanpa
+ *     memuat ulang halaman atau mengganggu formulir yang sedang diisi.
  *
  * Prerequisite: sudah `npm install laravel-echo pusher-js`,
  * `composer require laravel/reverb`, dan `php artisan reverb:install`.
@@ -38,10 +38,9 @@ if (userId) {
     window.Echo.private(`App.Models.User.${userId}`)
         .notification((notification) => {
             if (notification.type === 'App\\Notifications\\RentalUpdate') {
-                // Versi sederhana: full reload. Versi lebih halus: render
-                // banner "ada update", biar user yang scroll halaman gak
-                // kehilangan posisinya.
-                window.location.reload();
+                // Pendengar event dapat memperbarui bagian yang relevan atau
+                // menampilkan pemberitahuan tanpa menghilangkan isian pengguna.
+                document.dispatchEvent(new CustomEvent('bk:rental-update', { detail: notification }));
             }
         });
 }

@@ -5,7 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:variants": "node --test tests/js/catalog-variants.test.mjs"
+        "test:variants": "node --test tests/js/catalog-variants.test.mjs",
+        "test:frontend": "node --test tests/js/catalog-variants.test.mjs tests/js/cart-live.test.mjs tests/js/smart-back.test.mjs"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.2",

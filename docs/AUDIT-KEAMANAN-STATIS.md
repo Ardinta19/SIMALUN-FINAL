@@ -14,6 +14,15 @@ Temuan di bawah didasarkan pada penelusuran kode; dampak aktual dan efektivitas 
 
 Tes regresi ditambahkan untuk pembatasan per akun, keberlangsungan token awal, pesan umum, host palsu, dan respons token gagal. Lint sintaks PHP-WASM dilakukan pada berkas yang diubah; tes Laravel/PHPUnit belum dijalankan karena PHP native dan dependensi Composer tidak tersedia di lingkungan audit. Jangan menjalankan tes terhadap database yang belum dipastikan terisolasi; periksa konfigurasi pengujian dan overrides lingkungan terlebih dahulu.
 
+## Lanjutan tanpa database dan konfigurasi lingkungan
+
+Pemeriksaan kode navigasi, keranjang, dan keluaran frontend dilanjutkan tanpa mengakses database maupun `.env`. Ditemukan masalah fungsi, bukan celah keamanan yang sudah dibuktikan:
+
+- Tombol Kembali dapat tetap terkunci ketika halaman dipulihkan dari back-forward cache. Kunci kini dilepas saat `pageshow` dan tidak lagi memblokir klik tombol lain.
+- Keranjang langsung sebelumnya memuat ulang otomatis saat kosong atau gagal; tombol kurang juga memakai ID terakhir yang dapat hilang setelah satu pengurangan. Sekarang memakai ID pertama dalam kelompok, memperbarui tampilan kosong dan jumlah tanpa muat ulang otomatis, serta meminta pengguna menyegarkan secara manual bila hasil permintaan tidak dapat dipastikan. Tombol WhatsApp disembunyikan setelah perubahan agar tidak mengirim isi keranjang yang sudah basi. Template Echo yang belum aktif juga tidak lagi memberi contoh muat ulang otomatis.
+
+Pengujian frontend memakai Node dan jsdom: 12 tes lulus, build Vite lulus, dan `npm audit` melaporkan 0 kerentanan pada saat pemeriksaan. Ini bukan tes peramban sungguhan, endpoint Laravel, database, atau bukti keamanan total. Tes Laravel yang ditambah dan disesuaikan belum dijalankan; hanya sintaks PHP-nya diperiksa dengan PHP-WASM. Setelah perubahan disinkronkan dan dependensi frontend tersedia, tes ini dapat diulang dengan `npm.cmd run test:frontend` di Windows.
+
 ## Tindak lanjut konfigurasi
 
 - `TRUSTED_PROXIES` bawaan mempercayai semua proxy. Jika server dapat diakses langsung atau proxy tidak membersihkan header, alamat IP dan host terusan dapat dipalsukan, sehingga batas berbasis IP dan catatan audit tidak andal. Sebelum produksi, tentukan proxy yang benar dan batasi akses langsung di jaringan; jangan mengubah daftar secara spekulatif karena dapat mengganggu hosting yang sah.
