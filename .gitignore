@@ -3,6 +3,10 @@
 .env
 .env.backup
 .env.production
+# Varian konfigurasi lingkungan dapat berisi kredensial.
+/.env.*
+!/.env.example
+!/.env.production.example
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -37,3 +41,9 @@ Thumbs.db
 /.claude
 /agent
 /skills-lock.json
+
+# Keluaran umum audit keamanan lokal; tetap periksa git status sebelum commit.
+/.bughunter/
+/recon/
+/findings/
+/hunt-memory/

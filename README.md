@@ -71,6 +71,8 @@ sistem (termasuk masa tenggang H+1 pukul 12.00 WIB).
 
 ## Setup Pengembangan
 
+Untuk persiapan audit keamanan opsional, lihat [panduan Agentic Bug Hunter](docs/PANDUAN-BUGHUNTER.md). Alat tidak dipasang atau dijalankan otomatis oleh proyek.
+
 ### Prasyarat
 
 - PHP 8.2 atau lebih baru beserta ekstensi standar (`mbstring`, `xml`,
