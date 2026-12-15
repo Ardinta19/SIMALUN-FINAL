@@ -22,7 +22,9 @@ use App\Support\SearchText;
 use App\Support\UnitPaymentState;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -74,8 +76,11 @@ class RentalOrderController extends Controller
     {
         $cart = $request->session()->get('rental_cart', []);
         if (! $cart) throw ValidationException::withMessages(['cart' => 'Keranjang kosong.']);
-        // Draf bertahan sampai pesanan berhasil atau keranjang berubah.
-        $request->session()->put('rental_checkout_draft', ['cart_key' => $this->checkoutCartKey($cart), 'input' => $request->except(['_token'])]);
+        // Hanya isian formulir yang perlu dipulihkan. `except()` mengambil
+        // all() termasuk UploadedFile; berkas sementara tidak dapat dipulihkan
+        // dari sesi dan tidak boleh diserialisasi sebagai bagian dari draf.
+        $draftInput = Arr::only($request->input(), ['units', 'terms', 'voucher_code']);
+        $request->session()->put('rental_checkout_draft', ['cart_key' => $this->checkoutCartKey($cart), 'input' => $draftInput]);
         $data = $request->validate([
             'units' => ['required', 'array'], 'terms' => ['accepted'],
             'units.*.package_id' => ['nullable', 'integer', 'min:1'],
@@ -151,13 +156,15 @@ class RentalOrderController extends Controller
         $totalReferenceBytes = array_sum(array_map(fn ($file) => $file->getSize(), $referenceFiles));
         if ($totalReferenceBytes > 60 * 1024 * 1024) throw ValidationException::withMessages(['reference_images' => 'Total ukuran foto referensi maksimal 60 MB. Perkecil foto atau unggah lebih sedikit.']);
         $storedReferences = [];
-        foreach ($referenceFiles as $file) {
-            $path = $file->store('rental-references', 'local');
-            if (! $path) throw ValidationException::withMessages(['reference_images' => 'Foto referensi tidak dapat disimpan. Silakan coba lagi.']);
-            $storedReferences[] = $path;
-        }
-
         try {
+            // Jika salah satu foto berikutnya gagal, catch juga membersihkan
+            // foto yang sudah berhasil disimpan sebelum transaksi dimulai.
+            foreach ($referenceFiles as $file) {
+                $path = $file->store('rental-references', 'local');
+                if (! $path) throw ValidationException::withMessages(['reference_images' => 'Foto referensi tidak dapat disimpan. Silakan coba lagi.']);
+                $storedReferences[] = $path;
+            }
+
             [$order, $created] = DB::transaction(function () use ($request, $cart, $data, $checkoutKey, $payloadHash, $voucherCode, $storedReferences) {
                 // Serialize checkout pelanggan yang sama, termasuk jika dua request
                 // membaca sesi sebelum request pertama mengosongkan keranjang.
@@ -335,16 +342,34 @@ class RentalOrderController extends Controller
                 return [$order, true];
             }, 3);
         } catch (\Throwable $e) {
-            foreach ($storedReferences as $path) Storage::disk('local')->delete($path);
+            $this->hapusReferensiBaru($storedReferences);
             throw $e;
         }
 
         // Pesanan sudah pernah dikirim: foto yang baru diunggah tidak dipakai.
         if (! $created) {
-            foreach ($storedReferences as $path) Storage::disk('local')->delete($path);
+            $this->hapusReferensiBaru($storedReferences);
         }
         $request->session()->forget(['rental_cart', 'rental_checkout_draft']);
         return redirect()->route('rental.orders.show', $order)->with('success', $created ? 'Pesanan dikirim dan menunggu konfirmasi admin. Tanggal sudah ditahan sampai tenggat konfirmasi.' : 'Pesanan ini sudah dikirim sebelumnya. Periksa rinciannya di bawah.');
+    }
+
+    /** Hanya membersihkan berkas baru milik permintaan ini, secara best-effort. */
+    private function hapusReferensiBaru(array $paths): void
+    {
+        foreach ($paths as $path) {
+            try {
+                if (! Storage::disk('local')->delete($path)) {
+                    Log::warning('Pembersihan foto referensi checkout gagal', ['path_hash' => hash('sha256', $path)]);
+                }
+            } catch (\Throwable $error) {
+                // Jangan menyembunyikan kegagalan checkout asli dan jangan
+                // hentikan upaya membersihkan foto berikutnya.
+                Log::warning('Pembersihan foto referensi checkout gagal', [
+                    'path_hash' => hash('sha256', $path), 'exception_class' => get_class($error),
+                ]);
+            }
+        }
     }
 
     /** Kunci keranjang: draf hanya dipulihkan untuk isi keranjang yang sama. */

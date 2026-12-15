@@ -6,6 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalProduct;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -57,6 +58,29 @@ class RentalCheckoutDraftTest extends TestCase
             ->assertSee('Ibu Sari', false)
             ->assertSee('Selamat wisuda', false)
             ->assertSee('value="'.$date.'"', false);
+    }
+
+    public function test_checkout_draft_keeps_form_values_but_not_uploaded_files_or_token(): void
+    {
+        $product = $this->product();
+        $customer = User::factory()->create(['role' => 'customer']);
+        $key = (string) Str::uuid();
+        $date = now('Asia/Jakarta')->addDays(5)->toDateString();
+
+        $this->actingAs($customer)->withSession(['rental_cart' => [$key => ['product_id' => $product->id]]])
+            ->post(route('rental.checkout.store'), [
+                '_token' => 'bukan-untuk-draf',
+                'voucher_code' => 'HEMAT',
+                'units' => [$key => ['event_on' => $date, 'ends_on' => $date, 'recipient_name' => 'Ibu Sari', 'greeting' => 'Selamat wisuda', 'delivery_method' => 'pickup', 'return_method' => 'dropoff']],
+                'reference_images' => [UploadedFile::fake()->image('foto.jpg')],
+            ])->assertSessionHasErrors('terms');
+
+        $draft = session('rental_checkout_draft.input');
+        $this->assertSame('Ibu Sari', $draft['units'][$key]['recipient_name']);
+        $this->assertSame('HEMAT', $draft['voucher_code']);
+        $this->assertArrayNotHasKey('reference_images', $draft);
+        $this->assertArrayNotHasKey('_token', $draft);
+        $this->get(route('rental.checkout'))->assertOk()->assertSee('Ibu Sari', false);
     }
 
     public function test_successful_checkout_clears_cart_and_draft(): void

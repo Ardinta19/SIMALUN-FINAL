@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\SanitizeInput;
 use App\Support\InputSanitizer;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /**
@@ -66,6 +69,22 @@ dengan baris kedua',
         $this->assertSame('tebal biasa', $clean::clean('<b>tebal</b> biasa'));
         $this->assertSame('Halo', $clean::clean('<iframe src="https://jahat.example"></iframe>Halo'));
         $this->assertSame('Halo', $clean::clean('<a href="javascript:alert(1)">Halo</a>'));
+    }
+
+    public function test_middleware_tidak_memindahkan_file_ke_input_biasa(): void
+    {
+        $file = UploadedFile::fake()->create('foto.jpg', 1, 'image/jpeg');
+        $request = Request::create('/uji', 'POST', [
+            'units' => ['satu' => ['recipient_name' => '<b>Ibu</b> Sari']],
+        ], [], ['reference_images' => [$file]]);
+
+        (new SanitizeInput)->handle($request, fn () => response('ok'));
+
+        $this->assertSame('Ibu Sari', $request->input('units.satu.recipient_name'));
+        $this->assertNull($request->input('reference_images'));
+        $this->assertTrue($request->hasFile('reference_images'));
+        $this->assertInstanceOf(UploadedFile::class, $request->file('reference_images.0'));
+        $this->assertInstanceOf(UploadedFile::class, $request->all()['reference_images'][0]);
     }
 
     public function test_spasi_ganda_sisa_tag_dirapikan(): void

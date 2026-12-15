@@ -9,9 +9,11 @@ use App\Models\RentalOrderReference;
 use App\Models\RentalOrderUnit;
 use App\Models\RentalProduct;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 /**
@@ -264,6 +266,76 @@ class RentalAddonsTest extends TestCase
 
         $this->assertStringContainsString('Total ukuran foto referensi maksimal 60 MB.', $this->errorText());
         $this->assertSame(0, RentalOrder::count(), 'Pesanan tidak boleh dibuat saat unggahan ditolak.');
+        $this->assertSame(0, RentalOrderReference::count());
+    }
+
+    public function test_foto_pertama_dibersihkan_jika_foto_kedua_gagal_mengembalikan_false(): void
+    {
+        $this->assertSecondReferenceFailureIsCleanedUp(false);
+    }
+
+    public function test_foto_pertama_dibersihkan_jika_foto_kedua_melempar_exception(): void
+    {
+        $this->assertSecondReferenceFailureIsCleanedUp(true);
+    }
+
+    private function assertSecondReferenceFailureIsCleanedUp(bool $throws): void
+    {
+        $disk = Storage::fake('local');
+        $product = $this->product();
+        $this->actingAs($this->customer())->post(route('cart.store', $product), ['quantity' => 1]);
+
+        $calls = 0;
+        $proxy = Mockery::mock(FilesystemAdapter::class);
+        $proxy->shouldReceive('putFileAs')->twice()->andReturnUsing(function ($path, $file, $name, $options) use ($disk, $throws, &$calls) {
+            if (++$calls === 2) {
+                if ($throws) throw new \RuntimeException('Simulasi kegagalan disk');
+
+                return false;
+            }
+
+            return $disk->putFileAs($path, $file, $name, $options);
+        });
+        $proxy->shouldReceive('delete')->once()->andReturnUsing(fn ($path) => $disk->delete($path));
+        Storage::shouldReceive('disk')->with('local')->andReturn($proxy);
+
+        $payload = [
+            'terms' => '1',
+            'units' => $this->unitPayload($product),
+            'reference_images' => [UploadedFile::fake()->image('satu.jpg'), UploadedFile::fake()->image('dua.jpg')],
+        ];
+        if ($throws) {
+            $this->withoutExceptionHandling();
+            try {
+                $this->post(route('rental.checkout.store'), $payload);
+                $this->fail('Exception penyimpanan seharusnya diteruskan.');
+            } catch (\RuntimeException $error) {
+                $this->assertSame('Simulasi kegagalan disk', $error->getMessage());
+            }
+        } else {
+            $this->post(route('rental.checkout.store'), $payload)->assertSessionHasErrors('reference_images');
+        }
+
+        $this->assertSame([], $disk->allFiles('rental-references'));
+        $this->assertSame(0, RentalOrder::count());
+        $this->assertSame(0, RentalOrderReference::count());
+    }
+
+    public function test_foto_dibersihkan_jika_validasi_voucher_membatalkan_transaksi(): void
+    {
+        $disk = Storage::fake('local');
+        $product = $this->product();
+        $this->actingAs($this->customer())->post(route('cart.store', $product), ['quantity' => 1]);
+
+        $this->post(route('rental.checkout.store'), [
+            'terms' => '1',
+            'units' => $this->unitPayload($product),
+            'voucher_code' => 'TIDAK-ADA',
+            'reference_images' => [UploadedFile::fake()->image('satu.jpg'), UploadedFile::fake()->image('dua.jpg')],
+        ])->assertSessionHasErrors('voucher_code');
+
+        $this->assertSame([], $disk->allFiles('rental-references'));
+        $this->assertSame(0, RentalOrder::count());
         $this->assertSame(0, RentalOrderReference::count());
     }
 

@@ -18,7 +18,10 @@ class SanitizeInput
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $input = $request->all();
+        // all() juga memuat UploadedFile. Jangan menyalin objek berkas ke
+        // input biasa: input dapat disimpan sebagai draf/old input di sesi.
+        // Berkas tetap ada di file bag dan tetap tersedia untuk validasi.
+        $input = $request->input();
 
         array_walk_recursive($input, function (&$value, $key) {
             if (is_string($value) && in_array($key, InputSanitizer::FIELDS, true)) {

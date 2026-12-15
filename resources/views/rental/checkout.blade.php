@@ -167,7 +167,7 @@
                 $serverUploadTight = $serverUploadMb > 0 && $serverUploadMb < 25;
             @endphp
             <label for="reference-images">Pilih foto<input id="reference-images" type="file" name="reference_images[]" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="reference-images-hint{{ $serverUploadTight ? ' reference-images-server-hint' : '' }}"></label>
-            <p class="muted" id="reference-images-hint">JPG, PNG, atau WebP. Maksimal 5 foto, 25 MB per foto, total 60 MB. Hanya admin yang melihat.</p>
+            <p class="muted" id="reference-images-hint">JPG, PNG, atau WebP. Maksimal 5 foto, 25 MB per foto, total 60 MB. Hanya admin yang melihat. Pilih ulang foto jika kembali ke checkout atau pengiriman gagal.</p>
             @if($serverUploadTight)
             <p class="muted" id="reference-images-server-hint">Server ini membatasi unggahan sekitar {{ $serverUploadMb }} MB per berkas. Perkecil dulu bila lebih besar.</p>
             @endif
