@@ -1165,6 +1165,8 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 
 **Hasil yang diharapkan:** Kata sandi saat ini yang salah ditolak tanpa perubahan; yang benar memperbarui kata sandi. Kata sandi lama gagal dan kata sandi baru berhasil.
 
+**Pemeriksaan tambahan setelah lingkungan terisolasi siap:** periksa bahwa galat tertaut ke kolom yang sesuai, termasuk dengan teknologi bantu jika tersedia. Tautan reset yang diminta sebelum perubahan sandi yang berhasil seharusnya tidak dapat digunakan lagi. Perubahan internal untuk melindungi sandi hasil reset dari permintaan yang berjalan bersamaan memerlukan tes teknis MySQL terisolasi; BB-46 biasa tidak membuktikan perlindungan konkurensi.
+
 **Yang dicatat:** Laporkan hanya berhasil/gagal tiap langkah; jangan kirim kata sandi.
 
 **Hasil aktual:** …

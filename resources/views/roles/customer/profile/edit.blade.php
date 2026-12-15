@@ -417,14 +417,14 @@ $oldText = function (string $key, $fallback = '') {
             <div class="section-body">
                 <div>
                     <label class="field-label" for="profile-current-password">Kata sandi saat ini</label>
-                    <input type="password" id="profile-current-password" name="current_password" class="field-input" autocomplete="current-password" placeholder="••••••••" @error('current_password') aria-invalid="true" @enderror>
-                    @error('current_password', 'updatePassword') <div class="field-error" role="alert">{{ $message }}</div> @enderror
+                    <input type="password" id="profile-current-password" name="current_password" class="field-input" autocomplete="current-password" placeholder="••••••••" @error('current_password', 'updatePassword') aria-invalid="true" aria-describedby="profile-current-password-error" @enderror>
+                    @error('current_password', 'updatePassword') <div class="field-error" role="alert" id="profile-current-password-error">{{ $message }}</div> @enderror
                 </div>
 
                 <div>
                     <label class="field-label" for="profile-new-password">Kata sandi baru</label>
-                    <input type="password" id="profile-new-password" name="password" class="field-input" autocomplete="new-password" placeholder="Minimal 8 karakter" @error('password') aria-invalid="true" @enderror>
-                    @error('password', 'updatePassword') <div class="field-error" role="alert">{{ $message }}</div> @enderror
+                    <input type="password" id="profile-new-password" name="password" class="field-input" autocomplete="new-password" placeholder="Minimal 8 karakter" @error('password', 'updatePassword') aria-invalid="true" aria-describedby="profile-new-password-error" @enderror>
+                    @error('password', 'updatePassword') <div class="field-error" role="alert" id="profile-new-password-error">{{ $message }}</div> @enderror
                 </div>
 
                 <div>

@@ -4,8 +4,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use App\Notifications\Auth\ResetPasswordNotification;
+use Illuminate\Auth\Events\PasswordResetLinkSent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
@@ -33,6 +35,7 @@ class PasswordResetTest extends TestCase
     public function test_permintaan_berulang_dibatasi_per_akun_tanpa_membatalkan_token(): void
     {
         Notification::fake();
+        Event::fake([PasswordResetLinkSent::class]);
         config(['auth.passwords.users.throttle' => 60]);
         $user = User::factory()->create();
 
@@ -46,6 +49,7 @@ class PasswordResetTest extends TestCase
         $this->post('/forgot-password', ['email' => $user->email])
             ->assertSessionHas('status', __('passwords.sent'));
         Notification::assertSentToTimes($user, ResetPasswordNotification::class, 1);
+        Event::assertDispatchedTimes(PasswordResetLinkSent::class, 1);
         $this->assertTrue(Password::broker()->tokenExists($user, $token));
 
         $this->post('/reset-password', [
@@ -54,6 +58,36 @@ class PasswordResetTest extends TestCase
             'password' => 'kata-sandi-baru',
             'password_confirmation' => 'kata-sandi-baru',
         ])->assertSessionHasNoErrors()->assertRedirect(route('password.request'));
+    }
+
+    public function test_perubahan_email_di_antara_pencarian_dan_kunci_tidak_mengirim_token(): void
+    {
+        Notification::fake();
+        config(['auth.passwords.users.throttle' => 0]);
+        $user = User::factory()->create(['email' => 'lama@example.test']);
+        $existingToken = Password::broker()->createToken($user);
+        $event = 'eloquent.retrieved: '.User::class;
+        $changed = false;
+
+        // Simulasikan perubahan antara pencarian awal dan pembacaan terkunci.
+        // Ini menguji cabang penolakan, bukan konkurensi MySQL sebenarnya.
+        Event::listen($event, function (User $found) use ($user, &$changed) {
+            if (! $changed && $found->id === $user->id) {
+                $changed = true;
+                DB::table('users')->where('id', $user->id)->update(['email' => 'baru@example.test']);
+            }
+        });
+        try {
+            $this->post('/forgot-password', ['email' => 'lama@example.test'])
+                ->assertSessionHas('status', __('passwords.sent'));
+        } finally {
+            Event::forget($event);
+        }
+
+        $this->assertTrue($changed);
+        Notification::assertNothingSent();
+        $this->assertTrue(Password::broker()->tokenExists($user, $existingToken));
+        $this->assertSame('baru@example.test', $user->fresh()->email);
     }
 
     public function test_email_tidak_terdaftar_mendapat_pesan_umum_yang_sama(): void

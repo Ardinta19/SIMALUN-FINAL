@@ -123,3 +123,14 @@ test('formulir profil kedua peran meminta kata sandi saat mengubah email tanpa m
     assert.match(bootstrap, /dontFlash\(\['profile_email_password',\s*'token'\]\)/);
     assert.match(bootstrap, /trimStrings\(except:\s*\['profile_email_password'\]\)/);
 });
+
+test('galat perubahan kata sandi pelanggan terhubung ke kolom pada kantong yang benar', () => {
+    const view = readFileSync('resources/views/roles/customer/profile/edit.blade.php', 'utf8');
+    for (const [field, errorId] of [
+        ['current_password', 'profile-current-password-error'],
+        ['password', 'profile-new-password-error'],
+    ]) {
+        assert.match(view, new RegExp(`@error\\('${field}', 'updatePassword'\\) aria-invalid="true" aria-describedby="${errorId}"`));
+        assert.match(view, new RegExp(`role="alert" id="${errorId}"`));
+    }
+});

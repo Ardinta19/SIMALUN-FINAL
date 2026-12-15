@@ -217,6 +217,15 @@ class ProfileTest extends TestCase
         $this->assertSoftDeleted('users', ['id' => $user->id]);
     }
 
+    public function test_password_non_teks_tidak_dapat_menghapus_akun(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($user)->from('/profile/edit')->delete('/profile', ['password' => ['password']])
+            ->assertSessionHasErrors('password');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->deleted_at);
+    }
+
     public function test_password_salah_membatalkan_penghapusan_akun(): void
     {
         $user = User::factory()->create([
