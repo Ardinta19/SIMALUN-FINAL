@@ -33,7 +33,7 @@ Penguji menyatakan telah menjalankan seluruh 91 kasus dan hasilnya sesuai. Perny
 6. Jangan membagikan isi `.env`, kata sandi, kunci, token, email, URL callback/reset lengkap, cookie, bukti transfer, nomor pesanan asli atau tangkapan layar yang belum disensor. Tautan pemulihan bersifat rahasia. Riwayat log email mode `log` juga dapat berisi token.
 7. Kredensial yang pernah terkirim ke chat harus dianggap terpapar: cabut Sandi Aplikasi Gmail dan Client Secret lama, siapkan penggantinya secara privat. Kunci aplikasi yang terpapar harus ditangani sebelum produksi; jangan buat kunci baru tanpa memahami dampak pada data terenkripsi. Jangan pakai kredensial uji terpapar untuk produksi.
 8. Kasus email nyata memerlukan konfigurasi SMTP yang berfungsi dan akun uji yang dikendalikan penguji. `MAIL_MAILER=log` tidak mengirim email keluar. Tidak perlu membagikan konfigurasi SMTP.
-9. Untuk Google (BB-04, BB-05 dan BB-06), aplikasi dan OAuth client uji perlu dikonfigurasi, termasuk redirect URI yang cocok persis dengan alamat browser, misalnya `http://127.0.0.1:8000/auth/google/callback`. Jika Google dalam mode pengujian, tambahkan akun Google uji sebagai pengguna uji bila diperlukan. Akun yang berhasil masuk harus sudah terdaftar dan aktif di aplikasi dengan email Google yang terverifikasi; Google tidak membuat akun baru otomatis. Jangan kirim URL callback lengkap atau rahasia.
+9. Untuk Google (BB-04, BB-05 dan BB-06), aplikasi dan OAuth client uji perlu dikonfigurasi, termasuk redirect URI yang cocok persis dengan alamat browser, misalnya `http://127.0.0.1:8000/auth/google/callback`. Jika Google dalam mode pengujian, tambahkan akun Google uji sebagai pengguna uji bila diperlukan. Akun yang berhasil masuk harus sudah terdaftar dan aktif di aplikasi dengan email Google yang terverifikasi; Google tidak membuat akun baru otomatis. Penautan pertama memerlukan kata sandi akun lokal. Akun yang sudah tertaut dapat masuk Google langsung. Jangan kirim URL callback lengkap atau rahasia.
 
 ### Peta halaman yang sering dibuka
 
@@ -163,12 +163,10 @@ terdaftar dengan email akun Google uji yang terverifikasi dan belum tertaut ke
 akun Google lain. Gunakan sesi tamu/browser terpisah.
 1. Buka `/masuk` dan pilih **Masuk dengan Google**.
 2. Pilih akun Google uji yang emailnya sesuai; jika diminta, setujui akses.
-3. Tunggu kembali ke aplikasi; periksa halaman dan identitas/peran yang masuk.
-4. Keluar dari aplikasi lalu coba masuk lagi menggunakan akun Google yang sama.
+3. Jika akun belum tertaut, pastikan aplikasi meminta kata sandi akun lokal. Coba kata sandi salah dan pastikan penautan ditolak; lalu masukkan kata sandi akun lokal yang benar. Jangan mencatat atau membagikan kata sandinya.
+4. Periksa halaman dan identitas/peran yang masuk. Keluar dari aplikasi lalu coba masuk lagi menggunakan akun Google yang sama.
 
-**Output diharapkan:** Google mengarahkan kembali ke aplikasi, pelanggan masuk
-ke akunnya yang sudah ada dan diarahkan ke halaman yang sesuai; percobaan ulang
-menggunakan akun yang sama juga berhasil tanpa membuat akun pelanggan kedua.
+**Output diharapkan:** penautan pertama hanya berhasil setelah kata sandi lokal benar; pelanggan masuk ke akunnya yang sudah ada dan diarahkan ke halaman yang sesuai. Percobaan ulang menggunakan Google yang sama berhasil langsung tanpa membuat akun pelanggan kedua.
 Untuk admin, gunakan akun admin uji yang sudah terdaftar dan sesuai email hanya
 jika memang ingin menguji peran admin secara terpisah; tidak terjadi kenaikan
 peran hanya karena masuk lewat Google.

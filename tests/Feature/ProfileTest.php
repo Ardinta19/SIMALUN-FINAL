@@ -182,6 +182,41 @@ class ProfileTest extends TestCase
         Storage::disk('public')->assertExists($user->fresh()->avatar);
     }
 
+    public function test_hapus_avatar_menyimpan_berkas_yang_masih_dipakai_akun_lain(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/shared.jpg', 'gambar');
+        $user = User::factory()->create(['avatar' => 'avatars/shared.jpg']);
+        $other = User::factory()->create(['avatar' => 'avatars/shared.jpg']);
+        $other->delete();
+
+        $this->actingAs($user)->delete(route('profile.avatar.delete'))->assertSessionHas('status', 'avatar-deleted');
+        $this->assertNull($user->fresh()->avatar);
+        Storage::disk('public')->assertExists('avatars/shared.jpg');
+    }
+
+    public function test_hapus_avatar_tidak_menghapus_berkas_di_luar_direktori_avatar(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('catalog/foto.jpg', 'gambar katalog');
+        $user = User::factory()->create(['avatar' => 'catalog/foto.jpg']);
+
+        $this->actingAs($user)->delete(route('profile.avatar.delete'))->assertSessionHas('status', 'avatar-deleted');
+        $this->assertNull($user->fresh()->avatar);
+        Storage::disk('public')->assertExists('catalog/foto.jpg');
+    }
+
+    public function test_hapus_avatar_tidak_bersama_menghapus_berkas_sendiri(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/sendiri.jpg', 'gambar');
+        $user = User::factory()->create(['avatar' => 'avatars/sendiri.jpg']);
+
+        $this->actingAs($user)->delete(route('profile.avatar.delete'))->assertSessionHas('status', 'avatar-deleted');
+        $this->assertNull($user->fresh()->avatar);
+        Storage::disk('public')->assertMissing('avatars/sendiri.jpg');
+    }
+
     public function test_profile_and_address_forms_render_safely_after_non_scalar_retry(): void
     {
         $user = User::factory()->create(['role' => 'customer', 'phone' => '81234567890']);

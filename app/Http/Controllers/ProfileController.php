@@ -99,10 +99,8 @@ class ProfileController extends Controller
             if ($newAvatar) Storage::disk('public')->delete($newAvatar);
             throw $e;
         }
-        if ($newAvatar && $oldAvatar && $oldAvatar !== $newAvatar
-            && preg_match('~^avatars/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$~i', $oldAvatar)
-            && ! \App\Models\User::withTrashed()->where('avatar', $oldAvatar)->exists()) {
-            Storage::disk('public')->delete($oldAvatar);
+        if ($newAvatar && $oldAvatar !== $newAvatar) {
+            $this->deleteUnreferencedAvatar($oldAvatar);
         }
 
         return back()->with('status', 'profile-updated');
@@ -112,13 +110,20 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
-            Storage::disk('public')->delete($user->avatar);
-        }
-
+        $oldAvatar = $user->avatar;
         $user->update(['avatar' => null]);
+        $this->deleteUnreferencedAvatar($oldAvatar);
 
         return back()->with('status', 'avatar-deleted');
+    }
+
+    /** Hapus hanya foto profil yang masih sesuai pola dan tidak dipakai akun lain. */
+    private function deleteUnreferencedAvatar(?string $path): void
+    {
+        if ($path && preg_match('~^avatars/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp)$~i', $path)
+            && ! User::withTrashed()->where('avatar', $path)->exists()) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     public function destroy(Request $request)

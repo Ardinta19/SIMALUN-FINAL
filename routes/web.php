@@ -74,6 +74,11 @@ Route::middleware('guest')->group(function () {
         ->name('auth.google.redirect');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
         ->name('auth.google.callback');
+    Route::get('/auth/google/konfirmasi', [GoogleAuthController::class, 'showConfirmation'])
+        ->name('auth.google.confirm');
+    Route::post('/auth/google/konfirmasi', [GoogleAuthController::class, 'confirmLink'])
+        ->middleware('throttle:5,1')
+        ->name('auth.google.confirm.store');
 
     Route::get('/register', [RegisterController::class, 'showForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])

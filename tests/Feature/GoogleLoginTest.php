@@ -34,7 +34,7 @@ class GoogleLoginTest extends TestCase
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
     }
 
-    public function test_user_terdaftar_bisa_login_via_google_dan_google_id_tertaut(): void
+    public function test_penautan_google_pertama_memerlukan_kata_sandi_lokal(): void
     {
         $user = User::factory()->create([
             'email' => 'pelanggan@gmail.com',
@@ -45,14 +45,92 @@ class GoogleLoginTest extends TestCase
 
         $this->mockGoogleUser('google-abc-123', 'pelanggan@gmail.com');
 
-        $response = $this->get(route('auth.google.callback'));
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.confirm'));
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+        $this->get(route('auth.google.confirm'))->assertOk()->assertSee('pelanggan@gmail.com');
 
+        $this->post(route('auth.google.confirm.store'), ['password' => 'salah'])
+            ->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+
+        $this->post(route('auth.google.confirm.store'), ['password' => 'password'])
+            ->assertRedirect(route('customer.dashboard', absolute: false));
         $this->assertAuthenticatedAs($user);
-        $response->assertRedirect(route('customer.dashboard', absolute: false));
         $this->assertSame('google-abc-123', $user->fresh()->google_id);
-        // Google sudah memverifikasi alamat email itu, jadi akun ditandai
-        // terverifikasi saat tautan dibuat.
         $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->assertNull(session('google_link_pending'));
+    }
+
+    public function test_akun_yang_sudah_tertaut_tetap_bisa_masuk_google_langsung(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $user->forceFill(['google_id' => 'google-abc-123'])->save();
+        $this->mockGoogleUser('google-abc-123', 'pelanggan@gmail.com');
+
+        $this->get(route('auth.google.callback'))->assertRedirect(route('customer.dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull(session('google_link_pending'));
+    }
+
+    public function test_konfirmasi_tidak_dapat_dilewati_dan_sesi_kedaluwarsa_ditolak(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $this->post(route('auth.google.confirm.store'), ['password' => 'password'])
+            ->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->withSession(['google_link_pending' => [
+            'user_id' => $user->id, 'email' => $user->email, 'google_id' => 'google-id', 'expires_at' => now()->subSecond()->timestamp,
+        ]])->post(route('auth.google.confirm.store'), ['password' => 'password'])
+            ->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+    }
+
+    public function test_perubahan_email_sebelum_konfirmasi_membatalkan_penautan(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $this->mockGoogleUser('google-id', 'pelanggan@gmail.com');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.confirm'));
+        $user->update(['email' => 'lain@example.com']);
+        $this->post(route('auth.google.confirm.store'), ['password' => 'password'])->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+    }
+
+    public function test_akun_nonaktif_sebelum_konfirmasi_tidak_dapat_ditautkan(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $this->mockGoogleUser('google-id', 'pelanggan@gmail.com');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.confirm'));
+        $user->forceFill(['is_active' => false])->save();
+        $this->post(route('auth.google.confirm.store'), ['password' => 'password'])->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+    }
+
+    public function test_subjek_google_tidak_dapat_ditautkan_ke_dua_akun(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $other = User::factory()->create();
+        $this->mockGoogleUser('google-id', 'pelanggan@gmail.com');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.confirm'));
+        $other->forceFill(['google_id' => 'google-id'])->save();
+        $this->post(route('auth.google.confirm.store'), ['password' => 'password'])->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
+    }
+
+    public function test_pembatasan_kata_sandi_penautan_berlaku_per_akun(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $this->mockGoogleUser('google-id', 'pelanggan@gmail.com');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.confirm'));
+        \Illuminate\Support\Facades\RateLimiter::increment('google-link:'.$user->id, 60, 5);
+        $this->post(route('auth.google.confirm.store'), ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->google_id);
     }
 
     public function test_email_belum_terdaftar_ditolak_dan_tidak_membuat_akun(): void

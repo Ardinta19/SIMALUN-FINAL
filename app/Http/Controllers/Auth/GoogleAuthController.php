@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Support\Facades\Auth;
@@ -19,8 +24,8 @@ use Laravel\Socialite\Two\InvalidStateException;
  *    (customer daftar lewat form; admin dibuat via `user:create`).
  *  - Role SELALU diambil dari record yang sudah ada di DB, tidak pernah
  *    dari Google — tidak ada celah privilege escalation.
- *  - Pencocokan via google_id, lalu fallback ke email Google yang sudah
- *    terverifikasi. Kalau tidak ketemu → ditolak.
+ *  - Login langsung hanya untuk google_id yang sudah tertaut. Penautan awal
+ *    juga memerlukan kata sandi akun lokal, bukan sekadar email yang cocok.
  *  - Gating is_active tetap berlaku (sama seperti login biasa).
  */
 class GoogleAuthController extends Controller
@@ -30,6 +35,8 @@ class GoogleAuthController extends Controller
      */
     public function redirect()
     {
+        request()->session()->forget('google_link_pending');
+
         return Socialite::driver('google')
             ->scopes(['openid', 'profile', 'email'])
             ->redirect();
@@ -108,30 +115,105 @@ class GoogleAuthController extends Controller
             ]);
         }
 
-        // Tautkan hanya jika masih kosong. Callback lain tidak boleh menimpa
-        // tautan yang dibuat bersamaan oleh subjek Google yang berbeda.
-        // `email_verified_at` ikut diisi: Google sudah membuktikan bahwa akun
-        // itu benar pemilik alamat email tersebut, dan kolom ini sebelumnya
-        // selalu kosong karena pendaftaran lokal tidak memverifikasi email.
         if ($user->google_id === null) {
-            $tautan = ['google_id' => $googleId];
-            if ($user->email_verified_at === null) {
-                $tautan['email_verified_at'] = now();
-            }
+            // Pendaftaran lokal tidak memverifikasi kepemilikan email. Tanpa
+            // bukti kata sandi lokal, pemilik Google bisa masuk ke akun yang
+            // sebenarnya lebih dulu didaftarkan dan dikuasai orang lain.
+            request()->session()->put('google_link_pending', [
+                'user_id' => $user->id,
+                'email' => $email,
+                'google_id' => $googleId,
+                'expires_at' => now()->addMinutes(5)->timestamp,
+            ]);
 
-            User::whereKey($user->id)->whereNull('google_id')->update($tautan);
-            $user->refresh();
-            if ($user->google_id !== $googleId || ! $user->is_active) {
-                return redirect()->route('login')->withErrors([
-                    'google' => 'Akun tidak dapat ditautkan. Silakan masuk dengan metode yang sebelumnya digunakan.',
-                ]);
-            }
+            return redirect()->route('auth.google.confirm');
         }
 
+        request()->session()->forget('google_link_pending');
         Auth::login($user, remember: true);
         request()->session()->regenerate();
 
         return $this->redirectByRole($user->role);
+    }
+
+    /** Halaman ini hanya tersedia sesudah callback Google yang sah. */
+    public function showConfirmation(Request $request)
+    {
+        $pending = $this->pendingLink($request);
+        if ($pending === null) {
+            return redirect()->route('login')->withErrors(['google' => 'Sesi penautan Google berakhir. Mulai lagi dari halaman masuk.']);
+        }
+
+        return response()->view('auth.google-confirm', ['email' => $pending['email']])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function confirmLink(Request $request)
+    {
+        $pending = $this->pendingLink($request);
+        if ($pending === null) {
+            return redirect()->route('login')->withErrors(['google' => 'Sesi penautan Google berakhir. Mulai lagi dari halaman masuk.']);
+        }
+
+        $data = $request->validate(['password' => ['required', 'string', 'max:1024']]);
+        // Per akun selain throttle IP pada rute: pergantian alamat IP tidak
+        // langsung mereset jumlah percobaan kata sandi untuk akun yang sama.
+        $key = 'google-link:'.$pending['user_id'];
+        // Hitung sebelum memeriksa hash agar permintaan bersamaan tidak semua
+        // melewati pemeriksaan batas sebelum salah satunya dicatat.
+        if (RateLimiter::increment($key, 60) > 5) {
+            return back()->withErrors(['password' => 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.']);
+        }
+
+        try {
+            $user = DB::transaction(function () use ($pending, $data) {
+                $user = User::whereKey($pending['user_id'])->lockForUpdate()->first();
+                if (! $user || ! $user->is_active
+                    || strtolower((string) $user->email) !== $pending['email']
+                    || ($user->google_id !== null && $user->google_id !== $pending['google_id'])
+                    || ! Hash::check($data['password'], $user->password)) {
+                    return null;
+                }
+
+                if ($user->google_id === null) {
+                    $user->google_id = $pending['google_id'];
+                    if ($user->email_verified_at === null) $user->email_verified_at = now();
+                    $user->save();
+                }
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Subjek Google mungkin ditautkan akun lain secara bersamaan,
+            // termasuk akun yang sudah dihapus secara lunak.
+            $user = null;
+        }
+
+        if (! $user) {
+            return back()->withErrors(['password' => 'Penautan tidak dapat dilanjutkan. Periksa kata sandi atau mulai lagi dari halaman masuk.']);
+        }
+
+        RateLimiter::clear($key);
+        $request->session()->forget('google_link_pending');
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        return $this->redirectByRole($user->role);
+    }
+
+    /** @return array{user_id: int, email: string, google_id: string, expires_at: int}|null */
+    private function pendingLink(Request $request): ?array
+    {
+        $pending = $request->session()->get('google_link_pending');
+        if (! is_array($pending) || ! isset($pending['user_id'], $pending['email'], $pending['google_id'], $pending['expires_at'])
+            || ! is_int($pending['user_id']) || ! is_string($pending['email']) || $pending['email'] === ''
+            || ! is_string($pending['google_id']) || $pending['google_id'] === '' || ! is_int($pending['expires_at'])
+            || $pending['expires_at'] <= now()->timestamp) {
+            $request->session()->forget('google_link_pending');
+            return null;
+        }
+
+        return $pending;
     }
 
     /**
