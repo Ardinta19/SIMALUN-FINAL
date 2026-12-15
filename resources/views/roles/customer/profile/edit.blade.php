@@ -325,7 +325,7 @@ $oldText = function (string $key, $fallback = '') {
 
                 <div>
                     <label class="field-label" for="profile-email">Email <span style="font-weight:600;color:var(--ink-lt)">(opsional)</span></label>
-                    <input placeholder="Contoh: nama@email.com" autocomplete="email" type="email" id="profile-email" name="email"
+                    <input placeholder="Contoh: nama@email.com" autocomplete="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" id="profile-email" name="email"
                            class="field-input {{ $errors->has('email') ? 'is-error' : '' }}"
                            value="{{ $oldText('email', $user->email) }}" @error('email') aria-invalid="true" @enderror>
                     @error('email') <div class="field-error" role="alert">{{ $message }}</div> @enderror

@@ -472,7 +472,7 @@ $oldText = function (string $key, $fallback = '') {
               type="email" id="email" name="email" aria-describedby="err-email"
               @error('email') aria-invalid="true" @enderror
               placeholder="Contoh: nama@email.com (opsional)"
-              value="{{ $oldText('email') }}" autocomplete="email" inputmode="email">
+              value="{{ $oldText('email') }}" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
           </div>
           @error('email')<div class="form-error show" role="alert">{{ $message }}</div>@enderror
           <div class="form-error" aria-live="polite" id="err-email"></div>

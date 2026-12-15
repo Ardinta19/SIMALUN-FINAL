@@ -92,6 +92,11 @@ html, body {
 @keyframes flower-float{from{transform:translateY(0) rotate(0)}to{transform:translateY(-14px) rotate(20deg)}}
 #btn-back,.pw-toggle,#btn-login,.btn-google{min-width:44px;min-height:44px}
 .pw-toggle[hidden]{display:none}
+.login-identifier-modes{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0 0 .55rem}
+.login-identifier-modes span{color:#fff;font-size:var(--bk-fs-xs);font-weight:700}
+.login-identifier-modes[hidden]{display:none}
+.login-identifier-modes button{min-height:44px;padding:.4rem .85rem;border:1px solid rgba(255,255,255,.72);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.login-identifier-modes button[aria-pressed="true"]{background:#fff;color:#541526}
 #password{padding-right:3.5rem}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#brand-logo,.ambient-flower,#drum-spin-ring,#drum-wrap::after,#btn-login::before{animation:none!important}}
@@ -188,6 +193,11 @@ $oldText = function (string $key, $fallback = '') {
       {{-- Identifier: Email or Phone --}}
       <div class="form-group">
         <label class="form-label" for="identifier">Email / no. HP</label>
+        <div class="login-identifier-modes" data-identifier-modes role="group" aria-label="Pilih papan ketik untuk masuk" hidden>
+          <span aria-hidden="true">Papan ketik:</span>
+          <button type="button" data-identifier-mode="email" aria-pressed="false" aria-controls="identifier">Email</button>
+          <button type="button" data-identifier-mode="tel" aria-pressed="false" aria-controls="identifier">Nomor HP</button>
+        </div>
         <div class="input-wrap">
           <span class="input-icon" id="identifier-icon" aria-hidden="true"><span data-identifier-glyph="email">@include('layouts.component._icon', ['name' => 'mail', 'size' => 20])</span><span data-identifier-glyph="phone" hidden>@include('layouts.component._icon', ['name' => 'phone', 'size' => 20])</span></span>
           <input
@@ -201,6 +211,8 @@ $oldText = function (string $key, $fallback = '') {
             value="{{ $oldText('identifier') }}"
             autocomplete="username"
             inputmode="text"
+            autocapitalize="none"
+            spellcheck="false"
           >
         </div>
         @error('identifier')
@@ -278,7 +290,7 @@ $oldText = function (string $key, $fallback = '') {
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-  /* The icon is decorative; keep a text keyboard for emails beginning with digits. */
+  /* The icon is decorative and does not choose the keyboard. */
   const identEl = document.getElementById('identifier');
   const identIcon = document.getElementById('identifier-icon');
   identEl.addEventListener('input', function(){
@@ -346,6 +358,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @include('layouts.component._form_controls')
+<script src="{{ asset('js/berkah-login-keyboard.js') }}?v={{ file_exists(public_path('js/berkah-login-keyboard.js')) ? filemtime(public_path('js/berkah-login-keyboard.js')) : '1' }}" defer></script>
 <script src="{{ asset('js/berkah-login-splash.js') }}?v={{ file_exists(public_path('js/berkah-login-splash.js')) ? filemtime(public_path('js/berkah-login-splash.js')) : '1' }}"></script>
 @include('layouts.component._ui_kit')
 </body>

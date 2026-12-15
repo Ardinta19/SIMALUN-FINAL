@@ -45,6 +45,8 @@ $oldText = function (string $key, $fallback = '') {
                         value="{{ $oldText('email', $email ?? '') }}"
                         autocomplete="email"
                         inputmode="email"
+                        autocapitalize="none"
+                        spellcheck="false"
                         required
                         placeholder="Contoh: nama@email.com"
                         @error('email') aria-invalid="true" aria-describedby="reset-email-error" @enderror
@@ -146,6 +148,8 @@ $oldText = function (string $key, $fallback = '') {
                         value="{{ $oldText('email') }}"
                         autocomplete="email"
                         inputmode="email"
+                        autocapitalize="none"
+                        spellcheck="false"
                         required
                         placeholder="Contoh: nama@email.com"
                         @error('email') aria-invalid="true" aria-describedby="recovery-email-error" @enderror

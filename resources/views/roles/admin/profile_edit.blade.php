@@ -104,7 +104,7 @@
 
                 <div class="adm-field">
                     <label for="email">Alamat email <span class="adm-req">(wajib)</span></label>
-                    <input type="email" id="email" name="email" autocomplete="email" required
+                    <input type="email" inputmode="email" autocapitalize="none" spellcheck="false" id="email" name="email" autocomplete="email" required
                            placeholder="Contoh: nama@email.com"
                            value="{{ $oldText('email', $user->email) }}"
                            aria-describedby="email-hint"
