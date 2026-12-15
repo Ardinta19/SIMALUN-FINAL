@@ -46,7 +46,7 @@ class ScrambleNumbersTest extends TestCase
         $this->assertStringContainsString("node.setAttribute('aria-live', 'off')", $js);
         // Urutan akhir: pengumuman dinyalakan dulu, teks final ditulis sesudahnya.
         $this->assertMatchesRegularExpression(
-            "/if \(live && live !== 'off'\) node\.setAttribute\('aria-live', live\);\s*node\.textContent = target;/s",
+            "/if \(live && live !== 'off' && node\.getAttribute\('aria-live'\) === 'off'\) node\.setAttribute\('aria-live', live\);\s*node\.textContent = target;/s",
             $js,
             'Satu perubahan teks = satu pengumuman.'
         );

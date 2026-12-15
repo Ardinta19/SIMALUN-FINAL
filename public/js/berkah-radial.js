@@ -24,6 +24,9 @@
        mengambil busur pertama; sekarang setiap busur mendapat keadaan,
        pendengar, dan geometrinya sendiri, dan membuka satu menutup yang lain. */
     const registry = [];
+    // Setiap busur memiliki kuncinya sendiri: toggle penutupan busur lama
+    // tidak boleh membuka gulir saat busur lain baru saja dibuka.
+    const frozenMenus = new Set();
 
     const setup = menu => {
         const summary = menu.querySelector('summary');
@@ -246,11 +249,17 @@
            berubah, dan tanpa penanda ini busur yang sedang terbuka bisa
            kehilangan kunci gulirnya. */
         const freezeScroll = frozen => {
-            document.documentElement.classList.toggle('bk-scroll-frozen', !!frozen);
+            if (frozen) frozenMenus.add(menu);
+            else frozenMenus.delete(menu);
+            const root = document.documentElement;
+            const radialLocked = frozenMenus.size > 0;
+            root.classList.toggle('bk-scroll-frozen', radialLocked);
+            const sheetLocked = root.classList.contains('fc-scroll-lock') || document.body.classList.contains('fc-scroll-lock');
             const lenis = lenisCore();
             if (!lenis || typeof lenis.stop !== 'function') return;
             try {
-                frozen ? lenis.stop() : lenis.start();
+                if (radialLocked || sheetLocked) lenis.stop();
+                else if (typeof lenis.start === 'function') lenis.start();
             } catch (error) {
                 /* Lenis versi lain: biarkan gulir asli berjalan. */
             }
@@ -385,6 +394,9 @@
             // itu membatalkan penutupan dan mengembalikan seluruh tujuan.
             if (closing) {
                 closing = false;
+                // close() sudah melepas kunci; pembatalan menutup harus
+                // menguncinya lagi sebelum busur kembali terbuka penuh.
+                freezeScroll(true);
                 if (timeline) timeline.kill();
                 timeline = gsapCore().timeline({ onComplete: settle });
                 timeline.to(items, {

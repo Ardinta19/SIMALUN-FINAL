@@ -966,6 +966,14 @@ body.bk-experience {
         animation: none;
     }
 
+    /* Preferensi dapat berubah setelah JS membuat salinan; jangan biarkan
+       konten yang diam terpotong tanpa cara menggulirnya. */
+    .bk-ribbon.is-running .bk-ribbon__viewport {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
     .bk-ribbon__link {
         transition: none;
     }

@@ -161,11 +161,12 @@
        Kunci scroll (tanpa lompatan)
        ================================================================ */
 
-    var lock = { count: 0, y: 0, htmlBehavior: '' };
+    var lock = { count: 0, y: 0, htmlBehavior: '', generation: 0 };
 
     function lockScroll() {
         lock.count += 1;
         if (lock.count > 1) return;
+        lock.generation += 1;
         var body = document.body;
         /* Simpan posisi gulir dari sumber mana pun yang tersedia. Di sebagian
            peramban ponsel `window.pageYOffset` bernilai 0 ketika <html> sudah
@@ -189,6 +190,7 @@
         if (lock.count > 0) return;
         var body = document.body;
         var y = lock.y;
+        var generation = lock.generation;
         lock.y = 0;
         body.classList.remove('fc-scroll-lock');
         body.style.position = '';
@@ -211,7 +213,9 @@
            yang berjalan asinkron, jadi Lenis dinyalakan lebih dulu di sini. */
         if (lenis) {
             try {
-                if (lenis.isStopped && typeof lenis.start === 'function') lenis.start();
+                // Busur radial dapat tetap terbuka ketika sheet ditutup.
+                // Jangan lepas kuncinya hanya untuk memulihkan posisi sheet.
+                if (lenis.isStopped && !root.classList.contains('bk-scroll-frozen') && typeof lenis.start === 'function') lenis.start();
             } catch (e) { /* versi Lenis lain: lanjutkan dengan gulir asli */ }
         }
 
@@ -233,8 +237,10 @@
                dan dua frame kemudian; kalau peramban masih menahan posisi di 0,
                pasang ulang. Tanpa ini pengguna tetap melihat halaman di atas. */
             window.requestAnimationFrame(function () {
+                if (lock.count > 0 || lock.generation !== generation) return;
                 if (Math.abs((window.pageYOffset || 0) - y) > 2) apply();
                 window.requestAnimationFrame(function () {
+                    if (lock.count > 0 || lock.generation !== generation) return;
                     if (Math.abs((window.pageYOffset || 0) - y) > 2) apply();
                 });
             });

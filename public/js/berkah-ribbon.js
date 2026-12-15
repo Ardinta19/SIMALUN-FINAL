@@ -81,28 +81,33 @@
             copies += 1;
         }
 
-        /* Susun salinan: minimal dua, lalu tambah dua-dua sampai lebih lebar
-           dari dua layar. Jumlahnya selalu genap supaya sambungan -100/N %
-           jatuh tepat di awal salinan yang sama. */
+        /* Susun sedikitnya dua salinan, lalu tambah sampai cukup lebar.
+           Jumlah grup di track adalah salinan PLUS grup asli. */
         function build() {
             while (copies < 2) addCopy();
             while (copies + 2 <= MAX_COPIES && track.scrollWidth < viewport.clientWidth * 2) {
                 addCopy();
                 addCopy();
             }
-            if (copies % 2 !== 0) addCopy();
         }
 
         function measure() {
-            var cycle = track.scrollWidth / copies; // lebar satu salinan
+            var groups = copies + 1; // grup asli ikut memenuhi lebar track
+            var cycle = track.scrollWidth / groups;
             var seconds = Math.max(12, Math.round(cycle / SPEED));
-            track.style.setProperty('--bk-ribbon-shift', (-100 / copies).toFixed(4) + '%');
+            track.style.setProperty('--bk-ribbon-shift', (-100 / groups).toFixed(4) + '%');
             track.style.setProperty('--bk-ribbon-duration', seconds + 's');
+
+            // Jika batas salinan belum mencukupi layar yang sangat lebar,
+            // lebih aman tampil statis daripada menyisakan celah kosong.
+            var enough = viewport.clientWidth > 0 && cycle > 0
+                && track.scrollWidth - cycle >= viewport.clientWidth;
+            bar.classList.toggle('is-running', enough);
+            bar.classList.toggle('is-static', !enough);
         }
 
         build();
         measure();
-        bar.classList.add('is-running');
 
         /* ── Jeda & lanjut ────────────────────────────────────────────────── */
         var timer = null;
@@ -147,7 +152,12 @@
                 resumeLater();
             }
         });
-        bar.addEventListener('click', pause);
+        bar.addEventListener('click', function () {
+            // click datang setelah pointerup pada layar sentuh. Menjadwalkan
+            // ulang di sini mencegah jeda pointerup dibatalkan selamanya.
+            pause();
+            resumeLater();
+        });
         bar.addEventListener('focusin', function () {
             focusInside = true;
             pause();
@@ -158,18 +168,19 @@
         });
 
         /* ── Hemat tenaga saat tidak terlihat ─────────────────────────────── */
-        document.addEventListener('visibilitychange', function () {
-            if (document.hidden) {
-                bar.classList.add('is-offscreen');
-            } else {
-                bar.classList.remove('is-offscreen');
-            }
-        });
+        var inViewport = true;
+        function syncVisibility() {
+            bar.classList.toggle('is-offscreen', document.hidden || !inViewport);
+        }
+        document.addEventListener('visibilitychange', syncVisibility);
+        syncVisibility();
 
         if ('IntersectionObserver' in window) {
             var observer = new IntersectionObserver(function (entries) {
                 for (var i = 0; i < entries.length; i += 1) {
-                    bar.classList.toggle('is-offscreen', !entries[i].isIntersecting);
+                    if (entries[i].target !== bar) continue;
+                    inViewport = entries[i].isIntersecting;
+                    syncVisibility();
                 }
             }, { rootMargin: '120px 0px' });
             observer.observe(bar);
@@ -181,10 +192,7 @@
             if (resizeTimer) window.clearTimeout(resizeTimer);
             resizeTimer = window.setTimeout(function () {
                 resizeTimer = null;
-                if (track.scrollWidth < viewport.clientWidth * 2 && copies + 2 <= MAX_COPIES) {
-                    addCopy();
-                    addCopy();
-                }
+                build();
                 measure();
             }, 160);
         }, { passive: true });

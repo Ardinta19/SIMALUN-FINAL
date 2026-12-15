@@ -167,3 +167,44 @@ test('tombol kembali normal jika pointer dilepas di luar, tanpa listener ganda s
     assert.deepEqual(tweens.filter(t => t.el === button).map(t => t.opts.scale), [0.965, 1]);
     dom.window.close();
 });
+
+test('fallback splash memulihkan aria dan tabindex awal termasuk tombol kembali', () => {
+    const { dom, window } = splashSetup();
+    const doc = window.document;
+    const page = doc.querySelector('#page');
+    const back = doc.querySelector('#btn-back');
+    page.setAttribute('aria-hidden', 'false');
+    back.setAttribute('aria-hidden', 'true');
+    back.setAttribute('tabindex', '');
+    window.eval(splashJs);
+    assert.equal(back.getAttribute('tabindex'), '-1');
+    doc.querySelector('.bk-splash__skip').click();
+    assert.equal(page.getAttribute('aria-hidden'), 'false');
+    assert.equal(back.getAttribute('aria-hidden'), 'true');
+    assert.equal(back.getAttribute('tabindex'), '');
+    assert.equal(doc.activeElement, page);
+    assert.equal(page.hasAttribute('tabindex'), false);
+    dom.window.close();
+});
+
+test('splash mempertahankan inert asli dan tidak mencuri fokus yang sudah berpindah', () => {
+    const { dom, window } = splashSetup();
+    Object.defineProperty(window.HTMLElement.prototype, 'inert', {
+        configurable: true,
+        get() { return this.hasAttribute('inert'); },
+        set(value) { this.toggleAttribute('inert', value); },
+    });
+    const doc = window.document;
+    const back = doc.querySelector('#btn-back');
+    const page = doc.querySelector('#page');
+    back.inert = true;
+    const other = doc.createElement('button');
+    doc.body.appendChild(other);
+    window.eval(splashJs);
+    other.focus();
+    window.__bkCloseLoginSplash();
+    assert.equal(back.inert, true);
+    assert.equal(page.inert, false);
+    assert.equal(doc.activeElement, other);
+    dom.window.close();
+});

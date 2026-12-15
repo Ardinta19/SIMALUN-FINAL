@@ -2416,3 +2416,14 @@ Gunakan tabel ini hanya untuk memindahkan catatan dari panduan sebelum penomoran
 | BB-91 | [BB-87](#bb-87) | Tema dan dialog dengan pilihan pengguna |
 
 </details>
+
+### Pemeriksaan tambahan animasi dan aksesibilitas (belum merupakan hasil uji)
+
+Lakukan setelah lingkungan dan data uji aman disiapkan. Periksa di browser desktop serta Android/iOS jika tersedia, dan catat perangkat/browser yang benar-benar dipakai:
+
+1. Ubah jumlah produk dan nilai keranjang cepat berulang kali; angka akhir harus sesuai hitungan terakhir. Ulangi sambil berpindah tab, kembali dengan Back/Forward, dan mengubah preferensi pengurangan gerak. Dengan pembaca layar, pastikan pengumuman nilai akhir tetap berfungsi tanpa membaca digit acak berulang.
+2. Pada lebar ponsel, coba buka/tutup busur navigasi dan sheet pilihan secara cepat atau berurutan, termasuk membatalkan penutupan busur. Selama salah satunya masih mengunci, halaman belakang tidak boleh bergerak; setelah semua ditutup, posisi dan gulir harus normal. Ulangi di beberapa posisi halaman dan saat rotasi layar.
+3. Amati pita katalog melewati sambungannya, ketuk lalu lepaskan dan tunggu dua detik; fokus atau kursor yang masih berada di atas pita harus mempertahankan jeda. Uji perpindahan tab dan pita di luar viewport, lebar layar ekstrem, serta perubahan reduced motion saat halaman sudah terbuka. Periksa semua isi tetap dapat dibaca atau digeser.
+4. Pada splash login, coba tombol Lewati, Escape, timeout animasi yang gagal, serta navigasi keyboard. Fokus tidak boleh hilang setelah splash ditutup atau berpindah lagi jika pengguna sudah memilih elemen lain; form dan tombol kembali harus dapat dipakai. Periksa dengan teknologi bantu dan pastikan keyboard ponsel tidak terbuka hanya karena splash selesai.
+
+Ini skenario uji yang masih diperlukan, bukan klaim hasil nyata. Jangan gunakan database lama untuk pengujian perubahan data sebelum backup dan isolasi disepakati.

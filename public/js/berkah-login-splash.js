@@ -23,29 +23,41 @@
     var inertTargets = [document.getElementById('page'), document.getElementById('btn-back')].filter(Boolean);
 
     var supportsInert = 'inert' in HTMLElement.prototype;
+    var savedTargets = new Map();
+    var savedTabs = new Map();
 
     function setInert(on) {
+        if (!on) {
+            savedTargets.forEach(function (saved, node) {
+                if (supportsInert) node.inert = saved;
+                else if (saved === null) node.removeAttribute('aria-hidden');
+                else node.setAttribute('aria-hidden', saved);
+            });
+            savedTabs.forEach(function (saved, item) {
+                if (saved === null) item.removeAttribute('tabindex');
+                else item.setAttribute('tabindex', saved);
+            });
+            savedTargets.clear();
+            savedTabs.clear();
+            return;
+        }
         inertTargets.forEach(function (node) {
             if (supportsInert) {
-                node.inert = on;
+                savedTargets.set(node, node.inert);
+                node.inert = true;
                 return;
             }
-            /* Fallback browser lama: sembunyikan dari AT + matikan tab. */
-            if (on) {
-                node.setAttribute('aria-hidden', 'true');
-                Array.prototype.forEach.call(node.querySelectorAll('a, button, input, select, textarea, [tabindex]'), function (item) {
-                    item.setAttribute('data-splash-tabindex', item.getAttribute('tabindex') || '');
-                    item.setAttribute('tabindex', '-1');
-                });
-            } else {
-                node.removeAttribute('aria-hidden');
-                Array.prototype.forEach.call(node.querySelectorAll('[data-splash-tabindex]'), function (item) {
-                    var saved = item.getAttribute('data-splash-tabindex');
-                    item.removeAttribute('data-splash-tabindex');
-                    if (saved) item.setAttribute('tabindex', saved);
-                    else item.removeAttribute('tabindex');
-                });
-            }
+            /* Fallback browser lama: sembunyikan dari AT + matikan tab,
+               termasuk target yang dirinya sendiri adalah tombol. */
+            savedTargets.set(node, node.getAttribute('aria-hidden'));
+            node.setAttribute('aria-hidden', 'true');
+            var selector = 'a, button, input, select, textarea, [tabindex]';
+            var items = Array.prototype.slice.call(node.querySelectorAll(selector));
+            if (node.matches(selector)) items.unshift(node);
+            items.forEach(function (item) {
+                if (!savedTabs.has(item)) savedTabs.set(item, item.getAttribute('tabindex'));
+                item.setAttribute('tabindex', '-1');
+            });
         });
     }
 
@@ -68,7 +80,19 @@
             if (gsap) gsap.killTweensOf(splash);
         } catch (error) { /* lanjutkan pemulihan */ }
         timeline = null;
+        var focusWasInSplash = splash.contains(document.activeElement);
         setInert(false);
+        if (focusWasInSplash) {
+            // Fokus tidak boleh hilang bersama tombol Lewati. Fokuskan wadah,
+            // bukan input, supaya keyboard ponsel tidak terbuka otomatis.
+            var page = document.getElementById('page');
+            if (page && !page.inert && page.getAttribute('aria-hidden') !== 'true') {
+                var hadTabindex = page.hasAttribute('tabindex');
+                if (!hadTabindex) page.setAttribute('tabindex', '-1');
+                try { page.focus({ preventScroll: true }); } catch (e) { page.focus(); }
+                if (!hadTabindex) page.removeAttribute('tabindex');
+            }
+        }
         removeSplash();
         delete window.__bkCloseLoginSplash;
     }
