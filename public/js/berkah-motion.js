@@ -49,6 +49,10 @@
         lenis: null,
         triggers: [],
         ticker: null,
+        cleanupLenis: null,
+        pressInitialized: false,
+        contentListenerBound: false,
+        pageEntered: false,
         started: false
     };
 
@@ -98,10 +102,9 @@
     }
 
     /* ── 1. Lenis: gulir halus ────────────────────────────────────────────────
-       Hanya roda mouse dan trackpad. Sentuhan dibiarkan sepenuhnya pada
-       peramban (lihat alasan di konfigurasi di bawah). Elemen bertanda
-       [data-lenis-prevent] (sheet, tabel bergulir, sidebar, strip mendatar)
-       tetap memakai gulir aslinya sendiri. */
+       Roda mouse, trackpad dan sentuhan memakai konfigurasi di bawah.
+       Elemen bertanda [data-lenis-prevent] (sheet, tabel bergulir, sidebar,
+       strip mendatar) tetap memakai gulir aslinya sendiri. */
 
     function scrollLocked() {
         return document.documentElement.classList.contains('fc-scroll-lock')
@@ -130,6 +133,19 @@
         each(document.querySelectorAll(SCROLL_REGIONS), function (el) {
             el.setAttribute('data-lenis-prevent', '');
         });
+    }
+
+    function destroyLenis() {
+        if (state.cleanupLenis) state.cleanupLenis();
+        state.cleanupLenis = null;
+        if (state.ticker && window.gsap) window.gsap.ticker.remove(state.ticker);
+        state.ticker = null;
+        var lenis = state.lenis;
+        state.lenis = null;
+        if (lenis) {
+            try { lenis.destroy(); } catch (error) { /* jangan blokir navigasi */ }
+        }
+        root.classList.remove('bk-lenis');
     }
 
     function initLenis() {
@@ -164,6 +180,16 @@
                 autoRaf: false
             });
             state.lenis = lenis;
+            // Juga aman bila inisialisasi berhenti sebelum semua listener ada.
+            state.cleanupLenis = function () {
+                if (watcher) watcher.disconnect();
+                if (reviveIfStuck) {
+                    document.removeEventListener('pointerdown', reviveIfStuck);
+                    document.removeEventListener('touchstart', reviveIfStuck);
+                    document.removeEventListener('visibilitychange', reviveIfStuck);
+                }
+                if (onAnchorClick) document.removeEventListener('click', onAnchorClick);
+            };
             root.classList.add('bk-lenis');
             markScrollRegions();
 
@@ -198,6 +224,7 @@
             var watcher = new MutationObserver(syncLock);
             watcher.observe(root, { attributes: true, attributeFilter: ['class'] });
             watcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            syncLock();
 
             /* Jaring pengaman. Bila Lenis pernah dihentikan (sheet, busur
                menu, dialog) lalu tidak pernah dinyalakan kembali, semua gulir
@@ -220,7 +247,8 @@
             /* Tautan jangkar di dalam halaman memakai gulir halus yang sama.
                Tautan "lompat ke isi" tidak disentuh: fokus keyboard harus
                tetap berpindah seperti perilaku asli peramban. */
-            document.addEventListener('click', function (event) {
+            var onAnchorClick = function (event) {
+                if (state.lenis !== lenis) return;
                 /* Ctrl/Cmd/Shift/Alt + klik berarti "buka di tab/jendela
                    baru"; klik tengah bukan urusan kita; dan bila skrip lain
                    sudah menangani klik ini, jangan diambil alih. */
@@ -228,7 +256,7 @@
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
                 if (!link) return;
-                if (link.classList.contains('adm-skip') || link.classList.contains('skip-link')) return;
+                if (link.classList.contains('adm-skip') || link.classList.contains('skip-link') || link.classList.contains('bk-skip-link')) return;
                 if (link.hasAttribute('download')) return;
                 if (link.target && link.target !== '_self') return;
                 var hash = link.getAttribute('href');
@@ -243,10 +271,11 @@
                 event.preventDefault();
                 lenis.scrollTo(target, { offset: -84 });
                 if (history.replaceState) history.replaceState(null, '', hash);
-            });
+            };
+            document.addEventListener('click', onAnchorClick);
         } catch (error) {
-            /* Gulir asli tetap dipakai bila Lenis gagal dimuat. */
-            state.lenis = null;
+            /* Lepas juga inisialisasi parsial agar gulir asli tetap berfungsi. */
+            destroyLenis();
         }
     }
 
@@ -321,7 +350,7 @@
            mode hemat data mematikannya lebih dulu. */
 
     function initPageEnter() {
-        if (!motionOn() || saveData || !window.gsap) return;
+        if (!motionOn() || saveData || !window.gsap || state.pageEntered) return;
         if (root.hasAttribute('data-bk-no-page-enter')) return;
 
         var page = document.getElementById('page') || document.querySelector('main');
@@ -349,6 +378,7 @@
         }).slice(0, 4);
 
         if (!blocks.length) return;
+        state.pageEntered = true;
 
         window.gsap.from(blocks, {
             opacity: 0,
@@ -394,24 +424,36 @@
        kembali. Hanya transform, tanpa menggeser tata letak. */
 
     function initPress() {
-        if (!motionOn()) return;
+        if (!motionOn() || state.pressInitialized) return;
         var gsap = window.gsap;
         if (!gsap) return;
+        state.pressInitialized = true;
+        var pressed = new Map();
 
         document.addEventListener('pointerdown', function (event) {
+            if (!motionOn()) return;
             var el = event.target.closest ? event.target.closest('[data-bk-press]') : null;
             if (!el) return;
+            pressed.set(event.pointerId, el);
             gsap.to(el, { scale: 0.965, duration: 0.12, ease: 'power2.out', overwrite: true });
         }, { passive: true });
 
         var release = function (event) {
-            var el = event.target.closest ? event.target.closest('[data-bk-press]') : null;
+            // Pointer dapat dilepas di luar tombol; gunakan elemen awal.
+            var el = pressed.get(event.pointerId);
             if (!el) return;
-            gsap.to(el, { scale: 1, duration: 0.34, ease: 'elastic.out(1, 0.55)', overwrite: true });
+            pressed.delete(event.pointerId);
+            if (!motionOn()) gsap.set(el, { scale: 1, overwrite: true });
+            else gsap.to(el, { scale: 1, duration: 0.34, ease: 'elastic.out(1, 0.55)', overwrite: true });
+        };
+        var releaseAll = function () {
+            pressed.forEach(function (el) { gsap.set(el, { scale: 1, overwrite: true }); });
+            pressed.clear();
         };
         document.addEventListener('pointerup', release, { passive: true });
         document.addEventListener('pointercancel', release, { passive: true });
-        document.addEventListener('pointerleave', release, { passive: true });
+        window.addEventListener('blur', releaseAll);
+        window.addEventListener('pagehide', releaseAll);
     }
 
     /* ── 5. Micro-interaction: kartu katalog sedikit mengikuti kursor ───────
@@ -515,7 +557,10 @@
             initLenis();
         }
 
-        document.addEventListener('bk:content-updated', refresh);
+        if (!state.contentListenerBound) {
+            document.addEventListener('bk:content-updated', refresh);
+            state.contentListenerBound = true;
+        }
     }
 
     function refresh() {
@@ -535,23 +580,15 @@
 
     /* Lenis dilepas saat halaman ditinggalkan agar tidak menahan memori. */
     window.addEventListener('pagehide', function () {
-        if (state.ticker && window.gsap) window.gsap.ticker.remove(state.ticker);
-        if (state.lenis) state.lenis.destroy();
-        state.lenis = null;
-        state.ticker = null;
+        destroyLenis();
         state.started = false;
     });
 
     if (reduceQuery && reduceQuery.addEventListener) {
         reduceQuery.addEventListener('change', function () {
             if (!prefersReduced() || !state.lenis) return;
-            /* Ticker harus dilepas lebih dulu: tanpa itu ia terus memanggil
-               raf() pada instance Lenis yang sudah dihancurkan. */
-            if (state.ticker && window.gsap) window.gsap.ticker.remove(state.ticker);
-            state.ticker = null;
-            state.lenis.destroy();
-            state.lenis = null;
-            root.classList.remove('bk-lenis');
+            /* Lepas ticker, pengamat dan listener sebelum instance dihancurkan. */
+            destroyLenis();
         });
     }
 

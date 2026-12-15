@@ -7,6 +7,7 @@ use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -95,6 +96,29 @@ class SearchExperienceTest extends TestCase
         $this->getJson(route('search.suggest', ['scope' => 'pesanan', 'q' => 'BK-261127']))
             ->assertOk()
             ->assertJsonPath('total', 0);
+    }
+
+    public function test_pola_menyerupai_sql_dalam_saran_pesanan_diperlakukan_sebagai_nilai(): void
+    {
+        $pemilik = User::factory()->create(['role' => 'customer']);
+        $lain = User::factory()->create(['role' => 'customer']);
+        $order = RentalOrder::create([
+            'reference' => 'BK-PRIVAT-001', 'customer_id' => $lain->id, 'confirmation_deadline' => now()->addDay(),
+        ]);
+        $input = "' OR 1=1 -- ";
+        // Controller memang memangkas spasi tepi sebelum menyusun binding.
+        $nilai = '%'.trim($input).'%';
+        $kueri = [];
+        DB::listen(function ($query) use (&$kueri) { $kueri[] = $query; });
+
+        $this->actingAs($pemilik)->getJson(route('search.suggest', ['scope' => 'pesanan', 'q' => $input]))
+            ->assertOk()->assertJsonPath('total', 0)->assertDontSee($order->reference);
+
+        $cocok = collect($kueri)->first(fn ($query) => str_contains(strtolower($query->sql), 'rental_orders')
+            && in_array($nilai, $query->bindings, true));
+        $this->assertNotNull($cocok, 'Pola pencarian tidak ditemukan dalam binding kueri pesanan.');
+        $this->assertStringNotContainsString(trim($input), $cocok->sql);
+        $this->assertStringContainsString('?', $cocok->sql);
     }
 
     public function test_salah_ketik_dikoreksi_dan_ditulis_terus_terang(): void

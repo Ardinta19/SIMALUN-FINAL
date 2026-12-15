@@ -49,10 +49,10 @@
         });
     }
 
-    setInert(true);
-
     function removeSplash() {
         splash.classList.add('is-leaving');
+        splash.style.transition = 'opacity .4s ease';
+        splash.style.opacity = '0';
         window.setTimeout(function () {
             if (splash.parentNode) splash.parentNode.removeChild(splash);
         }, 480);
@@ -62,9 +62,20 @@
         if (done) return;
         done = true;
         detachHandlers();
+        // Kegagalan animasi tidak boleh menghalangi pemulihan interaksi.
+        try {
+            if (timeline) timeline.kill();
+            if (gsap) gsap.killTweensOf(splash);
+        } catch (error) { /* lanjutkan pemulihan */ }
+        timeline = null;
         setInert(false);
         removeSplash();
+        delete window.__bkCloseLoginSplash;
     }
+
+    // Guard inline memanggil ini bila GSAP/skrip berhenti di tengah jalan.
+    window.__bkCloseLoginSplash = finish;
+    setInert(true);
 
     function detachHandlers() {
         document.removeEventListener('keydown', onKey);
@@ -73,31 +84,10 @@
         if (skipBtn) skipBtn.removeEventListener('click', onSkip);
     }
 
-    /* Melepas inert SEKARANG, bukan menunggu animasi. Dulu `done` di-set true
-       di sini lalu finish() dipanggil dari onComplete; finish() langsung
-       kembali karena `done` sudah true, sehingga setInert(false) tidak pernah
-       berjalan dan seluruh halaman login tetap inert — klik apa pun tidak
-       bereaksi setelah splash ditutup. */
+    /* Jangan bergantung pada callback GSAP untuk melepas overlay: callback
+       yang tidak terpanggil dapat meninggalkan lapisan transparan di atas UI. */
     function skip() {
-        if (done) return;
-        done = true;
-        detachHandlers();
-        setInert(false);
-
-        if (timeline && gsap) {
-            timeline.kill();
-            timeline = null;
-            gsap.killTweensOf(splash);
-            gsap.to(splash, {
-                opacity: 0,
-                duration: 0.24,
-                ease: 'power2.out',
-                onComplete: removeSplash
-            });
-            return;
-        }
-
-        removeSplash();
+        finish();
     }
 
     function onSkip() {
@@ -105,6 +95,7 @@
     }
 
     function onKey(event) {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.key === 'Escape') {
             event.preventDefault();
             skip();

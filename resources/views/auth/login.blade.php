@@ -138,6 +138,15 @@ $oldText = function (string $key, $fallback = '') {
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (mode === '0' || reduce || document.body.hasAttribute('data-no-splash')) return;
     node.hidden = false;
+    // Bila berkas splash gagal dimuat atau animasinya macet, jangan biarkan
+    // overlay menutupi formulir selamanya. Tidak memuat ulang halaman.
+    window.setTimeout(function () {
+      if (!document.documentElement.contains(node) || node.hidden) return;
+      try {
+        if (typeof window.__bkCloseLoginSplash === 'function') window.__bkCloseLoginSplash();
+        else node.hidden = true;
+      } catch (error) { node.hidden = true; }
+    }, 5000);
   } catch (error) { /* biarkan: markup splash tetap tersembunyi */ }
 })();
 </script>

@@ -2080,6 +2080,8 @@ dialog bisa ditutup; isi penting tidak terpotong dan halaman tidak perlu
 menggulir menyamping. Ini pemeriksaan manual dasar, bukan audit aksesibilitas
 menyeluruh atau jaminan semua ukuran layar.
 
+**Skenario gerak tambahan setelah aplikasi uji siap:** buka halaman login dan coba Lewati, lalu uji preferensi gerak dikurangi. Pada halaman yang panjang, coba gulir sentuh dan roda mouse, buka/tutup dialog, pindah halaman lalu kembali dengan tombol browser, dan gunakan tautan langsung ke isi dengan keyboard. Catat jika splash menutupi formulir, gulir terkunci, posisi melompat, tombol tertahan, atau fokus hilang. Bila memungkinkan, uji juga berkas animasi gagal dimuat pada lingkungan uji dan catat perangkat/browser. Ini skenario tambahan, bukan bukti yang sudah ada pada BB-86 lama.
+
 **Yang dicatat:** perangkat/browser, layar mana, tombol yang tidak terlihat, dan hasil navigasi keyboard.
 
 **Hasil aktual:** …
