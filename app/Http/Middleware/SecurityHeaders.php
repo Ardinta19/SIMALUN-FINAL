@@ -49,9 +49,9 @@ class SecurityHeaders
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
-        // Share URLs contain bearer tokens: never send them as a referrer, including
-        // same-origin links. All other routes keep the existing default policy.
-        $response->headers->set('Referrer-Policy', $request->routeIs('rental.likes.public', 'rental.order.like')
+        // Tautan apresiasi dan reset mengandung token: jangan kirim URL
+        // sebagai referrer, termasuk pada permintaan aset di origin yang sama.
+        $response->headers->set('Referrer-Policy', $request->routeIs('rental.likes.public', 'rental.order.like', 'password.reset')
             ? 'no-referrer'
             : 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -64,13 +64,10 @@ class SecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }
 
-        // Anti back-button cache untuk halaman terautentikasi.
-        // Tanpa ini, setelah logout user bisa menekan tombol "kembali"
-        // dan browser menampilkan halaman dashboard/role dari bfcache
-        // (data sensitif masih terlihat walau sesi sudah mati).
-        // no-store memaksa browser selalu minta ulang ke server, yang
-        // akan menolak karena sesi sudah invalid.
-        if (Auth::check()) {
+        // Kurangi penyimpanan respons terautentikasi dan halaman token reset
+        // di cache HTTP. Perilaku back-forward cache berbeda antarperamban:
+        // no-store bukan jaminan bahwa tampilan lama tak pernah dipulihkan.
+        if (Auth::check() || $request->routeIs('password.reset')) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');

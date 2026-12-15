@@ -109,6 +109,7 @@ class AccessControlTest extends TestCase
         $this->actingAs($pelanggan)->patch(route('profile.update'), [
             'name' => 'Nama Baru',
             'email' => 'baru@contoh.test',
+            'profile_email_password' => 'password',
             'phone' => '81234567890',
             'role' => 'admin',
             'is_active' => false,

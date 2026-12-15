@@ -74,6 +74,25 @@ class GoogleLoginTest extends TestCase
         $this->assertNull(session('google_link_pending'));
     }
 
+    public function test_google_dapat_ditautkan_kembali_setelah_reset_kata_sandi(): void
+    {
+        $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);
+        $user->forceFill(['google_id' => 'google-abc-123'])->save();
+        $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+        $this->post(route('password.update.reset'), [
+            'token' => $token, 'email' => $user->email,
+            'password' => 'sandi-baru-aman', 'password_confirmation' => 'sandi-baru-aman',
+        ])->assertSessionHasNoErrors();
+        $this->assertNull($user->fresh()->google_id);
+
+        $this->mockGoogleUser('google-abc-123', 'pelanggan@gmail.com');
+        $this->get(route('auth.google.callback'))->assertRedirect(route('auth.google.confirm'));
+        $this->post(route('auth.google.confirm.store'), ['password' => 'sandi-baru-aman'])
+            ->assertRedirect(route('customer.dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('google-abc-123', $user->fresh()->google_id);
+    }
+
     public function test_konfirmasi_tidak_dapat_dilewati_dan_sesi_kedaluwarsa_ditolak(): void
     {
         $user = User::factory()->create(['email' => 'pelanggan@gmail.com', 'is_active' => true]);

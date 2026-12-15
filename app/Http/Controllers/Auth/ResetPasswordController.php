@@ -37,6 +37,9 @@ class ResetPasswordController extends Controller
             function ($user, $password) use (&$pemilik) {
                 $user->forceFill([
                     'password' => Hash::make($password),
+                    // Pemulihan juga memutus penautan Google lama: tautan itu
+                    // mungkin dibuat sebelum pemilik email mengambil alih akun.
+                    'google_id' => null,
                     'remember_token' => Str::random(60),
                 ])->save();
                 event(new PasswordReset($user));

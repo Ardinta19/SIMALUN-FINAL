@@ -47,11 +47,12 @@
     <div class="adm-note adm-note--ok" role="status" data-adm-reveal="status">
         <span class="adm-note__title">Tersimpan</span>
         Profil admin berhasil diperbarui.
+        @if(session('profile_google_unlinked')) Tautan Google sebelumnya dilepas karena email berubah. Masuk dengan kata sandi, lalu tautkan Google kembali bila emailnya sesuai. @endif
     </div>
 @elseif(session('status') === 'password-updated')
     <div class="adm-note adm-note--ok" role="status" data-adm-reveal="status">
         <span class="adm-note__title">Kata sandi diperbarui</span>
-        Sesi di perangkat lain ikut berakhir. Kamu tetap masuk di perangkat ini.
+        Kamu tetap masuk di perangkat ini. Sesi aktif di perangkat lain mungkin masih terbuka; cookie “ingat saya” lama tidak lagi berlaku.
     </div>
 @endif
 
@@ -112,6 +113,15 @@
                            @error('email') aria-invalid="true" @enderror>
                     <p class="adm-help" id="email-hint">Dipakai untuk masuk. Bila diganti, alamat baru ditandai <strong>belum terverifikasi</strong>.</p>
                     @error('email')<p class="adm-err" role="alert">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="adm-field">
+                    <label for="profile_email_password">Kata sandi saat ini untuk mengubah email</label>
+                    <input type="password" id="profile_email_password" name="profile_email_password" autocomplete="current-password"
+                           aria-describedby="profile-email-password-hint{{ $errors->has('profile_email_password') ? ' profile-email-password-error' : '' }}"
+                           @error('profile_email_password') aria-invalid="true" @enderror>
+                    <p class="adm-help" id="profile-email-password-hint">Isi hanya jika email berubah. Tautan Google sebelumnya dilepas dan perlu ditautkan kembali dengan email yang sesuai.</p>
+                    @error('profile_email_password')<p class="adm-err" id="profile-email-password-error" role="alert">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="adm-field">

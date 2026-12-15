@@ -91,6 +91,16 @@ class PasswordResetTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_halaman_token_reset_membatasi_cache_dan_referrer(): void
+    {
+        $user = User::factory()->create();
+        $token = Password::broker()->createToken($user);
+
+        $response = $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]));
+        $response->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('Pragma', 'no-cache');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
     public function test_password_can_be_reset_with_valid_token(): void
     {
         $user = User::factory()->create();
@@ -106,6 +116,19 @@ class PasswordResetTest extends TestCase
         $response
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('password.request'));
+    }
+
+    public function test_reset_berhasil_melepas_google_lama_tetapi_token_gagal_tidak(): void
+    {
+        $user = User::factory()->create(['email' => 'pemulihan@example.test']);
+        $user->forceFill(['google_id' => 'google-lama'])->save();
+        $token = Password::broker()->createToken($user);
+        $payload = ['email' => $user->email, 'password' => 'sandi-baru-aman', 'password_confirmation' => 'sandi-baru-aman'];
+
+        $this->post('/reset-password', $payload + ['token' => 'token-salah'])->assertSessionHasErrors('email');
+        $this->assertSame('google-lama', $user->fresh()->google_id);
+        $this->post('/reset-password', $payload + ['token' => $token])->assertSessionHasNoErrors();
+        $this->assertNull($user->fresh()->google_id);
     }
 
     /**

@@ -15,12 +15,12 @@ $oldText = function (string $key, $fallback = '') {
         {{-- Layar selesai: satu kalimat, satu tombol. Tidak ada formulir yang
              bisa dikirim ulang tanpa sengaja. --}}
         <h1 class="card-title">Kata sandi berhasil diubah</h1>
-        <p class="card-sub">Kamu sudah bisa masuk memakai kata sandi yang baru.</p>
+        <p class="card-sub">Kamu sudah bisa masuk memakai kata sandi yang baru. Jika sebelumnya memakai Google, tautkan kembali dengan email yang sesuai dan kata sandi baru.</p>
         <a class="auth-submit" href="{{ route('login') }}">Masuk ke akun</a>
 
     @elseif(isset($token))
         <h1 class="card-title">Buat kata sandi baru</h1>
-        <p class="card-sub">Isi email akunmu, lalu pilih kata sandi baru. Minimal 8 karakter.</p>
+        <p class="card-sub">Isi email akunmu, lalu pilih kata sandi baru. Minimal 8 karakter. Setelah reset, tautan Google lama dilepas dan dapat ditautkan kembali.</p>
 
         @if($errors->any())
             <div class="alert alert-error" role="alert">

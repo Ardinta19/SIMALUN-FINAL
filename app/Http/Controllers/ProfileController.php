@@ -8,6 +8,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -57,6 +60,13 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
+        // Sejalan dengan pendaftaran dan login: email yang berubah disimpan
+        // dalam huruf kecil dan diperiksa unik setelah dinormalisasi.
+        $email = $request->input('email');
+        if (is_string($email)) {
+            $request->merge(['email' => strtolower(trim($email))]);
+        }
+
         // Validasi keunikan harus menggunakan format yang benar-benar disimpan.
         $phone = $request->input('phone');
         if (is_string($phone)) {
@@ -80,6 +90,14 @@ class ProfileController extends Controller
             'phone.unique' => 'Nomor HP sudah dipakai akun lain.',
         ]);
 
+        $limiterKey = 'profile-email-change:'.$user->getAuthIdentifier();
+        $candidate = $request->input('profile_email_password');
+        // Catat di luar transaksi profil. Jika cache memakai database yang
+        // sama, kegagalan validasi di dalam transaksi tidak boleh membatalkan
+        // penghitung percobaan. Hitung sebelum perbandingan hash.
+        $attemptBlocked = is_string($candidate) && $candidate !== '' && array_key_exists('email', $validated)
+            && RateLimiter::increment($limiterKey, 60) > 5;
+
         $newAvatar = null;
         if ($request->hasFile('avatar')) {
             $newAvatar = $request->file('avatar')->store('avatars', 'public');
@@ -87,23 +105,58 @@ class ProfileController extends Controller
             $validated['avatar'] = $newAvatar;
         }
 
-        $oldAvatar = $user->avatar;
-        $emailChanged = array_key_exists('email', $validated) && $validated['email'] !== $user->email;
         try {
-            DB::transaction(function () use ($user, $validated, $emailChanged) {
-                $user->fill($validated);
-                if ($emailChanged) $user->email_verified_at = null;
-                $user->save();
+            // Baca ulang di bawah kunci baris: email dan hash sandi tidak boleh
+            // dibandingkan dengan salinan akun yang telah berubah bersamaan.
+            [$oldAvatar, $emailChanged, $googleUnlinked] = DB::transaction(function () use ($request, $user, $validated, $attemptBlocked) {
+                $locked = User::whereKey($user->getAuthIdentifier())->lockForUpdate()->firstOrFail();
+                $emailChanged = array_key_exists('email', $validated)
+                    && strtolower((string) $validated['email']) !== strtolower((string) $locked->email);
+
+                if ($emailChanged) {
+                    $credential = $request->validate([
+                        'profile_email_password' => ['bail', 'required', 'string'],
+                    ], [
+                        'profile_email_password.required' => 'Masukkan kata sandi saat ini untuk mengubah email.',
+                        'profile_email_password.string' => 'Kata sandi harus berupa teks.',
+                    ]);
+                    if ($attemptBlocked) {
+                        throw ValidationException::withMessages(['profile_email_password' => 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.']);
+                    }
+                    if (! Hash::check($credential['profile_email_password'], $locked->getAuthPassword())) {
+                        throw ValidationException::withMessages(['profile_email_password' => 'Kata sandi saat ini tidak sesuai.']);
+                    }
+
+                    // Token reset memakai email sebagai kunci, bukan ID akun.
+                    // Jangan biarkan token lama berlaku jika alamat dipakai lagi.
+                    if ($locked->email !== null) Password::broker()->deleteToken($locked);
+                } elseif (array_key_exists('email', $validated)) {
+                    // Perubahan huruf besar/kecil saja bukan identitas baru.
+                    $validated['email'] = $locked->email;
+                }
+
+                $oldAvatar = $locked->avatar;
+                $googleUnlinked = $emailChanged && $locked->google_id !== null;
+                $locked->fill($validated);
+                if ($emailChanged) {
+                    if ($locked->email !== null) Password::broker()->deleteToken($locked);
+                    $locked->email_verified_at = null;
+                    $locked->google_id = null;
+                }
+                $locked->save();
+
+                return [$oldAvatar, $emailChanged, $googleUnlinked];
             });
         } catch (\Throwable $e) {
             if ($newAvatar) Storage::disk('public')->delete($newAvatar);
             throw $e;
         }
+        if ($emailChanged) RateLimiter::clear($limiterKey);
         if ($newAvatar && $oldAvatar !== $newAvatar) {
             $this->deleteUnreferencedAvatar($oldAvatar);
         }
 
-        return back()->with('status', 'profile-updated');
+        return back()->with('status', 'profile-updated')->with('profile_google_unlinked', $googleUnlinked);
     }
 
     public function deleteAvatar()

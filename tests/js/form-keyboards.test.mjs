@@ -109,3 +109,17 @@ test('harga item tambahan menerima setiap rupiah bulat pada formulir tambah dan 
         dom.window.close();
     }
 });
+
+test('formulir profil kedua peran meminta kata sandi saat mengubah email tanpa menyimpan nilai lama', () => {
+    for (const path of ['resources/views/roles/customer/profile/edit.blade.php', 'resources/views/roles/admin/profile_edit.blade.php']) {
+        const tags = inputs(path).filter(tag => attr(tag, 'name') === 'profile_email_password');
+        assert.equal(tags.length, 1, path);
+        assert.equal(attr(tags[0], 'type'), 'password');
+        assert.equal(attr(tags[0], 'autocomplete'), 'current-password');
+        assert.equal(attr(tags[0], 'value'), undefined);
+        assert.match(readFileSync(path, 'utf8'), /hanya jika/i);
+    }
+    const bootstrap = readFileSync('bootstrap/app.php', 'utf8');
+    assert.match(bootstrap, /dontFlash\(\['profile_email_password'\]\)/);
+    assert.match(bootstrap, /trimStrings\(except:\s*\['profile_email_password'\]\)/);
+});

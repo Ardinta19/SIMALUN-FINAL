@@ -10,6 +10,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -66,6 +69,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Nama Baru',
                 'email' => 'baru@example.com',
+                'profile_email_password' => 'password',
                 'phone' => '81299990000',
             ]);
 
@@ -97,6 +101,98 @@ class ProfileTest extends TestCase
         $response->assertSessionHasNoErrors();
 
         $this->assertNotNull($user->refresh()->email_verified_at);
+    }
+
+    public function test_perubahan_email_kedua_peran_memerlukan_kata_sandi_dan_menjaga_data_saat_gagal(): void
+    {
+        foreach (['customer', 'admin'] as $peran) {
+            $user = User::factory()->create(['role' => $peran, 'phone' => $peran === 'admin' ? '81312345678' : '81212345678']);
+            $user->forceFill(['google_id' => 'google-'.$peran])->save();
+            $lama = $user->email;
+            $payload = ['name' => 'Nama Baru', 'email' => $peran.'-baru@example.test', 'phone' => $user->phone];
+
+            $this->actingAs($user)->from('/profile/edit')->patch('/profile', $payload)
+                ->assertSessionHasErrors('profile_email_password');
+            $this->from('/profile/edit')->patch('/profile', $payload + ['profile_email_password' => 'salah'])
+                ->assertSessionHasErrors('profile_email_password')
+                ->assertSessionMissing('_old_input.profile_email_password');
+            $this->assertSame($lama, $user->fresh()->email);
+            $this->assertSame('google-'.$peran, $user->fresh()->google_id);
+            $this->assertNotSame('Nama Baru', $user->fresh()->name);
+
+            $this->patch('/profile', $payload + ['profile_email_password' => 'password'])
+                ->assertSessionHasNoErrors()->assertSessionHas('profile_google_unlinked', true);
+            $this->assertSame($peran.'-baru@example.test', $user->fresh()->email);
+            $this->assertNull($user->fresh()->google_id);
+            $this->assertNull($user->fresh()->email_verified_at);
+        }
+    }
+
+    public function test_sandi_konfirmasi_tidak_disimpan_di_old_input_bila_validasi_lain_gagal(): void
+    {
+        $user = User::factory()->create(['phone' => '81212345678']);
+        $this->actingAs($user)->from('/profile/edit')->patch('/profile', [
+            'name' => '', 'email' => 'baru@example.test', 'phone' => $user->phone,
+            'profile_email_password' => 'rahasia-uji',
+        ])->assertSessionHasErrors('name')->assertSessionMissing('_old_input.profile_email_password');
+    }
+
+    public function test_email_tidak_berubah_tidak_memerlukan_sandi_dan_tidak_melepas_google(): void
+    {
+        $user = User::factory()->create(['email' => 'uji@example.test', 'phone' => '81212345678']);
+        $user->forceFill(['google_id' => 'google-lama'])->save();
+        $this->actingAs($user)->patch('/profile', [
+            'name' => 'Nama Baru', 'email' => 'UJI@example.test', 'phone' => $user->phone,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('uji@example.test', $user->fresh()->email);
+        $this->assertSame('google-lama', $user->fresh()->google_id);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_email_baru_dinormalisasi_sebelum_disimpan(): void
+    {
+        $user = User::factory()->create(['phone' => '81212345678']);
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name, 'email' => 'Baru@Example.Test', 'phone' => $user->phone,
+            'profile_email_password' => 'password',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('baru@example.test', $user->fresh()->email);
+    }
+
+    public function test_sandi_perubahan_email_mempertahankan_spasi_di_tepi(): void
+    {
+        $user = User::factory()->create(['phone' => '81212345678', 'password' => '  sandi berjarak  ']);
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name, 'email' => 'baru@example.test', 'phone' => $user->phone,
+            'profile_email_password' => '  sandi berjarak  ',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('baru@example.test', $user->fresh()->email);
+    }
+
+    public function test_mengubah_email_membatalkan_token_reset_alamat_lama_dan_baru(): void
+    {
+        $user = User::factory()->create(['email' => 'lama@example.test', 'phone' => '81212345678']);
+        $token = Password::broker()->createToken($user);
+        $this->assertTrue(Password::broker()->tokenExists($user, $token));
+        DB::table('password_reset_tokens')->insert(['email' => 'baru@example.test', 'token' => 'token-lama']);
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name, 'email' => 'baru@example.test', 'phone' => $user->phone,
+            'profile_email_password' => 'password',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'lama@example.test']);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'baru@example.test']);
+    }
+
+    public function test_pembatasan_kata_sandi_perubahan_email_berlaku_per_akun(): void
+    {
+        $user = User::factory()->create(['phone' => '81212345678']);
+        RateLimiter::increment('profile-email-change:'.$user->id, 60, 5);
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name, 'email' => 'baru@example.test', 'phone' => $user->phone,
+            'profile_email_password' => 'password',
+        ])->assertSessionHasErrors('profile_email_password');
+        $this->assertNotSame('baru@example.test', $user->fresh()->email);
     }
 
     public function test_user_dapat_menghapus_akunnya_sendiri(): void

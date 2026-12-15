@@ -33,7 +33,7 @@ Penguji menyatakan telah menjalankan seluruh 91 kasus dan hasilnya sesuai. Perny
 6. Jangan membagikan isi `.env`, kata sandi, kunci, token, email, URL callback/reset lengkap, cookie, bukti transfer, nomor pesanan asli atau tangkapan layar yang belum disensor. Tautan pemulihan bersifat rahasia. Riwayat log email mode `log` juga dapat berisi token.
 7. Kredensial yang pernah terkirim ke chat harus dianggap terpapar: cabut Sandi Aplikasi Gmail dan Client Secret lama, siapkan penggantinya secara privat. Kunci aplikasi yang terpapar harus ditangani sebelum produksi; jangan buat kunci baru tanpa memahami dampak pada data terenkripsi. Jangan pakai kredensial uji terpapar untuk produksi.
 8. Kasus email nyata memerlukan konfigurasi SMTP yang berfungsi dan akun uji yang dikendalikan penguji. `MAIL_MAILER=log` tidak mengirim email keluar. Tidak perlu membagikan konfigurasi SMTP.
-9. Untuk Google (BB-04, BB-05 dan BB-06), aplikasi dan OAuth client uji perlu dikonfigurasi, termasuk redirect URI yang cocok persis dengan alamat browser, misalnya `http://127.0.0.1:8000/auth/google/callback`. Jika Google dalam mode pengujian, tambahkan akun Google uji sebagai pengguna uji bila diperlukan. Akun yang berhasil masuk harus sudah terdaftar dan aktif di aplikasi dengan email Google yang terverifikasi; Google tidak membuat akun baru otomatis. Penautan pertama memerlukan kata sandi akun lokal. Akun yang sudah tertaut dapat masuk Google langsung. Jangan kirim URL callback lengkap atau rahasia.
+9. Untuk Google (BB-04, BB-05 dan BB-06), aplikasi dan OAuth client uji perlu dikonfigurasi, termasuk redirect URI yang cocok persis dengan alamat browser, misalnya `http://127.0.0.1:8000/auth/google/callback`. Jika Google dalam mode pengujian, tambahkan akun Google uji sebagai pengguna uji bila diperlukan. Akun yang berhasil masuk harus sudah terdaftar dan aktif di aplikasi dengan email Google yang terverifikasi; Google tidak membuat akun baru otomatis. Penautan pertama memerlukan kata sandi akun lokal. Akun yang sudah tertaut dapat masuk Google langsung. Reset kata sandi atau perubahan email profil melepas tautan Google lama; untuk menautkan kembali, email akun Google harus sesuai dan kata sandi lokal diperlukan. Jangan kirim URL callback lengkap atau rahasia.
 
 ### Peta halaman yang sering dibuka
 
@@ -240,7 +240,7 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Peran dan laman:** Tamu · `/forgot-password` → kotak masuk email uji → tautan email → form **Buat kata sandi baru** → `/login`.
 
-**Prasyarat:** database khusus uji; akun pelanggan uji yang punya alamat email yang dapat Anda akses; SMTP pengujian sudah siap. Percobaan ini **mengganti kata sandi akun uji** dan dapat memutus sesi lain. Jangan gunakan akun orang lain. Tautan lokal `127.0.0.1` harus dibuka di komputer tempat Laravel berjalan.
+**Prasyarat:** database khusus uji; akun pelanggan uji yang punya alamat email yang dapat Anda akses; SMTP pengujian sudah siap. Percobaan ini **mengganti kata sandi akun uji**, melepas tautan Google lama, dan dapat memutus sesi lain bergantung driver sesi. Untuk memakai Google lagi, lakukan penautan ulang dengan email yang sesuai dan kata sandi baru. Jangan gunakan akun orang lain. Tautan lokal `127.0.0.1` harus dibuka di komputer tempat Laravel berjalan.
 
 1. Keluar dari aplikasi jika sedang masuk. Buka `/login`, pilih **Lupa kata sandi?**, atau ketik `/forgot-password`.
 2. Pada kolom **Email akun**, isi email milik akun uji, lalu tekan **Kirim tautan pemulihan** sekali.
@@ -1124,6 +1124,8 @@ A dan B untuk perubahan yang aman; C/D khusus uji sekali pakai untuk penonaktifa
 **Status:** Belum diuji / Lulus / Gagal / Terhalang
 
 **Bukti/catatan aman:** …
+
+**Skenario keamanan tambahan, hanya setelah lingkungan terisolasi siap:** gunakan akun uji dan dua email uji yang Anda kendalikan. Pastikan perubahan email ditolak bila kata sandi kosong atau salah, lalu diterima dengan kata sandi yang benar. Jika Google sebelumnya tertaut, pastikan ada pemberitahuan bahwa tautan dilepas. Ulangi pada profil admin dengan akun uji terpisah. Perubahan email membatalkan token reset terkait dan mengubah cara masuk/pemulihan; jangan gunakan akun atau email produksi. Catat skenario ini secara terpisah; hasil BB-44 lama tidak otomatis membuktikannya.
 
 <a id="bb-45"></a>
 

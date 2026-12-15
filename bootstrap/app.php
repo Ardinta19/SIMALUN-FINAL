@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // permintaan dalam proses yang sama (tes/worker yang hidup lama).
         $middleware->web(prepend: [ResetAdminQueues::class]);
 
+        // Kata sandi boleh mengandung spasi di awal atau akhir; nilainya tidak
+        // boleh diubah sebelum diperiksa saat pengguna mengganti email.
+        $middleware->trimStrings(except: ['profile_email_password']);
+
         // Apply input sanitization to all web requests
         $middleware->web(append: [
             SanitizeInput::class,
@@ -41,5 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
         //
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Jangan menyimpan kata sandi konfirmasi perubahan email di old input,
+        // bahkan bila validasi kolom lain gagal lebih dahulu.
+        $exceptions->dontFlash(['profile_email_password']);
     })->create();

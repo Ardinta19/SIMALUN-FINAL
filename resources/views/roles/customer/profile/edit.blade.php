@@ -274,7 +274,7 @@ $oldText = function (string $key, $fallback = '') {
 <main class="page-body" id="main-content" tabindex="-1">
 
     @if(session('status') === 'profile-updated')
-        <div class="alert alert-success">Profil berhasil diperbarui.</div>
+        <div class="alert alert-success">Profil berhasil diperbarui.@if(session('profile_google_unlinked')) Tautan Google sebelumnya dilepas karena email berubah. Masuk dengan kata sandi, lalu tautkan Google kembali bila emailnya sesuai. @endif</div>
     @elseif(session('status') === 'address-saved')
         <div class="alert alert-success">Alamat utama berhasil disimpan.</div>
     @elseif(session('status') === 'password-updated')
@@ -329,6 +329,13 @@ $oldText = function (string $key, $fallback = '') {
                            class="field-input {{ $errors->has('email') ? 'is-error' : '' }}"
                            value="{{ $oldText('email', $user->email) }}" @error('email') aria-invalid="true" @enderror>
                     @error('email') <div class="field-error" role="alert">{{ $message }}</div> @enderror
+                </div>
+
+                <div>
+                    <label class="field-label" for="profile-email-password">Kata sandi saat ini untuk mengubah email</label>
+                    <input type="password" id="profile-email-password" name="profile_email_password" class="field-input" autocomplete="current-password" aria-describedby="profile-email-password-hint{{ $errors->has('profile_email_password') ? ' profile-email-password-error' : '' }}" @error('profile_email_password') aria-invalid="true" @enderror>
+                    <div class="field-hint" id="profile-email-password-hint">Isi hanya jika menambah, mengganti, atau menghapus email. Jika email berubah, tautan Google sebelumnya dilepas dan perlu ditautkan kembali dengan email yang sesuai.</div>
+                    @error('profile_email_password') <div class="field-error" id="profile-email-password-error" role="alert">{{ $message }}</div> @enderror
                 </div>
 
                 <div>
