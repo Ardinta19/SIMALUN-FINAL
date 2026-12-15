@@ -52,6 +52,7 @@
     var unitKeys = {};               // id unit -> kata kunci tahap yang tampil
     var unitChecking = {};           // id unit -> sedang menjajaki
     var pendingUnits = {};           // id unit -> panel terbaru yang tertunda
+    var pendingJourneys = {};        // id unit -> perjalanan terbaru yang tertunda
     var units = Array.isArray(config.units) ? config.units : [];
 
     // Kotak masuk halaman pertama dapat membandingkan langsung dengan baris
@@ -346,6 +347,18 @@
         return true;
     }
 
+    function applyPendingJourney(id, scope, journeyBox) {
+        if (!journeyBox || !Object.prototype.hasOwnProperty.call(pendingJourneys, id)) return;
+        if (formBusy(journeyBox)) {
+            journeyBox.setAttribute('data-live-pending', '1');
+            strip(scope);
+            return;
+        }
+        swap(journeyBox, pendingJourneys[id]);
+        delete pendingJourneys[id];
+        journeyBox.removeAttribute('data-live-pending');
+    }
+
     function applyPending(id, scope, nextBox) {
         if (!nextBox || !Object.prototype.hasOwnProperty.call(pendingUnits, id)) return;
         if (formBusy(nextBox)) {
@@ -382,11 +395,15 @@
         var journeyBox = scope ? scope.querySelector('[data-live-journey]') : null;
         var nextBox = scope ? scope.querySelector('[data-live-nextstep]') : null;
         if (!changed) {
+            applyPendingJourney(id, scope, journeyBox);
             applyPending(id, scope, nextBox);
             return;
         }
 
-        swap(journeyBox, data.journey);
+        if (journeyBox && typeof data.journey === 'string' && data.journey !== '') {
+            pendingJourneys[id] = data.journey;
+            applyPendingJourney(id, scope, journeyBox);
+        }
 
         // Tanggal yang tampil di bagian info dan bagian ubah jadwal harus
         // berbunyi sama dengan tanggal yang baru disetujui admin.
@@ -617,13 +634,16 @@
     // Penggantian tertunda dibereskan saat pengguna selesai mengetik dan
     // meninggalkan panel: sekali saja, bukan berulang.
     document.addEventListener('focusout', function (event) {
-        var box = event.target && event.target.closest ? event.target.closest('[data-live-nextstep][data-live-pending]') : null;
+        var box = event.target && event.target.closest
+            ? event.target.closest('[data-live-nextstep][data-live-pending], [data-live-journey][data-live-pending]')
+            : null;
         if (!box) return;
         setTimeout(function () {
             var scope = box.closest('[data-live-unit]');
             if (!scope) return;
             var id = scope.getAttribute('data-live-unit');
-            applyPending(id, scope, box);
+            if (box.hasAttribute('data-live-journey')) applyPendingJourney(id, scope, box);
+            else applyPending(id, scope, box);
         }, 400);
     });
 })();

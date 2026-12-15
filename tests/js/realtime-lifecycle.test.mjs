@@ -204,3 +204,40 @@ test('submit menghentikan polling juga ketika focus/online datang selama jeda', 
     assert.equal(t.requests.length, 2);
     t.dom.window.close();
 });
+
+test('perjalanan yang sedang difokuskan tidak diganti sampai fokus keluar', async () => {
+    const t = setup({ unit: true });
+    const box = t.document.querySelector('[data-live-journey]');
+    box.innerHTML = '<a href="#detail">Periksa</a>';
+    const link = box.querySelector('a');
+    t.reply('/notifs', { unread: 0, items: [] }); t.reply('/unit/7', version('a')); await flush();
+    link.focus();
+    t.window.dispatchEvent(new t.window.Event('focus'));
+    t.reply('/notifs', { unread: 0, items: [] });
+    t.reply('/unit/7', version('b', { journey: '<div>Terbaru</div>' })); await flush();
+    assert.equal(t.document.activeElement, link);
+    assert.equal(link.isConnected, true);
+    assert.equal(box.getAttribute('data-live-pending'), '1');
+    assert.ok(t.document.querySelector('.bk-live-strip'));
+    link.blur(); t.runTimer(400);
+    assert.equal(box.textContent, 'Terbaru');
+    assert.equal(box.hasAttribute('data-live-pending'), false);
+    t.dom.window.close();
+});
+
+test('perjalanan yang tertunda menggunakan respons terakhir ketika beberapa perubahan tiba', async () => {
+    const t = setup({ unit: true });
+    const box = t.document.querySelector('[data-live-journey]');
+    box.innerHTML = '<a href="#detail">Periksa</a>';
+    const link = box.querySelector('a');
+    t.reply('/notifs', { unread: 0, items: [] }); t.reply('/unit/7', version('a')); await flush();
+    link.focus();
+    for (const v of ['b', 'c']) {
+        t.window.dispatchEvent(new t.window.Event('focus'));
+        t.reply('/notifs', { unread: 0, items: [] });
+        t.reply('/unit/7', version(v)); await flush();
+    }
+    link.blur(); t.runTimer(400);
+    assert.equal(box.textContent, 'Perjalanan c');
+    t.dom.window.close();
+});

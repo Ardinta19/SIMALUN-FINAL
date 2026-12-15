@@ -135,6 +135,20 @@ class RealtimeController extends Controller
             $payload['next_step'] = view('rental.admin-next-step', ['unit' => $unit])->render();
         }
 
+        // Tampilan juga dipengaruhi relasi lain, waktu, stok, dan nilai uang
+        // yang tidak seluruhnya tercakup dalam versi unit. Sertakan isi yang
+        // benar-benar akan dikirim supaya perubahan panel tidak luput hanya
+        // karena baris unit dan hitungan relasi tidak berubah.
+        $payload['version'] = hash('sha256', json_encode([
+            $payload['version'],
+            $payload['journey'],
+            $payload['dates_html'],
+            $payload['next_step'] ?? null,
+            $payload['journey_key'],
+            $payload['journey_label'],
+            $payload['journey_actor'],
+        ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+
         return $payload;
     }
 

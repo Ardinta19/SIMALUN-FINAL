@@ -124,6 +124,30 @@ class AdminNextStepTest extends TestCase
         $this->assertNotSame($setelahDesain, $setelahBayar);
     }
 
+    public function test_realtime_mendeteksi_perubahan_panel_akibat_refund_tanpa_perubahan_baris_unit(): void
+    {
+        $unit = $this->unit(['status' => 'confirmed', 'progress' => 'ready']);
+        $unit->previews()->create([
+            'version' => 1, 'image_path' => 'contoh.jpg', 'status' => 'approved', 'created_by' => $this->admin->id,
+        ]);
+        $payment = $unit->payments()->create([
+            'amount' => 100, 'proof_path' => 'bukti.jpg', 'status' => 'verified', 'submitted_at' => now(),
+        ]);
+        $url = route('admin.realtime.admin-unit', $unit);
+        $awal = $this->actingAs($this->admin)->getJson($url)->assertOk();
+        $this->assertStringNotContainsString('Pembayaran belum lunas', $awal->json('next_step'));
+        $this->assertSame($awal->json('version'), $this->getJson($url)->assertOk()->json('version'));
+
+        // Tidak mengubah unit, jumlah pembayaran, atau status pembayaran.
+        $payment->refunds()->create([
+            'amount' => 20, 'reason' => 'Pengembalian sebagian', 'request_key' => (string) Str::uuid(),
+            'refunded_at' => now(), 'recorded_by' => $this->admin->id,
+        ]);
+        $sesudah = $this->getJson($url)->assertOk();
+        $this->assertStringContainsString('Pembayaran belum lunas', $sesudah->json('next_step'));
+        $this->assertNotSame($awal->json('version'), $sesudah->json('version'));
+    }
+
     /** Baca JSON sebenarnya, bukan sekadar mencari URL di seluruh HTML. */
     private function realtimeConfig(string $html): array
     {

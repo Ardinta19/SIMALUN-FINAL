@@ -39,6 +39,24 @@ class RentalNotificationTest extends TestCase
         $this->get(route('customer.notifications'))->assertOk()->assertDontSee('Belum dibaca');
         $this->actingAs($admin)->get(route('admin.notifications'))->assertOk();
     }
+    public function test_realtime_hanya_mengembalikan_notifikasi_milik_akun_dan_tidak_membacanya(): void
+    {
+        $pemilik = User::factory()->create(['role' => 'customer']);
+        $lain = User::factory()->create(['role' => 'customer']);
+        $pemilik->notify(new RentalUpdate(1, '<img src=x onerror=alert(1)>', 'Kabar pemilik'));
+        $lain->notify(new RentalUpdate(2, 'Kabar rahasia lain', 'Pesan akun lain'));
+        $milik = $pemilik->notifications()->firstOrFail();
+
+        $respons = $this->actingAs($pemilik)->getJson(route('realtime.notifications'))
+            ->assertOk()->assertJsonPath('unread', 1)->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.id', $milik->id)
+            ->assertJsonMissing(['title' => 'Kabar rahasia lain']);
+        $html = $respons->json('items.0.html');
+        $this->assertStringContainsString('&lt;img', $html);
+        $this->assertStringNotContainsString('<img src=x onerror=alert(1)>', $html);
+        $this->assertNull($milik->fresh()->read_at);
+    }
+
     public function test_admin_can_review_notifications_individually_and_open_the_related_order(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
