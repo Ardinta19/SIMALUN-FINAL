@@ -3,8 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\UpdateUserByOperator;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -63,6 +64,8 @@ class EditUser extends Command
             [[$user->id, $user->name, $user->email ?? '-', $user->phone, $user->role, $user->gender ?? '-', $user->is_active ? 'ya' : 'tidak']]
         );
         $this->line('Tekan ENTER untuk mempertahankan nilai saat ini.');
+        $this->warn('Mengubah email atau kata sandi memutus tautan Google, membatalkan token reset dan memutar token ingat saya.');
+        $this->warn('Perubahan email juga menghapus status verifikasi; sesi yang sudah aktif tidak otomatis berakhir.');
         $this->newLine();
 
         // Setiap prompt memakai nilai sekarang sebagai default — ENTER = tetap.
@@ -137,20 +140,20 @@ class EditUser extends Command
             return self::FAILURE;
         }
 
-        // Field non-sensitif via fill; role & is_active via property
-        // assignment (konsisten pola anti privilege-escalation).
-        $user->fill([
-            'name' => $name,
-            'email' => $email,
-            'phone' => $phone,
-            'gender' => $gender,
-        ]);
-        $user->role = $role;
-        $user->is_active = $isActive;
-        if ($newPassword !== null) {
-            $user->password = Hash::make($newPassword);
+        try {
+            $user = app(UpdateUserByOperator::class)->apply($user, $payload, $isActive, $newPassword);
+        } catch (UniqueConstraintViolationException $error) {
+            // Validasi keunikan dilakukan sebelum transaksi; akun lain dapat
+            // memakai email/nomor yang sama setelah validasi berlangsung.
+            $this->error('Email atau nomor HP baru saja digunakan akun lain. Periksa kembali dan ulangi.');
+
+            return self::FAILURE;
         }
-        $user->save();
+        if (! $user) {
+            $this->error('Akun berubah atau dihapus selama pengisian. Periksa kembali dan ulangi perintah.');
+
+            return self::FAILURE;
+        }
 
         $this->newLine();
         $this->info('Perubahan tersimpan:');
