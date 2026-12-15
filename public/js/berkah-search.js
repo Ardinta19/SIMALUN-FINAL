@@ -4,8 +4,8 @@
    Empat hal yang dikerjakan berkas ini, semuanya di atas pencarian biasa yang
    tetap bekerja tanpa JavaScript:
 
-     1. tiga pencarian terakhir (localStorage) ditampilkan saat kotak kosong
-        dan difokuskan — pengguna tidak perlu mengetik ulang;
+     1. tiga pencarian katalog terakhir (localStorage) ditampilkan saat kotak
+        kosong; pencarian pesanan tidak disimpan demi privasi;
      2. saran muncul saat mengetik (jeda 220 ms, minimal dua huruf), diambil
         dari /cari/saran sesuai cakupan kotaknya;
      3. tombol panah atas/bawah + Enter untuk memilih saran tanpa melepas
@@ -22,6 +22,12 @@
     var RECENT_KEY = 'bk-search-recent:';
     var MAKS_TERAKHIR = 3;
     var JEDA = 220;
+
+    // Bersihkan jejak yang tersimpan oleh versi lama saat skrip berikutnya dimuat.
+    try {
+        window.localStorage.removeItem(RECENT_KEY + 'pesanan');
+        window.localStorage.removeItem(RECENT_KEY + 'admin');
+    } catch (error) { /* storage tidak tersedia */ }
 
     function bacaTerakhir(kunci) {
         try {
@@ -63,10 +69,18 @@
         var url = akar.getAttribute('data-bk-search-url') || '';
         var cakupan = akar.getAttribute('data-bk-search-scope') || 'katalog';
         var kunciSimpan = akar.getAttribute('data-bk-search-key') || cakupan;
+        var simpanRiwayat = cakupan === 'katalog' && kunciSimpan === 'katalog';
         var timer = null;
+        var blurTimer = null;
         var urutan = -1;
         var opsi = [];
         var permintaan = 0;
+
+        function batalkanSaran() {
+            permintaan += 1;
+            if (timer) window.clearTimeout(timer);
+            timer = null;
+        }
 
         function tutup() {
             panel.hidden = true;
@@ -83,6 +97,7 @@
         }
 
         function pilih(nilai) {
+            batalkanSaran();
             input.value = nilai;
             tutup();
             if (form) {
@@ -118,7 +133,7 @@
 
         function tampilkanTerakhir() {
             panel.textContent = '';
-            var terakhir = bacaTerakhir(kunciSimpan);
+            var terakhir = simpanRiwayat ? bacaTerakhir(kunciSimpan) : [];
             opsi = [];
 
             /*
@@ -174,7 +189,7 @@
                 tautan.appendChild(buat('strong', null, item.label || ''));
                 if (item.keterangan) tautan.appendChild(buat('span', 'bk-search__meta', item.keterangan));
                 tautan.addEventListener('click', function () {
-                    simpanTerakhir(kunciSimpan, input.value);
+                    if (simpanRiwayat) simpanTerakhir(kunciSimpan, input.value);
                 });
                 panel.appendChild(tautan);
                 opsi.push(tautan);
@@ -205,12 +220,16 @@
         input.setAttribute('role', 'combobox');
 
         input.addEventListener('focus', function () {
+            if (blurTimer) window.clearTimeout(blurTimer);
+            blurTimer = null;
             if (input.value.trim() === '') tampilkanTerakhir();
         });
 
         input.addEventListener('input', function () {
             var kata = input.value.trim();
-            if (timer) window.clearTimeout(timer);
+            batalkanSaran();
+            // Saran yang terlihat tidak lagi cocok saat teks berubah.
+            tutup();
 
             if (kata.length < 2) {
                 if (kata === '') tampilkanTerakhir();
@@ -222,6 +241,12 @@
         });
 
         input.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                batalkanSaran();
+                if (!panel.hidden) event.preventDefault();
+                tutup();
+                return;
+            }
             if (panel.hidden) return;
 
             if (event.key === 'ArrowDown') {
@@ -233,19 +258,20 @@
             } else if (event.key === 'Enter' && urutan >= 0 && opsi[urutan]) {
                 event.preventDefault();
                 opsi[urutan].click();
-            } else if (event.key === 'Escape') {
-                event.preventDefault();
-                tutup();
             }
         });
 
         input.addEventListener('blur', function () {
-            // Ditunda sedikit supaya klik pada saran sempat terjadi.
-            window.setTimeout(tutup, 150);
+            // Batalkan respons/timer lama, namun beri waktu klik pada saran.
+            batalkanSaran();
+            blurTimer = window.setTimeout(tutup, 150);
         });
 
         if (form) {
-            form.addEventListener('submit', function () { simpanTerakhir(kunciSimpan, input.value); });
+            form.addEventListener('submit', function () {
+                batalkanSaran();
+                if (simpanRiwayat) simpanTerakhir(kunciSimpan, input.value);
+            });
         }
     }
 

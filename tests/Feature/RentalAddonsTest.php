@@ -129,6 +129,23 @@ class RentalAddonsTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'rental.addon.create']);
     }
 
+    public function test_admin_dapat_menyimpan_harga_rupiah_bulat_yang_bukan_kelipatan_lima_ratus(): void
+    {
+        $this->actingAs($this->admin())->post(route('admin.rental.addons.store'), [
+            'name' => 'Pita',
+            'price' => 15201,
+        ])->assertSessionHasNoErrors();
+
+        $addon = RentalAddon::where('name', 'Pita')->firstOrFail();
+        $this->assertSame(15201, $addon->price);
+
+        $this->put(route('admin.rental.addons.update', $addon), [
+            'name' => 'Pita',
+            'price' => 15703,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(15703, $addon->refresh()->price);
+    }
+
     public function test_harga_item_tambahan_masuk_tagihan_unit_dan_disalin_ke_pesanan(): void
     {
         $product = $this->product(100000);

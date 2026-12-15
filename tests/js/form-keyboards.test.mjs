@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
 
 function files(dir) {
     return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -10,12 +11,16 @@ function files(dir) {
     });
 }
 function inputs(path) {
-    // Panah PHP tidak boleh memotong tag input di tengah atribut Blade.
-    const template = readFileSync(path, 'utf8').replaceAll('->', '→');
-    return [...template.matchAll(/<input\b[^>]*>/gi)].map(match => match[0]);
+    // Mask ekspresi Blade (yang bisa mengandung > atau kutip); lalu baca tag
+    // dengan mengenali kutip agar > dalam nilai atribut tidak memotong tag.
+    const template = readFileSync(path, 'utf8')
+        .replace(/{{--[\s\S]*?--}}/g, '')
+        .replace(/{{[\s\S]*?}}|{!![\s\S]*?!!}/g, match => 'X'.repeat(match.length));
+    return [...template.matchAll(/<input\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi)].map(match => match[0]);
 }
+
 function attr(tag, name) {
-    return tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1]?.toLowerCase();
+    return tag.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1]?.toLowerCase();
 }
 
 test('semua input email, telepon, angka, dan kata sandi memiliki petunjuk yang sesuai', () => {
@@ -58,4 +63,49 @@ test('login mempertahankan satu identifier campuran dan pilihan hanya aktif deng
     assert.equal(attr(input, 'autocomplete'), 'username');
     assert.match(template, /data-identifier-modes[^>]*hidden/);
     assert.match(template, /berkah-login-keyboard\.js/);
+});
+
+// Identitas kolom diuji secara eksplisit, bukan hanya mencari type yang sudah
+// ada: jika field email tanpa sengaja kembali ke text, tes harus gagal.
+test('petunjuk kolom kontak tercakup untuk publik, pelanggan, dan admin', () => {
+    const fields = [
+        ['resources/views/auth/register.blade.php', 'email', 'email'],
+        ['resources/views/auth/register.blade.php', 'phone', 'tel'],
+        ['resources/views/auth/forgot-password.blade.php', 'email', 'email', 2],
+        ['resources/views/roles/customer/profile/edit.blade.php', 'profile-email', 'email'],
+        ['resources/views/roles/customer/profile/edit.blade.php', 'profile-phone', 'tel'],
+        ['resources/views/roles/customer/profile/edit.blade.php', 'profile-address-phone', 'tel'],
+        ['resources/views/roles/customer/addresses/create.blade.php', 'address-phone', 'tel'],
+        ['resources/views/roles/customer/addresses/edit.blade.php', 'address-phone', 'tel'],
+        ['resources/views/roles/admin/profile_edit.blade.php', 'email', 'email'],
+        ['resources/views/roles/admin/profile_edit.blade.php', 'phone', 'tel'],
+        ['resources/views/rental/payment-settings.blade.php', 'pay-wa', 'tel'],
+    ];
+    for (const [path, id, type, count = 1] of fields) {
+        // Reset password memiliki dua kolom email pada dua cabang template.
+        const matches = inputs(path).filter(tag => count === 2 ? attr(tag, 'name') === id : attr(tag, 'id') === id);
+        assert.equal(matches.length, count, `${path}: ${id}`);
+        for (const tag of matches) {
+            assert.equal(attr(tag, 'type'), type, `${path}: ${id}`);
+            assert.equal(attr(tag, 'inputmode'), type, `${path}: ${id}`);
+        }
+    }
+});
+
+test('harga item tambahan menerima setiap rupiah bulat pada formulir tambah dan ubah', () => {
+    const tags = inputs('resources/views/rental/addons.blade.php').filter(tag => attr(tag, 'name') === 'price');
+    assert.equal(tags.length, 2);
+    for (const tag of tags) {
+        assert.equal(attr(tag, 'type'), 'number');
+        assert.equal(attr(tag, 'inputmode'), 'numeric');
+        assert.equal(attr(tag, 'step'), '1');
+        const dom = new JSDOM(tag);
+        const input = dom.window.document.querySelector('input');
+        input.value = '15201';
+        assert.equal(input.validity.stepMismatch, false);
+        assert.equal(input.validity.valid, true);
+        input.value = '15201.5';
+        assert.equal(input.validity.stepMismatch, true);
+        dom.window.close();
+    }
 });

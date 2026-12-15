@@ -11,7 +11,7 @@
      6. Status topbar saat digulir + pintasan "/" ke kotak pencarian
      7. Filter langsung berlaku (select, bulan, tanggal)
      8. Keadaan memuat tombol kirim (anti klik ganda)
-     9. Saran pencarian admin + tiga pencarian terakhir
+     9. Saran pencarian admin
 
    Semua efek dihentikan saat prefers-reduced-motion: reduce.
    Tidak ada navigasi yang dicegat dan tidak ada form yang diubah namanya.
@@ -540,40 +540,14 @@
     /* ---------------------------------------------------------------------
        9. Saran pencarian admin
 
-       Kotak pencarian admin dulu hanya kotak biasa: admin harus menebak kolom
-       mana yang dicocokkan dan menekan Tampilkan tanpa tahu apa yang akan
-       muncul. Sekarang isinya disarankan saat mengetik, tiga pencarian terakhir
-       diingat di perangkat, dan cakupannya ditulis di bawah kolom.
-
-       Saran hanya berisi pesanan; papan tidak dimasukkan karena admin mencari
-       pesanan jauh lebih sering daripada katalog.
+       Kata kunci dapat berisi nomor telepon atau nama pelanggan. Jangan simpan
+       riwayat lintas sesi/akun di perangkat bersama.
        ------------------------------------------------------------------ */
-    var SARAN_KUNCI = 'bk-search-recent:';
-    var SARAN_MAKS = 3;
     var SARAN_JEDA = 220;
-
-    function bacaTerakhir(kunci) {
-        try {
-            var isi = JSON.parse(window.localStorage.getItem(SARAN_KUNCI + kunci) || '[]');
-            return Array.isArray(isi)
-                ? isi.filter(function (t) { return typeof t === 'string' && t !== ''; }).slice(0, SARAN_MAKS)
-                : [];
-        } catch (error) {
-            return [];
-        }
-    }
-
-    function simpanTerakhir(kunci, kata) {
-        var bersih = String(kata || '').trim();
-        if (bersih === '') return;
-        var daftar = bacaTerakhir(kunci).filter(function (t) {
-            return t.toLowerCase() !== bersih.toLowerCase();
-        });
-        daftar.unshift(bersih);
-        try {
-            window.localStorage.setItem(SARAN_KUNCI + kunci, JSON.stringify(daftar.slice(0, SARAN_MAKS)));
-        } catch (error) { /* mode privat: abaikan */ }
-    }
+    try {
+        window.localStorage.removeItem('bk-search-recent:admin');
+        window.localStorage.removeItem('bk-search-recent:pesanan');
+    } catch (error) { /* storage tidak tersedia */ }
 
     function buat(tag, kelas, teks) {
         var el = document.createElement(tag);
@@ -594,9 +568,16 @@
         var url = akar.getAttribute('data-adm-suggest-url') || '';
         var kunciSimpan = akar.getAttribute('data-adm-suggest-key') || 'admin';
         var timer = null;
+        var blurTimer = null;
         var permintaan = 0;
         var urutan = -1;
         var opsi = [];
+
+        function batalkanSaran() {
+            permintaan += 1;
+            if (timer) window.clearTimeout(timer);
+            timer = null;
+        }
 
         function tutup() {
             panel.hidden = true;
@@ -612,42 +593,8 @@
             input.setAttribute('aria-expanded', 'true');
         }
 
-        function kirim(nilai) {
-            input.value = nilai;
-            tutup();
-            simpanTerakhir(kunciSimpan, nilai);
-            if (form) {
-                if (typeof form.requestSubmit === 'function') form.requestSubmit();
-                else form.submit();
-            }
-        }
-
         function judul(teks) {
             panel.appendChild(buat('p', 'adm-suggest__heading', teks));
-        }
-
-        function tampilkanTerakhir() {
-            panel.textContent = '';
-            opsi = [];
-            urutan = -1;
-            var terakhir = bacaTerakhir(kunciSimpan);
-
-            // Tanpa riwayat, panel tetap tertutup: kotak kosong bukan saran.
-            if (terakhir.length === 0) {
-                tutup();
-                return;
-            }
-
-            judul('Pencarian terakhir');
-            var baris = buat('div', 'adm-suggest__chips');
-            terakhir.forEach(function (kata) {
-                var tombol = buat('button', 'adm-suggest__chip', kata);
-                tombol.type = 'button';
-                tombol.addEventListener('click', function () { kirim(kata); });
-                baris.appendChild(tombol);
-            });
-            panel.appendChild(baris);
-            buka();
         }
 
         function tampilkanSaran(data) {
@@ -671,7 +618,6 @@
                 tautan.setAttribute('aria-selected', 'false');
                 tautan.appendChild(buat('strong', null, item.label || ''));
                 if (item.keterangan) tautan.appendChild(buat('span', 'adm-suggest__meta', item.keterangan));
-                tautan.addEventListener('click', function () { simpanTerakhir(kunciSimpan, input.value); });
                 panel.appendChild(tautan);
                 opsi.push(tautan);
             });
@@ -696,23 +642,27 @@
         input.setAttribute('aria-expanded', 'false');
 
         on(input, 'focus', function () {
-            if (input.value.trim() === '') tampilkanTerakhir();
+            if (blurTimer) window.clearTimeout(blurTimer);
+            blurTimer = null;
         });
 
         on(input, 'input', function () {
             var kata = input.value.trim();
-            if (timer) window.clearTimeout(timer);
+            batalkanSaran();
+            tutup();
 
-            if (kata.length < 2) {
-                if (kata === '') tampilkanTerakhir();
-                else tutup();
-                return;
-            }
+            if (kata.length < 2) return;
 
             timer = window.setTimeout(function () { mintaSaran(kata); }, SARAN_JEDA);
         });
 
         on(input, 'keydown', function (event) {
+            if (event.key === 'Escape') {
+                batalkanSaran();
+                if (!panel.hidden) event.preventDefault();
+                tutup();
+                return;
+            }
             if (panel.hidden) return;
 
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -730,19 +680,15 @@
             } else if (event.key === 'Enter' && urutan >= 0 && opsi[urutan]) {
                 event.preventDefault();
                 opsi[urutan].click();
-            } else if (event.key === 'Escape') {
-                event.preventDefault();
-                tutup();
             }
         });
 
         on(input, 'blur', function () {
-            window.setTimeout(tutup, 150);
+            batalkanSaran();
+            blurTimer = window.setTimeout(tutup, 150);
         });
 
-        if (form) {
-            on(form, 'submit', function () { simpanTerakhir(kunciSimpan, input.value); });
-        }
+        if (form) on(form, 'submit', batalkanSaran);
     }
 
     function suggest() {

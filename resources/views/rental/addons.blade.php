@@ -48,7 +48,7 @@
             </div>
             <div class="adm-field">
                 <label for="addon-price">Harga per item (Rp) <span class="adm-req">(wajib)</span></label>
-                <input id="addon-price" type="number" inputmode="numeric" name="price" min="0" max="100000000" step="500" required value="{{ \App\Support\InputSanitizer::text(old('price')) }}" placeholder="Contoh: 15000" @error('price') aria-invalid="true" @enderror>
+                <input id="addon-price" type="number" inputmode="numeric" name="price" min="0" max="100000000" step="1" required value="{{ \App\Support\InputSanitizer::text(old('price')) }}" placeholder="Contoh: 15000" @error('price') aria-invalid="true" @enderror>
                 @error('price')<p class="adm-err" role="alert" id="addon-price-error">{{ $message }}</p>@enderror
             </div>
             <div class="adm-field">
@@ -135,7 +135,7 @@
                     </div>
                     <div class="adm-field">
                         <label for="addon-price-{{ $addon->id }}">Harga (Rp)</label>
-                        <input id="addon-price-{{ $addon->id }}" type="number" inputmode="numeric" name="price" min="0" max="100000000" step="500" value="{{ $addon->price }}" required @error('price') aria-invalid="true" @enderror>
+                        <input id="addon-price-{{ $addon->id }}" type="number" inputmode="numeric" name="price" min="0" max="100000000" step="1" value="{{ $addon->price }}" required @error('price') aria-invalid="true" @enderror>
                     </div>
                     <div class="adm-field">
                         <label for="addon-sort-{{ $addon->id }}">Urutan tampil</label>
