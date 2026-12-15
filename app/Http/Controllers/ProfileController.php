@@ -163,8 +163,15 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
 
-        $oldAvatar = $user->avatar;
-        $user->update(['avatar' => null]);
+        // Gunakan avatar terbaru, bukan salinan sesi yang mungkin sudah lama.
+        // Pembaruan profil memakai kunci pengguna yang sama.
+        $oldAvatar = DB::transaction(function () use ($user) {
+            $locked = User::whereKey($user->getAuthIdentifier())->lockForUpdate()->firstOrFail();
+            $oldAvatar = $locked->avatar;
+            $locked->update(['avatar' => null]);
+
+            return $oldAvatar;
+        });
         $this->deleteUnreferencedAvatar($oldAvatar);
 
         return back()->with('status', 'avatar-deleted');
@@ -181,41 +188,49 @@ class ProfileController extends Controller
 
     public function destroy(Request $request)
     {
-        $request->validate([
-            'password' => ['bail', 'required', 'string', 'current_password'],
+        $credentials = $request->validate([
+            'password' => ['bail', 'required', 'string'],
         ]);
 
         $user = Auth::user();
-
-        // Dua penjagaan sebelum akun dihapus (soft delete). Pesan galat memakai
-        // kunci `password` karena itulah satu-satunya bidang galat yang
-        // ditampilkan kartu "Hapus akun" di halaman profil.
-        if ($user->role === 'admin') {
-            $adminAktif = User::query()->where('role', 'admin')->where('is_active', true)->count();
-
-            if ($adminAktif <= 1) {
-                throw ValidationException::withMessages([
-                    'password' => 'Ini satu-satunya akun admin yang aktif. Buat akun admin lain lebih dulu sebelum menghapus akun ini.',
-                ]);
+        DB::transaction(function () use ($user, $credentials) {
+            // Reset dan perubahan sandi mengunci baris yang sama. Salinan sesi
+            // dapat memiliki hash lama setelah sandi diubah di perangkat lain.
+            $locked = User::whereKey($user->getAuthIdentifier())->lockForUpdate()->firstOrFail();
+            if (! Hash::check($credentials['password'], $locked->getAuthPassword())) {
+                throw ValidationException::withMessages(['password' => __('validation.current_password')]);
             }
-        }
 
-        if ($user->role === 'customer') {
-            $pesananBerjalan = RentalOrderUnit::query()
-                ->whereHas('order', fn ($query) => $query->where('customer_id', $user->id))
-                ->whereIn('status', ['pending', 'confirmed'])
-                ->where('progress', '!=', 'returned')
-                ->count();
+            // Penjagaan ini masih memerlukan koordinasi dengan semua jalur
+            // perubahan admin/pesanan; kunci user saja bukan jaminan global.
+            if ($locked->role === 'admin') {
+                $adminAktif = User::query()->where('role', 'admin')->where('is_active', true)->count();
 
-            if ($pesananBerjalan > 0) {
-                throw ValidationException::withMessages([
-                    'password' => 'Akun belum dapat dinonaktifkan karena masih ada pesanan yang berjalan. Selesaikan atau batalkan pesanannya lebih dulu, atau hubungi admin.',
-                ]);
+                if ($adminAktif <= 1) {
+                    throw ValidationException::withMessages([
+                        'password' => 'Ini satu-satunya akun admin yang aktif. Buat akun admin lain lebih dulu sebelum menghapus akun ini.',
+                    ]);
+                }
             }
-        }
+
+            if ($locked->role === 'customer') {
+                $pesananBerjalan = RentalOrderUnit::query()
+                    ->whereHas('order', fn ($query) => $query->where('customer_id', $locked->id))
+                    ->whereIn('status', ['pending', 'confirmed'])
+                    ->where('progress', '!=', 'returned')
+                    ->count();
+
+                if ($pesananBerjalan > 0) {
+                    throw ValidationException::withMessages([
+                        'password' => 'Akun belum dapat dinonaktifkan karena masih ada pesanan yang berjalan. Selesaikan atau batalkan pesanannya lebih dulu, atau hubungi admin.',
+                    ]);
+                }
+            }
+
+            $locked->delete();
+        });
 
         Auth::logout();
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

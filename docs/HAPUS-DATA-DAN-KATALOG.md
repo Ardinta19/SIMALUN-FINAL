@@ -123,6 +123,8 @@ Prinsipnya: **data yang sudah menyentuh uang atau riwayat tidak dihapus; ia dino
 | Akun pengguna | jejak audit "siapa mengubah apa" menunjuk ke akun | `php artisan user:edit` (nonaktifkan), `php artisan user:restore` |
 | Notifikasi | riwayat pemberitahuan | `php artisan rental:prune-notifications` |
 
+**Catatan keamanan `user:edit`:** Jangan gunakan perintah ini untuk mengganti email atau kata sandi sampai temuan invalidasi Google/token/sesi pada `docs/AUDIT-KEAMANAN-STATIS.md` diperbaiki dan diuji. Penonaktifan tidak menjamin request yang sedang berjalan langsung berhenti, dan perintah belum menjaga agar selalu ada admin aktif. Pastikan tujuan, backup, dan akun admin lain sebelum operasi akun.
+
 ## 4. Setelah purge: pastikan aplikasi siap dipakai lagi
 
 1. `/admin/sewa` → daftar kosong, antrean berangka 0.

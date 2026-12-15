@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -226,6 +227,32 @@ class ProfileTest extends TestCase
         $this->assertNull($user->fresh()->deleted_at);
     }
 
+    public function test_sandi_lama_dari_sesi_usang_tidak_dapat_menghapus_akun(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($user);
+        DB::table('users')->where('id', $user->id)->update(['password' => Hash::make('sandi-setelah-reset')]);
+
+        $this->from('/profile/edit')->delete('/profile', ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->deleted_at);
+        $this->assertTrue(Hash::check('sandi-setelah-reset', $user->fresh()->password));
+    }
+
+    public function test_penghapusan_memeriksa_peran_terbaru_bukan_peran_di_sesi_usang(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($user);
+        DB::table('users')->where('id', $user->id)->update(['role' => 'admin']);
+
+        $this->from('/profile/edit')->delete('/profile', ['password' => 'password'])
+            ->assertSessionHasErrors('password');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->deleted_at);
+        $this->assertSame('admin', $user->fresh()->role);
+    }
+
     public function test_password_salah_membatalkan_penghapusan_akun(): void
     {
         $user = User::factory()->create([
@@ -309,6 +336,22 @@ class ProfileTest extends TestCase
         $this->actingAs($user)->delete(route('profile.avatar.delete'))->assertSessionHas('status', 'avatar-deleted');
         $this->assertNull($user->fresh()->avatar);
         Storage::disk('public')->assertExists('catalog/foto.jpg');
+    }
+
+    public function test_hapus_avatar_memakai_path_terbaru_bukan_salinan_sesi_usang(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/lama.jpg', 'lama');
+        Storage::disk('public')->put('avatars/baru.jpg', 'baru');
+        $user = User::factory()->create(['avatar' => 'avatars/lama.jpg']);
+        $this->actingAs($user);
+        DB::table('users')->where('id', $user->id)->update(['avatar' => 'avatars/baru.jpg']);
+
+        $this->delete(route('profile.avatar.delete'))->assertSessionHas('status', 'avatar-deleted');
+        $this->assertNull($user->fresh()->avatar);
+        Storage::disk('public')->assertMissing('avatars/baru.jpg');
+        // Path yang tidak lagi terpasang sebelum operasi ini tidak disentuh.
+        Storage::disk('public')->assertExists('avatars/lama.jpg');
     }
 
     public function test_hapus_avatar_tidak_bersama_menghapus_berkas_sendiri(): void
