@@ -41,12 +41,30 @@
     var interval = Math.max(8000, parseInt(config.interval, 10) || 20000);
     var isAdmin = config.variant === 'admin';
 
-    var lastNotificationId = null;   // id kabar terbaru yang sudah ditampilkan
+    // UUID bukan angka atau urutan waktu. Simpan identitas yang pernah dilihat,
+    // bukan membandingkan parseInt(UUID) yang membuang sebagian besar ID.
+    var seenNotifications = new Map();
+    var notificationBaseline = false;
+    var latestNotificationTime = null;
+    var notifChecking = false;
     var lastUnread = null;           // angka belum dibaca yang sedang tampil
     var unitVersions = {};           // id unit -> sidik jari yang sedang tampil
     var unitKeys = {};               // id unit -> kata kunci tahap yang tampil
     var unitChecking = {};           // id unit -> sedang menjajaki
+    var pendingUnits = {};           // id unit -> panel terbaru yang tertunda
     var units = Array.isArray(config.units) ? config.units : [];
+
+    // Kotak masuk halaman pertama dapat membandingkan langsung dengan baris
+    // yang dirender server, termasuk keadaan awal kosong. Ini menangkap kabar
+    // yang tiba di sela render halaman dan respons polling pertama.
+    if (config.inbox && document.querySelector('[data-live-notif-list]')) {
+        var rendered = document.querySelectorAll('[data-notif-id]');
+        for (var n = 0; n < rendered.length; n++) {
+            var renderedId = rendered[n].getAttribute('data-notif-id');
+            if (renderedId) seenNotifications.set(renderedId, true);
+        }
+        notificationBaseline = true;
+    }
 
     // Tahap yang sedang tampil di layar dibaca dari DOM, bukan ditebak: tanpa
     // titik awal ini, perubahan pertama setelah halaman dibuka akan dianggap
@@ -59,6 +77,8 @@
     }());
     var notifTimer = null;
     var unitTimer = null;
+    var pausedForSubmit = false;
+    var submitTimer = null;
 
     /* ------------------------------------------------------------------ */
     /* Pita kabar (toast)                                                  */
@@ -120,17 +140,36 @@
         }
 
         var timer = null;
-        function dismiss() {
+        var over = false;
+        var focused = false;
+        var dismissed = false;
+        function pauseDismiss() {
             if (timer) clearTimeout(timer);
+            timer = null;
+        }
+        function resumeDismiss(delay) {
+            pauseDismiss();
+            if (!over && !focused && !dismissed) timer = setTimeout(dismiss, delay);
+        }
+        function dismiss() {
+            if (dismissed) return;
+            dismissed = true;
+            pauseDismiss();
             node.classList.remove('is-in');
             setTimeout(function () {
                 if (node.parentNode) node.parentNode.removeChild(node);
             }, reduceMotion ? 0 : 220);
         }
         close.addEventListener('click', dismiss);
-        node.addEventListener('mouseenter', function () { if (timer) clearTimeout(timer); });
-        node.addEventListener('mouseleave', function () { timer = setTimeout(dismiss, 3000); });
-        timer = setTimeout(dismiss, url ? 9000 : 7000);
+        node.addEventListener('mouseenter', function () { over = true; pauseDismiss(); });
+        node.addEventListener('mouseleave', function () { over = false; resumeDismiss(3000); });
+        node.addEventListener('focusin', function () { focused = true; pauseDismiss(); });
+        node.addEventListener('focusout', function (event) {
+            if (event.relatedTarget && node.contains(event.relatedTarget)) return;
+            focused = false;
+            resumeDismiss(3000);
+        });
+        resumeDismiss(url ? 9000 : 7000);
     }
 
     /* ------------------------------------------------------------------ */
@@ -203,8 +242,11 @@
     /* Daftar notifikasi: sisipkan kabar baru di puncak daftar             */
     /* ------------------------------------------------------------------ */
     function itemNode(item) {
-        if (document.querySelector('[data-notif-id="' + item.id + '"]')) return null;
-        if (!item.html) return null;
+        if (!item || typeof item.id !== 'string' || !item.id || typeof item.html !== 'string' || !item.html) return null;
+        var existing = document.querySelectorAll('[data-notif-id]');
+        for (var i = 0; i < existing.length; i++) {
+            if (existing[i].getAttribute('data-notif-id') === item.id) return null;
+        }
 
         // Markup datang dari server (satu sumber dengan halaman daftar), jadi
         // tidak ada salinan kelas di JavaScript yang bisa menyimpang.
@@ -229,6 +271,12 @@
             added++;
         }
 
+        if (added) {
+            var emptyStates = document.querySelectorAll('[data-live-notif-empty]');
+            for (var j = 0; j < emptyStates.length; j++) {
+                if (emptyStates[j].parentNode) emptyStates[j].parentNode.removeChild(emptyStates[j]);
+            }
+        }
         if (added && !reduceMotion) {
             var first = list.firstElementChild;
             if (first && first.classList.contains('bk-live-item')) {
@@ -251,7 +299,17 @@
         for (var i = 0; i < fields.length; i++) {
             var field = fields[i];
             if (field.type === 'hidden' || field.type === 'submit' || field.type === 'button') continue;
-            if (field.type === 'checkbox' || field.type === 'radio') {
+            if (field.tagName === 'SELECT') {
+                // SELECT tidak memiliki defaultValue; bandingkan setiap opsi
+                // terhadap hasil reset native, termasuk pilihan pertama bawaan.
+                var original = field.cloneNode(true);
+                var detachedForm = document.createElement('form');
+                detachedForm.appendChild(original);
+                detachedForm.reset();
+                for (var j = 0; j < field.options.length; j++) {
+                    if (field.options[j].selected !== original.options[j].selected) return true;
+                }
+            } else if (field.type === 'checkbox' || field.type === 'radio') {
                 if (field.checked !== field.defaultChecked) return true;
             } else if ((field.value || '') !== (field.defaultValue || '')) {
                 return true;
@@ -288,18 +346,45 @@
         return true;
     }
 
+    function applyPending(id, scope, nextBox) {
+        if (!nextBox || !Object.prototype.hasOwnProperty.call(pendingUnits, id)) return;
+        if (formBusy(nextBox)) {
+            if (!nextBox.hasAttribute('data-live-pending')) {
+                nextBox.setAttribute('data-live-pending', '1');
+                strip(scope);
+                toast(
+                    'Ada pembaruan pesanan',
+                    'Panel ini sedang kamu isi, jadi belum diganti. Selesaikan dulu, lalu segarkan bila perlu.',
+                    null,
+                    'quiet'
+                );
+            }
+            return;
+        }
+        if (pendingUnits[id]) swap(nextBox, pendingUnits[id]);
+        else nextBox.innerHTML = '';
+        delete pendingUnits[id];
+        nextBox.removeAttribute('data-live-pending');
+    }
+
     function applyUnit(id, data) {
         if (!data || typeof data.version !== 'string') return;
 
         var first = unitVersions[id] === undefined;
-        var changed = !first && data.version !== unitVersions[id];
+        // Pada halaman pelanggan tahap awal tersedia di DOM. Jika berubah
+        // sebelum respons pertama tiba, jangan abaikan perubahan tersebut.
+        var changed = first
+            ? unitKeys[id] !== undefined && typeof data.journey_key === 'string' && data.journey_key !== unitKeys[id]
+            : data.version !== unitVersions[id];
         unitVersions[id] = data.version;
-
-        if (first || !changed) return;
 
         var scope = document.querySelector('[data-live-unit="' + id + '"]');
         var journeyBox = scope ? scope.querySelector('[data-live-journey]') : null;
         var nextBox = scope ? scope.querySelector('[data-live-nextstep]') : null;
+        if (!changed) {
+            applyPending(id, scope, nextBox);
+            return;
+        }
 
         swap(journeyBox, data.journey);
 
@@ -312,29 +397,11 @@
             }
         }
 
-        if (nextBox) {
-            if (data.next_step) {
-                if (formBusy(nextBox)) {
-                    // Sekali saja: penjajakan berulang tidak boleh mengulang
-                    // pita yang sama setiap enam belas detik.
-                    if (!nextBox.hasAttribute('data-live-pending')) {
-                        nextBox.setAttribute('data-live-pending', '1');
-                        toast(
-                            'Ada pembaruan pesanan',
-                            'Panel ini sedang kamu isi, jadi belum diganti. Selesaikan dulu, lalu segarkan bila perlu.',
-                            null,
-                            'quiet'
-                        );
-                    }
-                } else {
-                    swap(nextBox, data.next_step);
-                    nextBox.removeAttribute('data-live-pending');
-                }
-            } else if (!formBusy(nextBox)) {
-                // Panel tindakan tidak lagi berlaku (mis. tahap sudah lewat):
-                // dikosongkan, bukan dibiarkan menampilkan tombol basi.
-                nextBox.innerHTML = '';
-            }
+        if (nextBox && typeof data.next_step === 'string') {
+            // Termasuk string kosong: panel yang tidak lagi berlaku tetap
+            // harus ditunda dan diberi tanda jika pengguna sedang mengisinya.
+            pendingUnits[id] = data.next_step;
+            applyPending(id, scope, nextBox);
         }
 
         // Pita hanya untuk perubahan TAHAP, bukan setiap perubahan tanggal atau
@@ -373,50 +440,78 @@
         // penjajakan unit itu berhenti selamanya (penanda "sedang menjajaki"
         // tidak pernah dilepas).
         var kendali = ('AbortController' in window) ? new AbortController() : null;
-        var jam = kendali ? setTimeout(function () { kendali.abort(); }, 12000) : null;
-
-        return fetch(url, {
-            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            signal: kendali ? kendali.signal : undefined
-        }).then(function (response) {
+        var jam;
+        var batas = new Promise(function (resolve, reject) {
+            jam = setTimeout(function () {
+                if (kendali) kendali.abort();
+                reject(new Error('Waktu permintaan habis'));
+            }, 12000);
+        });
+        var permintaan;
+        try {
+            permintaan = Promise.resolve(fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: kendali ? kendali.signal : undefined
+            }));
+        } catch (error) {
+            permintaan = Promise.reject(error);
+        }
+        permintaan = permintaan.then(function (response) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.json();
-        }).then(function (data) {
-            if (jam) clearTimeout(jam);
+        });
+        // Tetap ada batas meski AbortController tidak tersedia atau fetch
+        // mengabaikan sinyal. Hasil yang terlambat tidak dipakai.
+        return Promise.race([permintaan, batas]).then(function (data) {
+            clearTimeout(jam);
             return data;
         }, function (galat) {
-            if (jam) clearTimeout(jam);
+            clearTimeout(jam);
             throw galat;
         });
     }
 
     function pollNotifications() {
+        if (notifChecking) return;
+        notifChecking = true;
         getJson(config.notifUrl).then(function (data) {
             if (!data || typeof data.unread !== 'number') return;
 
             applyBadges(data.unread);
 
-            var items = Array.isArray(data.items) ? data.items : [];
-            if (lastNotificationId === null) {
-                // Penjajakan pertama hanya mencatat titik mulai: daftar di layar
-                // sudah memuat kabar itu, jadi menyisipkannya lagi akan
-                // menggandakan baris yang sama.
-                lastNotificationId = items.length ? parseInt(items[0].id, 10) || 0 : 0;
-                lastUnread = data.unread;
-                return;
-            }
-
-            var fresh = items.filter(function (item) {
-                return (parseInt(item.id, 10) || 0) > lastNotificationId;
+            var items = (Array.isArray(data.items) ? data.items : []).filter(function (item) {
+                return item && typeof item.id === 'string' && item.id !== '';
             });
+            var cutoff = latestNotificationTime;
+            var fresh = [];
+            items.forEach(function (item) {
+                var time = Date.parse(item.iso || '');
+                var validTime = Number.isFinite(time);
+                if (notificationBaseline && !seenNotifications.has(item.id)
+                    && (cutoff === null || !validTime || time >= cutoff)) {
+                    fresh.push(item);
+                }
+                // Simpan yang masih berada di respons sebagai yang terbaru
+                // dalam cache, agar tidak terbuang saat batas memori tercapai.
+                seenNotifications.delete(item.id);
+                seenNotifications.set(item.id, true);
+                if (validTime && (latestNotificationTime === null || time > latestNotificationTime)) {
+                    latestNotificationTime = time;
+                }
+            });
+            // Batas memori; timestamp tetap dipakai untuk mengurangi kabar lama
+            // yang muncul kembali bila notifikasi yang lebih baru dihapus.
+            while (seenNotifications.size > 256) {
+                seenNotifications.delete(seenNotifications.keys().next().value);
+            }
+            notificationBaseline = true;
 
             if (fresh.length) {
-                lastNotificationId = Math.max.apply(null, fresh.map(function (item) {
-                    return parseInt(item.id, 10) || 0;
-                }));
-                var tersisip = prependItems(fresh.slice().reverse());
+                // Server mengirim terbaru lebih dahulu; prependItems sendiri
+                // berjalan dari belakang agar urutan itu tetap dipertahankan.
+                var tersisip = prependItems(fresh);
 
                 // Di halaman kotak masuk, barisnya sudah muncul di daftar dan
                 // diumumkan lewat live region; pita tambahan hanya mengulang
@@ -443,6 +538,8 @@
         }).catch(function () {
             // Jaringan putus sesaat bukan alasan menakut-nakuti pengguna:
             // penjajakan berikutnya akan mencoba lagi.
+        }).then(function () {
+            notifChecking = false;
         });
     }
 
@@ -470,6 +567,8 @@
 
     function start() {
         stop();
+        pausedForSubmit = false;
+        submitTimer = null;
         notifTimer = setInterval(function () {
             if (!hidden()) pollNotifications();
         }, interval);
@@ -490,7 +589,7 @@
     // Begitu tab terlihat atau jendela difokus, jangan tunggu sisa interval:
     // pengguna yang kembali ke tab ingin melihat keadaan sekarang.
     function wake() {
-        if (hidden()) return;
+        if (hidden() || pausedForSubmit) return;
         pollNotifications();
         pollUnit();
     }
@@ -506,11 +605,14 @@
     // beban tanpa memberi kabar.
     document.addEventListener('submit', function (event) {
         if (event.target && event.target.closest && event.target.closest('[data-live-ignore]')) return;
+        pausedForSubmit = true;
         stop();
-        setTimeout(start, 8000);
+        if (submitTimer) clearTimeout(submitTimer);
+        submitTimer = setTimeout(start, 8000);
     }, true);
 
     start();
+    wake();
 
     // Penggantian tertunda dibereskan saat pengguna selesai mengetik dan
     // meninggalkan panel: sekali saja, bukan berulang.
@@ -518,7 +620,10 @@
         var box = event.target && event.target.closest ? event.target.closest('[data-live-nextstep][data-live-pending]') : null;
         if (!box) return;
         setTimeout(function () {
-            if (!formBusy(box)) box.removeAttribute('data-live-pending');
+            var scope = box.closest('[data-live-unit]');
+            if (!scope) return;
+            var id = scope.getAttribute('data-live-unit');
+            applyPending(id, scope, box);
         }, 400);
     });
 })();

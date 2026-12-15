@@ -2427,3 +2427,12 @@ Lakukan setelah lingkungan dan data uji aman disiapkan. Periksa di browser deskt
 4. Pada splash login, coba tombol Lewati, Escape, timeout animasi yang gagal, serta navigasi keyboard. Fokus tidak boleh hilang setelah splash ditutup atau berpindah lagi jika pengguna sudah memilih elemen lain; form dan tombol kembali harus dapat dipakai. Periksa dengan teknologi bantu dan pastikan keyboard ponsel tidak terbuka hanya karena splash selesai.
 
 Ini skenario uji yang masih diperlukan, bukan klaim hasil nyata. Jangan gunakan database lama untuk pengujian perubahan data sebelum backup dan isolasi disepakati.
+
+### Pemeriksaan tambahan pembaruan notifikasi dan panel (belum dilakukan)
+
+Gunakan dua sesi/peran yang sesuai pada lingkungan uji terisolasi. Jangan mengirim tindakan atau membuat pesanan pada database lama sebelum backup dan tujuan disepakati.
+
+1. Buka kotak masuk yang kosong, lalu dari sesi lain buat satu kabar; amati lencana dan baris baru tanpa memuat ulang. Ulangi dengan beberapa kabar, pastikan urutannya, lalu buka setiap kabar dan periksa otorisasi sesuai akun. Coba juga halaman kedua dan filter admin; kabar baru tidak boleh tercampur sebagai hasil filter yang belum dipastikan cocok.
+2. Buka detail unit admin, mulai isi alasan atau ubah pilihan, lalu ubah keadaan unit dari sesi lain. Pastikan isian tidak hilang, penanda pembaruan terlihat, dan setelah nilai dikembalikan serta fokus berpindah panel terbaru dapat tampil. Coba perubahan yang menghilangkan tindakan. Server harus menolak tindakan basi sesuai aturan bisnis; penanda di layar bukan pengganti validasi.
+3. Periksa focus/online beruntun, jaringan lambat atau terputus, perpindahan tab, dan pengiriman form: tidak boleh ada reload otomatis. Fokuskan tombol toast dengan keyboard dan pastikan toast tidak hilang selama fokus masih di dalam. Periksa juga dengan pembaca layar pada browser nyata.
+4. Uji lonjakan lebih dari enam notifikasi dan perubahan pada detik yang sama secara terisolasi. Sistem ini belum menjamin pengiriman setiap toast; periksa kotak masuk dan lencana sebagai sumber informasi, serta catat bila kabar yang terlihat tertunda atau tidak muncul.

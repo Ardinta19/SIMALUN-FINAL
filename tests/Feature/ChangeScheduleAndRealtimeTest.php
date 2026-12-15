@@ -540,6 +540,20 @@ class ChangeScheduleAndRealtimeTest extends TestCase
         $this->assertStringContainsString('role', $baris);
     }
 
+    public function test_kotak_masuk_realtime_menjaga_filter_dan_paginasi(): void
+    {
+        $pelanggan = $this->baca('resources/views/roles/customer/notifications.blade.php');
+        $admin = $this->baca('resources/views/roles/admin/notifications.blade.php');
+        $js = $this->baca('public/js/bk-realtime.js');
+
+        $this->assertStringContainsString("\$notifications->currentPage() === 1", $pelanggan);
+        $this->assertStringContainsString("! \$adaFilter && \$notifications->currentPage() === 1", $admin);
+        $this->assertStringContainsString('data-live-notif-empty', $pelanggan);
+        $this->assertStringContainsString('data-live-notif-empty', $admin);
+        $this->assertStringContainsString('seenNotifications.has(item.id)', $js);
+        $this->assertStringNotContainsString('parseInt(item.id', $js);
+    }
+
     /**
      * Pita "ada pembaruan lain" harus duduk di kartu unit yang berubah, dan
      * menutupnya tidak boleh ikut menghapus pita di unit lain.

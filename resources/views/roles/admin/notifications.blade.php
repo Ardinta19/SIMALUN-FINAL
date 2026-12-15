@@ -204,7 +204,7 @@
     {{-- Kabar yang tiba saat halaman terbuka disisipkan di sini, di atas
          kelompok tanggal. Begitu halaman dimuat ulang, barisnya berpindah ke
          kelompok tanggal yang benar. --}}
-    <div class="adm-notif__live" data-live-notif-list aria-live="polite"></div>
+    <div class="adm-notif__live" @if(! $adaFilter && $notifications->currentPage() === 1) data-live-notif-list @endif aria-live="polite"></div>
 
     @forelse($perHari as $tanggal => $kabar)
         <div class="adm-notif__day" aria-labelledby="notif-hari-{{ $tanggal }}">
@@ -224,7 +224,7 @@
             @endforeach
         </div>
     @empty
-        <div class="adm-empty">
+        <div class="adm-empty" @unless($adaFilter) data-live-notif-empty @endunless>
             <span class="adm-empty__icon" aria-hidden="true">@include('layouts.component._icon', ['name' => 'bell', 'size' => 24])</span>
             @if($adaFilter)
                 <span class="adm-empty__title">Tidak ada kabar yang cocok</span>
