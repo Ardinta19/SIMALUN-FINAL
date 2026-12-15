@@ -41,21 +41,23 @@ Route::get('/sitemap.xml', [RentalCatalogController::class, 'sitemap'])->name('s
 // robots.txt disusun per permintaan supaya direktif `Sitemap:` memakai
 // domain yang sedang berjalan, bukan tebakan dari berkas statis.
 Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
+// Prefix throttle memisahkan kuota antar fitur: misalnya polling tidak boleh
+// menghabiskan batas checkout atau login. Rute tulis keranjang berbagi kuota.
 // Saran saat mengetik di kotak pencarian katalog dan pesanan pelanggan.
-Route::get('/cari/saran', SearchSuggestionController::class)->middleware('throttle:60,1')->name('search.suggest');
-Route::get('/katalog/{product}/ketersediaan', [RentalCatalogController::class, 'availability'])->middleware('throttle:60,1')->name('catalog.availability');
-Route::get('/apresiasi/{token}', [RentalFeedbackController::class, 'publicShare'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1')->name('rental.likes.public');
+Route::get('/cari/saran', SearchSuggestionController::class)->middleware('throttle:60,1,bk-search:')->name('search.suggest');
+Route::get('/katalog/{product}/ketersediaan', [RentalCatalogController::class, 'availability'])->middleware('throttle:60,1,bk-availability:')->name('catalog.availability');
+Route::get('/apresiasi/{token}', [RentalFeedbackController::class, 'publicShare'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1,bk-appreciation-view:')->name('rental.likes.public');
 // Suka dari tautan apresiasi bisa ditekan tanpa masuk — penerima tautan dari
 // WhatsApp umumnya tidak punya akun. Identitas penekan disimpan sebagai cookie
 // `bk_visitor` (lihat RentalFeedbackController::visitorKey), dan throttle
 // menjaga agar satu peramban tidak membanjiri hitungan.
-Route::post('/apresiasi/{token}/suka', [RentalFeedbackController::class, 'orderLike'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:20,1')->name('rental.order.like');
+Route::post('/apresiasi/{token}/suka', [RentalFeedbackController::class, 'orderLike'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:20,1,bk-appreciation-like:')->name('rental.order.like');
 Route::get('/keranjang', [RentalCartController::class, 'index'])->name('cart.index');
-Route::post('/keranjang/{product}', [RentalCartController::class, 'store'])->middleware('throttle:30,1')->name('cart.store');
-Route::post('/keranjang/unit/{item}/tambah', [RentalCartController::class, 'duplicate'])->middleware('throttle:30,1')->name('cart.duplicate');
-Route::delete('/keranjang/{item}', [RentalCartController::class, 'destroy'])->middleware('throttle:30,1')->name('cart.destroy');
-Route::post('/keranjang/unit/{item}/kurangi', [RentalCartController::class, 'decrement'])->middleware('throttle:30,1')->name('cart.decrement');
-Route::post('/keranjang/unit/{item}/hapus-semua', [RentalCartController::class, 'clearGroup'])->middleware('throttle:30,1')->name('cart.clear');
+Route::post('/keranjang/{product}', [RentalCartController::class, 'store'])->middleware('throttle:30,1,bk-cart:')->name('cart.store');
+Route::post('/keranjang/unit/{item}/tambah', [RentalCartController::class, 'duplicate'])->middleware('throttle:30,1,bk-cart:')->name('cart.duplicate');
+Route::delete('/keranjang/{item}', [RentalCartController::class, 'destroy'])->middleware('throttle:30,1,bk-cart:')->name('cart.destroy');
+Route::post('/keranjang/unit/{item}/kurangi', [RentalCartController::class, 'decrement'])->middleware('throttle:30,1,bk-cart:')->name('cart.decrement');
+Route::post('/keranjang/unit/{item}/hapus-semua', [RentalCartController::class, 'clearGroup'])->middleware('throttle:30,1,bk-cart:')->name('cart.clear');
 
 Route::middleware('guest')->group(function () {
 
@@ -66,7 +68,7 @@ Route::middleware('guest')->group(function () {
 
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [LoginController::class, 'authenticate'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,bk-login:')
         ->name('login.post');
 
     // Login dengan Google (sign-in only — akun harus sudah terdaftar)
@@ -77,22 +79,22 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/konfirmasi', [GoogleAuthController::class, 'showConfirmation'])
         ->name('auth.google.confirm');
     Route::post('/auth/google/konfirmasi', [GoogleAuthController::class, 'confirmLink'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,bk-google-confirm:')
         ->name('auth.google.confirm.store');
 
     Route::get('/register', [RegisterController::class, 'showForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])
-        ->middleware('throttle:3,1')
+        ->middleware('throttle:3,1,bk-register:')
         ->name('register.post');
 
     Route::get('/forgot-password', [ForgotPasswordController::class, 'showForm'])->name('password.request');
     Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])
-        ->middleware('throttle:3,1')
+        ->middleware('throttle:3,1,bk-forgot-password:')
         ->name('password.email');
 
     Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showForm'])->name('password.reset');
     Route::post('/reset-password', [ResetPasswordController::class, 'update'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,bk-reset-password:')
         ->name('password.update.reset');
 });
 
@@ -104,16 +106,18 @@ Route::middleware('auth')->group(function () {
     // Email verification (opsional — hanya untuk user yang mengisi email)
     Route::view('/verify-email', 'auth.verify-email')->name('verification.notice');
     Route::get('/verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
+        ->middleware(['signed', 'throttle:6,1,bk-verify-email:'])
         ->name('verification.verify');
     Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,bk-email-notification:')
         ->name('verification.send');
 
     Route::get('/confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
-    Route::post('/confirm-password', [ConfirmablePasswordController::class, 'store']);
+    Route::post('/confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware('throttle:5,1,bk-password-check:');
 
-    Route::put('/password', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('/password', [PasswordController::class, 'update'])
+        ->middleware('throttle:5,1,bk-password-check:')->name('password.update');
 
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
 
@@ -123,7 +127,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
 
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->middleware('throttle:5,1,bk-password-check:')->name('profile.destroy');
     Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
     Route::post('/profile/primary-address', [ProfileController::class, 'savePrimaryAddress'])
         ->middleware('role:customer')
@@ -131,7 +136,7 @@ Route::middleware('auth')->group(function () {
 
     // Penjajakan pembaruan untuk lonceng: semua peran yang sudah masuk.
     Route::get('/notifikasi/terkini', [RealtimeController::class, 'notifications'])
-        ->middleware('throttle:120,1')->name('realtime.notifications');
+        ->middleware('throttle:120,1,bk-realtime-notification:')->name('realtime.notifications');
 
     Route::get('/pembayaran-sewa/qris', [RentalPaymentSettingController::class, 'qris'])->name('rental.payment.qris');
     Route::get('/ringkasan-sewa/{order}', [RentalReceiptController::class, 'show'])->name('rental.receipt');
@@ -140,29 +145,29 @@ Route::middleware('auth')->group(function () {
     Route::get('/referensi-pesanan/{reference}/gambar', [RentalOrderController::class, 'referenceImage'])->name('rental.reference.image');
 
     Route::middleware('role:customer')->group(function () {
-        Route::post('/katalog/{product}/suka', [RentalFeedbackController::class, 'productLike'])->middleware('throttle:30,1')->name('rental.product.like');
-        Route::post('/sewa/{order}/unit/{unit}/rating', [RentalFeedbackController::class, 'productRating'])->middleware('throttle:10,1')->name('rental.product.rating');
-        Route::post('/sewa/{order}/rating', [RentalFeedbackController::class, 'orderRating'])->middleware('throttle:10,1')->name('rental.order.rating');
-        Route::post('/sewa/{order}/bagikan-suka', [RentalFeedbackController::class, 'share'])->middleware('throttle:10,1')->name('rental.order.share');
+        Route::post('/katalog/{product}/suka', [RentalFeedbackController::class, 'productLike'])->middleware('throttle:30,1,bk-product-like:')->name('rental.product.like');
+        Route::post('/sewa/{order}/unit/{unit}/rating', [RentalFeedbackController::class, 'productRating'])->middleware('throttle:10,1,bk-product-rating:')->name('rental.product.rating');
+        Route::post('/sewa/{order}/rating', [RentalFeedbackController::class, 'orderRating'])->middleware('throttle:10,1,bk-order-rating:')->name('rental.order.rating');
+        Route::post('/sewa/{order}/bagikan-suka', [RentalFeedbackController::class, 'share'])->middleware('throttle:10,1,bk-share:')->name('rental.order.share');
         Route::post('/sewa/unit/{unit}/setujui-ongkos', [RentalOrderController::class, 'approveTransport'])->name('rental.transport.approve');
         Route::post('/sewa/unit/{unit}/tolak-ongkos', [RentalOrderController::class, 'rejectTransport'])->name('rental.transport.reject');
         Route::post('/sewa/unit/{unit}/batal', [RentalOrderController::class, 'cancelByCustomer'])->name('rental.cancel.customer');
         Route::post('/sewa/unit/{unit}/ubah-data', [RentalOrderController::class, 'updateUnitDetails'])->name('rental.unit.update');
         // Ubah jadwal (§7.3): mengajukan tanggal baru tanpa membatalkan pesanan.
-        Route::post('/sewa/unit/{unit}/jadwal', [RentalOrderController::class, 'requestSchedule'])->middleware('throttle:10,1')->name('rental.schedule.request');
+        Route::post('/sewa/unit/{unit}/jadwal', [RentalOrderController::class, 'requestSchedule'])->middleware('throttle:10,1,bk-schedule:')->name('rental.schedule.request');
         Route::post('/sewa/jadwal/{scheduleRequest}/tarik', [RentalOrderController::class, 'withdrawSchedule'])->name('rental.schedule.withdraw');
         Route::post('/sewa/unit/{unit}/pesan-ulang', [RentalOrderController::class, 'reorder'])->name('rental.unit.reorder');
-        Route::post('/sewa/unit/{unit}/pembayaran', [RentalPaymentController::class, 'store'])->middleware('throttle:10,1')->name('rental.payment.store');
+        Route::post('/sewa/unit/{unit}/pembayaran', [RentalPaymentController::class, 'store'])->middleware('throttle:10,1,bk-payment:')->name('rental.payment.store');
         Route::post('/preview-desain/{preview}/respons', [RentalDesignController::class, 'respond'])->name('rental.design.respond');
         Route::get('/checkout', [RentalOrderController::class, 'create'])->name('rental.checkout');
-        Route::post('/checkout', [RentalOrderController::class, 'store'])->middleware('throttle:6,1')->name('rental.checkout.store');
-        Route::post('/voucher-sewa/cek', [RentalVoucherController::class, 'check'])->middleware('throttle:20,1')->name('rental.voucher.check');
+        Route::post('/checkout', [RentalOrderController::class, 'store'])->middleware('throttle:6,1,bk-checkout:')->name('rental.checkout.store');
+        Route::post('/voucher-sewa/cek', [RentalVoucherController::class, 'check'])->middleware('throttle:20,1,bk-voucher:')->name('rental.voucher.check');
         Route::get('/sewa', [RentalOrderController::class, 'index'])->name('rental.orders.index');
         Route::get('/sewa/{order}', [RentalOrderController::class, 'show'])->name('rental.orders.show');
         Route::get('/sewa/{order}/unit/{unit}', [RentalOrderController::class, 'customerUnit'])->name('rental.orders.unit');
         // Pembaruan tanpa muat ulang halaman unit: sidik jari keadaan + potongan HTML.
         Route::get('/sewa/unit/{unit}/ringkas', [RealtimeController::class, 'unit'])
-            ->middleware('throttle:120,1')->name('realtime.unit');
+            ->middleware('throttle:120,1,bk-realtime-unit:')->name('realtime.unit');
     });
 
     Route::middleware('role:customer')->prefix('customer')->name('customer.')->group(function () {
@@ -260,7 +265,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
 
         Route::get('/sewa/unit/{unit}/ringkas', [RealtimeController::class, 'adminUnit'])
-            ->middleware('throttle:120,1')->name('realtime.admin-unit');
+            ->middleware('throttle:120,1,bk-realtime-admin-unit:')->name('realtime.admin-unit');
 
         Route::get('/notifications', [NotificationController::class, 'adminIndex'])->name('notifications');
         Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
