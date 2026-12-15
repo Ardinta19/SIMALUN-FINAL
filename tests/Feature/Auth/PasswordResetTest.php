@@ -30,6 +30,57 @@ class PasswordResetTest extends TestCase
         $response->assertSessionHas('status', __('passwords.sent'));
     }
 
+    public function test_permintaan_berulang_dibatasi_per_akun_tanpa_membatalkan_token(): void
+    {
+        Notification::fake();
+        config(['auth.passwords.users.throttle' => 60]);
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email])
+            ->assertSessionHas('status', __('passwords.sent'));
+        $notification = Notification::sent($user, ResetPasswordNotification::class)->first();
+        $this->assertNotNull($notification);
+        $token = $notification->token;
+        $this->assertTrue(Password::broker()->tokenExists($user, $token));
+
+        $this->post('/forgot-password', ['email' => $user->email])
+            ->assertSessionHas('status', __('passwords.sent'));
+        Notification::assertSentToTimes($user, ResetPasswordNotification::class, 1);
+        $this->assertTrue(Password::broker()->tokenExists($user, $token));
+
+        $this->post('/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-baru',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('password.request'));
+    }
+
+    public function test_email_tidak_terdaftar_mendapat_pesan_umum_yang_sama(): void
+    {
+        Notification::fake();
+
+        $this->post('/forgot-password', ['email' => 'tidak-terdaftar@example.com'])
+            ->assertSessionHas('status', __('passwords.sent'))
+            ->assertSessionHasNoErrors();
+        Notification::assertNothingSent();
+    }
+
+    public function test_token_tidak_valid_tidak_mengungkap_email_terdaftar(): void
+    {
+        $user = User::factory()->create();
+        $payload = [
+            'token' => 'token-palsu',
+            'password' => 'kata-sandi-baru',
+            'password_confirmation' => 'kata-sandi-baru',
+        ];
+
+        foreach ([$user->email, 'tidak-terdaftar@example.com'] as $email) {
+            $this->post('/reset-password', $payload + ['email' => $email])
+                ->assertSessionHasErrors(['email' => __('passwords.token')]);
+        }
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         $user = User::factory()->create();
@@ -74,6 +125,26 @@ class PasswordResetTest extends TestCase
             ->assertSessionHas('status', __('passwords.sent'));
 
         Notification::assertSentTo($user, ResetPasswordNotification::class);
+    }
+
+    public function test_tautan_reset_memakai_app_url_bukan_host_dari_permintaan(): void
+    {
+        Notification::fake();
+        config(['app.url' => 'https://simalun.example.test']);
+        $user = User::factory()->create();
+
+        $this->withHeaders([
+            'Host' => 'penyerang.example.test',
+            'X-Forwarded-Host' => 'penyerang.example.test',
+            'X-Forwarded-Proto' => 'https',
+        ])->post('/forgot-password', ['email' => $user->email])
+            ->assertSessionHas('status', __('passwords.sent'));
+
+        $notification = Notification::sent($user, ResetPasswordNotification::class)->first();
+        $this->assertNotNull($notification);
+        $html = $notification->toMail($user)->render();
+        $this->assertStringContainsString('https://simalun.example.test/reset-password/', $html);
+        $this->assertStringNotContainsString('penyerang.example.test', $html);
     }
 
     public function test_isi_surel_reset_berbahasa_indonesia_dan_bermerek_toko(): void

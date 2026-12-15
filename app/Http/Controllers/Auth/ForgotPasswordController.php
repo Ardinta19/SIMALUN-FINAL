@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 
@@ -20,23 +19,12 @@ class ForgotPasswordController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $credentials = ['email' => $request->email];
-        $user = Password::broker()->getUser($credentials);
+        // Broker menerapkan jeda per akun sebelum membuat token baru dan tetap
+        // memanggil notifikasi bahasa Indonesia pada model User. Memanggil
+        // createToken langsung melewati jeda itu dan membatalkan tautan lama.
+        Password::broker()->sendResetLink(['email' => $request->email]);
 
-        if (! $user) {
-            $user = User::query()->where('email', $request->email)->first();
-        }
-
-        if ($user) {
-            $token = Password::broker()->createToken($user);
-
-            // Jangan `new ResetPassword(...)` langsung: kelas bawaan Laravel itu
-            // memakai template Inggris. `sendPasswordResetNotification()` pada
-            // model User sudah diarahkan ke ResetPasswordNotification milik
-            // aplikasi ini — berbahasa Indonesia dan memakai merek toko.
-            $user->sendPasswordResetNotification($token);
-        }
-
+        // Jangan membocorkan apakah email terdaftar atau sedang dibatasi.
         return back()->with('status', __('passwords.sent'));
     }
 }

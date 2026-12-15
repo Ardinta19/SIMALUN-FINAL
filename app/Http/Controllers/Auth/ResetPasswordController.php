@@ -53,7 +53,9 @@ class ResetPasswordController extends Controller
                 ->with('password_reset_success', true);
         }
 
-        return back()->withErrors(['email' => __($status)]);
+        // Status INVALID_USER dan INVALID_TOKEN harus terlihat sama agar
+        // percobaan token palsu tidak mengungkap email yang terdaftar.
+        return back()->withErrors(['email' => __('passwords.token')]);
     }
 
     /**

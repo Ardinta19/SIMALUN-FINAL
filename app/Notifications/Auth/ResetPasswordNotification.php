@@ -38,9 +38,12 @@ class ResetPasswordNotification extends ResetPassword
             return call_user_func(static::$createUrlCallback, $notifiable, $this->token);
         }
 
-        return url(route('password.reset', [
+        // Jangan mengambil host dari permintaan yang memicu surel: header Host
+        // atau X-Forwarded-Host dapat dipalsukan bila proxy tidak dibatasi.
+        // APP_URL harus menunjuk ke alamat aplikasi yang benar.
+        return rtrim((string) config('app.url'), '/').'/'.ltrim(route('password.reset', [
             'token' => $this->token,
             'email' => $notifiable->getEmailForPasswordReset(),
-        ], false));
+        ], false), '/');
     }
 }
