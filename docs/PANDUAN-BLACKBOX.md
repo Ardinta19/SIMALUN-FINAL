@@ -251,6 +251,8 @@ mengubah identitas Google asli untuk memaksa prasyarat.
 
 **Output diharapkan:** halaman permintaan menampilkan pesan umum “Jika email terdaftar…”; email uji diterima; tautan membuka form; dua isian cocok diterima; muncul **Kata sandi berhasil diubah**; kata sandi baru dapat dipakai untuk masuk. Keberhasilan mengirim email saja belum membuktikan semua langkah berikutnya berhasil.
 
+**Pemeriksaan tambahan setelah lingkungan terisolasi siap:** pada akun uji yang emailnya tersimpan dalam huruf kecil, ulangi alur dengan variasi huruf besar pada isian email; pemulihan tetap dapat digunakan. Periksa juga BB-08 untuk pemakaian ulang tautan. Hasil lama tidak otomatis membuktikan perubahan terbaru. Uji permintaan paralel memerlukan skenario teknis dan database MySQL uji terpisah; jangan lakukan pada data yang belum dipastikan aman.
+
 **Laporan yang sudah ada:** penguji mengatakan email diterima; langkah 4–6 belum dikonfirmasi secara rinci.
 
 **Hasil aktual:** …

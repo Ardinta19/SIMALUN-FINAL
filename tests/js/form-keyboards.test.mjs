@@ -120,6 +120,6 @@ test('formulir profil kedua peran meminta kata sandi saat mengubah email tanpa m
         assert.match(readFileSync(path, 'utf8'), /hanya jika/i);
     }
     const bootstrap = readFileSync('bootstrap/app.php', 'utf8');
-    assert.match(bootstrap, /dontFlash\(\['profile_email_password'\]\)/);
+    assert.match(bootstrap, /dontFlash\(\['profile_email_password',\s*'token'\]\)/);
     assert.match(bootstrap, /trimStrings\(except:\s*\['profile_email_password'\]\)/);
 });

@@ -15,14 +15,14 @@ class ForgotPasswordController extends Controller
 
     public function sendLink(Request $request)
     {
-        $request->validate([
-            'email' => ['required', 'email'],
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email'],
         ]);
 
         // Broker menerapkan jeda per akun sebelum membuat token baru dan tetap
         // memanggil notifikasi bahasa Indonesia pada model User. Memanggil
         // createToken langsung melewati jeda itu dan membatalkan tautan lama.
-        Password::broker()->sendResetLink(['email' => $request->email]);
+        Password::broker()->sendResetLink(['email' => strtolower(trim($validated['email']))]);
 
         // Jangan membocorkan apakah email terdaftar atau sedang dibatasi.
         return back()->with('status', __('passwords.sent'));

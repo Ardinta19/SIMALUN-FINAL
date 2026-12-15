@@ -29,33 +29,39 @@ class RegisterController extends Controller
      */
     public function store(Request $request)
     {
-        // Input bisa datang sebagai array (mis. request yang diulang otomatis oleh
-        // browser/alat uji). Ambil hanya nilai skalar supaya tidak ada
-        // "Array to string conversion"; validasi di bawah yang menolaknya.
+        // Hanya nilai skalar dinormalisasi. Array/objek tetap diteruskan ke
+        // validasi agar email opsional yang tidak valid tidak diam-diam hilang.
         $phoneInput = $request->input('phone', '');
         $emailInput = $request->input('email', '');
 
-        // Normalisasi nomor HP: hilangkan spasi/strip, buang awalan +62 / 62 / 0 → kanonik 8xxxxxxxxxx
-        $phoneRaw = is_scalar($phoneInput) ? preg_replace('/[\s\-\.]/', '', (string) $phoneInput) : '';
-        $phoneRaw = preg_replace('/^(\+?62|0)/', '', (string) $phoneRaw);
-        $request->merge(['phone' => $phoneRaw]);
+        // Normalisasi nomor HP: hilangkan spasi/strip dan awalan +62 / 62 / 0.
+        $phoneRaw = null;
+        if (is_scalar($phoneInput)) {
+            $phoneRaw = preg_replace('/[\s\-\.]/', '', (string) $phoneInput);
+            $phoneRaw = preg_replace('/^(\+?62|0)/', '', $phoneRaw);
+            $request->merge(['phone' => $phoneRaw]);
+        }
 
-        // Email: kosongkan kalau memang tidak diisi (jangan paksa empty string masuk DB)
-        $email = is_scalar($emailInput) ? trim((string) $emailInput) : '';
-        $request->merge(['email' => $email !== '' ? strtolower($email) : null]);
+        // Email kosong disimpan sebagai null, sedangkan input non-skalar ditolak.
+        $email = null;
+        if (is_scalar($emailInput)) {
+            $email = strtolower(trim((string) $emailInput));
+            $request->merge(['email' => $email !== '' ? $email : null]);
+        }
 
         // Akun yang sudah dihapus memakai soft delete, jadi barisnya masih
         // menempati aturan unik nomor HP dan email. Tanpa pemeriksaan ini
         // pelanggan hanya melihat "Silakan masuk" padahal akun itu tidak bisa
         // dipakai lagi. Akun dapat dipulihkan admin lewat `php artisan
         // user:restore`.
-        $phoneTerhapus = User::onlyTrashed()->where('phone', $phoneRaw)->exists();
-        $emailTerhapus = $email !== '' && User::onlyTrashed()->where('email', strtolower($email))->exists();
+        $phoneTerhapus = $phoneRaw !== null && User::onlyTrashed()->where('phone', $phoneRaw)->exists();
+        $emailTerhapus = $email !== null && $email !== '' && User::onlyTrashed()->where('email', $email)->exists();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:255'],
             'gender' => ['required', 'in:L,P'],
             'phone' => [
+                'bail',
                 'required',
                 'string',
                 'regex:/^8[0-9]{8,12}$/',
@@ -63,6 +69,8 @@ class RegisterController extends Controller
             ],
             'email' => [
                 'nullable',
+                'bail',
+                'string',
                 'email:rfc',
                 'max:150',
                 Rule::unique('users', 'email'),

@@ -45,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
         //
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Jangan menyimpan kata sandi konfirmasi perubahan email di old input,
+        // Jangan menyimpan kata sandi konfirmasi atau token reset di old input,
         // bahkan bila validasi kolom lain gagal lebih dahulu.
-        $exceptions->dontFlash(['profile_email_password']);
+        $exceptions->dontFlash(['profile_email_password', 'token']);
     })->create();

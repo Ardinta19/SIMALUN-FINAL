@@ -81,6 +81,35 @@ class PasswordResetTest extends TestCase
         }
     }
 
+    public function test_input_reset_bukan_teks_ditolak_dan_token_tidak_disimpan_di_old_input(): void
+    {
+        $user = User::factory()->create();
+        $token = Password::broker()->createToken($user);
+        $payload = ['email' => $user->email, 'password' => 'kata-sandi-baru', 'password_confirmation' => 'kata-sandi-baru'];
+
+        $this->from('/forgot-password')->post('/reset-password', $payload + ['token' => ['tidak-valid']])
+            ->assertSessionHasErrors('token')->assertSessionMissing('_old_input.token');
+        $this->from('/forgot-password')->post('/reset-password', [
+            'token' => $token, 'email' => $user->email,
+            'password' => 'pendek', 'password_confirmation' => 'pendek',
+        ])->assertSessionHasErrors('password')->assertSessionMissing('_old_input.token');
+        $this->assertTrue(Password::broker()->tokenExists($user, $token));
+    }
+
+    public function test_email_huruf_besar_dapat_meminta_dan_memakai_token_reset(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'uji@example.test']);
+        $this->post('/forgot-password', ['email' => 'UJI@EXAMPLE.TEST'])
+            ->assertSessionHas('status', __('passwords.sent'));
+        $notification = Notification::sent($user, ResetPasswordNotification::class)->first();
+        $this->assertNotNull($notification);
+        $payload = ['token' => $notification->token, 'email' => 'UJI@EXAMPLE.TEST',
+            'password' => 'kata-sandi-baru', 'password_confirmation' => 'kata-sandi-baru'];
+        $this->post('/reset-password', $payload)->assertSessionHasNoErrors();
+        $this->post('/reset-password', $payload)->assertSessionHasErrors('email');
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         $user = User::factory()->create();

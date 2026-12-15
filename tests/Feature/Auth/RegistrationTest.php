@@ -55,6 +55,28 @@ class RegistrationTest extends TestCase
         $response->assertSessionHasErrors(['phone', 'terms']);
         $this->assertGuest();
     }
+    public function test_email_non_teks_tidak_diubah_diam_diam_menjadi_email_kosong(): void
+    {
+        $this->from('/register')->post('/register', [
+            'name' => 'Pengguna Tes', 'gender' => 'L', 'phone' => '081234567890',
+            'email' => ['tidak-valid'], 'password' => 'rahasia12345', 'password_confirmation' => 'rahasia12345',
+            'address' => 'Jl. Mawar No. 7, Jambi', 'terms' => true,
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['phone' => '81234567890']);
+    }
+
+    public function test_telepon_non_teks_ditolak_tanpa_kesalahan_basis_data(): void
+    {
+        $this->from('/register')->post('/register', [
+            'name' => 'Pengguna Tes', 'gender' => 'L', 'phone' => ['tidak-valid'],
+            'email' => 'uji@example.test', 'password' => 'rahasia12345', 'password_confirmation' => 'rahasia12345',
+            'address' => 'Jl. Mawar No. 7, Jambi', 'terms' => true,
+        ])->assertSessionHasErrors('phone');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'uji@example.test']);
+    }
+
     public function test_soft_deleted_account_identifiers_cannot_cause_a_database_error_on_registration(): void
     {
         $old = User::factory()->create(['phone' => '81234567890', 'email' => 'old@example.com']);
