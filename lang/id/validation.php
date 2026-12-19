@@ -175,6 +175,7 @@ return [
         'password' => 'kata sandi',
         'password_confirmation' => 'konfirmasi kata sandi',
         'current_password' => 'kata sandi saat ini',
+        'profile_email_password' => 'kata sandi untuk perubahan email',
         'phone' => 'nomor HP',
         'identifier' => 'email atau nomor HP',
 

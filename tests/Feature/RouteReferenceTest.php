@@ -40,6 +40,26 @@ class RouteReferenceTest extends TestCase
         return $out;
     }
 
+    /** Hanya helper global route('nama'), bukan metode $request->route('parameter'). */
+    private function literalRouteNames(string $source): array
+    {
+        preg_match_all("/(?<![a-zA-Z0-9_>$:])route\\('([a-z][a-z0-9_.\\-]*)'/", $source, $matches);
+
+        return $matches[1];
+    }
+
+    public function test_pemindaian_membedakan_helper_rute_dan_parameter_request(): void
+    {
+        $source = <<<'PHP'
+route('dashboard');
+$request->route('hash');
+$request?->route('id');
+Example::route('bukan-helper');
+route('admin.rental.orders');
+PHP;
+        $this->assertSame(['dashboard', 'admin.rental.orders'], $this->literalRouteNames($source));
+    }
+
     public function test_setiap_nama_rute_yang_dipanggil_benar_benar_ada(): void
     {
         // Gunakan nama rute sesungguhnya setelah awalan grup diterapkan.
@@ -52,9 +72,7 @@ class RouteReferenceTest extends TestCase
 
         foreach ($this->phpFiles() as $path) {
             $source = (string) file_get_contents($path);
-            preg_match_all("/route\\('([a-z][a-z0-9_.\\-]*)'/", $source, $cocok);
-
-            foreach ($cocok[1] as $nama) {
+            foreach ($this->literalRouteNames($source) as $nama) {
                 $dipakai++;
                 if (! Route::has($nama)) {
                     $masalah[] = str_replace(base_path().'/', '', $path).' memanggil rute '.$nama;

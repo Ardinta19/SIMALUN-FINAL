@@ -132,7 +132,9 @@ class CartGroupingTest extends TestCase
         $product = $this->produk();
         $idA = (string) Str::uuid();
 
-        $cart = [$idA => $this->entri($product->id, '2026-12-04', '2026-12-05')];
+        // Tanggal harus tetap berada di jendela pemesanan pada setiap tahun.
+        $today = now('Asia/Jakarta')->startOfDay();
+        $cart = [$idA => $this->entri($product->id, $today->copy()->addDays(5)->toDateString(), $today->copy()->addDays(6)->toDateString())];
         $customer = User::factory()->create(['role' => 'customer']);
 
         $this->actingAs($customer)->withSession(['rental_cart' => $cart])

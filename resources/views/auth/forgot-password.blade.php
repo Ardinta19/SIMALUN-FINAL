@@ -20,7 +20,7 @@ $oldText = function (string $key, $fallback = '') {
 
     @elseif(isset($token))
         <h1 class="card-title">Buat kata sandi baru</h1>
-        <p class="card-sub">Isi email akunmu, lalu pilih kata sandi baru. Minimal 8 karakter. Setelah reset, tautan Google lama dilepas dan dapat ditautkan kembali.</p>
+        <p class="card-sub">Isi email akunmu, lalu pilih kata sandi baru. Minimal 8 karakter. Setelah kata sandi dipulihkan, tautan Google lama dilepas dan dapat ditautkan kembali.</p>
 
         @if($errors->any())
             <div class="alert alert-error" role="alert">

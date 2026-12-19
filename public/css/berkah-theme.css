@@ -955,6 +955,13 @@ html[data-theme="dark"] :is(.queue-link, .rating-error) {
    7c. Halaman masuk/daftar di mode gelap
    ================================================================ */
 
+/* Pilihan papan ketik login tetap terbaca dan tampak terpilih pada kartu gelap. */
+html[data-theme="dark"] .login-identifier-modes button[aria-pressed="true"] {
+    background: #512333;
+    border-color: #ffd3dd;
+    color: #fff7f8;
+}
+
 /* .auth-main dan .auth-card tidak punya latar sendiri, jadi di mode gelap
    teksnya harus ikut terang; nilai wine tua (#75102e, kini disatukan ke
    #85092d) hanya mencapai 1.5:1 di atas #140f12. */

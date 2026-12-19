@@ -1,6 +1,6 @@
 # Integrasi Xendit — rancangan dan tahap uji
 
-**Status: belum terintegrasi dan belum dapat menerima pembayaran.** Saat ini hanya ada pembangun payload yang belum dipakai oleh route, UI, HTTP client, database, atau webhook. Tidak ada transaksi Xendit yang dibuat. Jangan gunakan live key atau menerima pembayaran pelanggan melalui fitur ini. Pembayaran manual yang ada tidak berubah.
+**Status: belum terintegrasi dan belum dapat menerima pembayaran.** Saat ini hanya ada pembangun payload dan pemeriksa token webhook yang belum dipakai oleh route, UI, HTTP client, database, atau endpoint. Pemeriksa token saja tidak memverifikasi asal transaksi, nominal, mata uang atau status pembayaran. Tidak ada transaksi Xendit yang dibuat. Jangan gunakan live key atau menerima pembayaran pelanggan melalui fitur ini. Pembayaran manual yang ada tidak berubah.
 
 ## Keputusan yang sudah disepakati
 
@@ -33,3 +33,9 @@
 - [Pre-integration checklist](https://docs.xendit.co/docs/payments-integration-setup)
 
 Xendit dapat mengubah API dan ketentuan; verifikasi kembali terhadap dokumentasi dan dashboard yang berlaku saat implementasi maupun sebelum live.
+
+## Hasil pengujian Windows yang dilaporkan
+
+Pada commit `9024314`, pengguna melaporkan 1.163 tes lulus dan 10 gagal. Tujuh kegagalan ditindaklanjuti di kode/tes: tanggal fixture keranjang kedaluwarsa, pemindai rute salah membaca metode request, satu teks pemulihan berbahasa Inggris, dua tes label validasi tanpa nama kolom, dan dua tes tema gelap untuk tombol keyboard login. Pemeriksaan ulang Laravel penuh masih diperlukan; hasil simulasi statis bukan pengganti PHPUnit.
+
+Tiga kegagalan lain berasal dari `.env.example` yang tidak ditemukan pada salinan Windows. Berkas contoh ini terlacak Git dan berbeda dari `.env` rahasia; pulihkan hanya berkas contoh yang memang hilang, tanpa menimpa `.env`. Jangan menjalankan ulang tes yang memakai database sampai konfigurasi pengujian, variabel proses dan kemungkinan config cache dipastikan mengarah ke database terisolasi. `phpunit.xml` mengusulkan SQLite `:memory:`, tetapi override lingkungan atau konfigurasi cache dapat mengubah hasilnya.
