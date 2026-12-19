@@ -1,6 +1,8 @@
 # Integrasi Xendit — rancangan dan tahap uji
 
-**Status: belum terintegrasi dan belum dapat menerima pembayaran.** Saat ini hanya ada pembangun payload dan pemeriksa token webhook yang belum dipakai oleh route, UI, HTTP client, database, atau endpoint. Pemeriksa token saja tidak memverifikasi asal transaksi, nominal, mata uang atau status pembayaran. Tidak ada transaksi Xendit yang dibuat. Jangan gunakan live key atau menerima pembayaran pelanggan melalui fitur ini. Pembayaran manual yang ada tidak berubah.
+**Status: belum terintegrasi dan belum dapat menerima pembayaran.** Ada pembangun payload, pemeriksa token webhook, dan transport POST sesi yang belum dihubungkan ke route, UI, database, konfigurasi rahasia, ataupun endpoint webhook. Transport belum dipakai aplikasi; ia mengklasifikasikan hasil selain kandidat 201 yang diperiksa sebagai tidak diketahui dan tidak mengulangi POST. Kandidat sesi bukan bukti pembayaran. Pemeriksa token saja tidak memverifikasi asal transaksi, nominal, mata uang atau status pembayaran. Jangan gunakan live key atau menerima pembayaran pelanggan melalui fitur ini. Pembayaran manual yang ada tidak berubah.
+
+Transport memakai daftar terbatas host checkout dari contoh dokumentasi Xendit; host baru atau respons yang berbeda akan ditolak sebagai tidak diketahui sampai ditinjau. Format key tidak memastikan test/live: pastikan mode akun melalui dashboard sebelum uji nyata. Jangan menghubungkannya sebelum reservasi, penyimpanan hasil ambigu dan rekonsiliasi tersedia. Pemeriksaan event dan seluruh logging/instrumentasi HTTP perlu mencegah pencatatan credential, header Authorization, tautan dan data pelanggan; klien ini saja bukan jaminan log aman.
 
 ## Keputusan yang sudah disepakati
 
