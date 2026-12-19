@@ -26,6 +26,14 @@ Transport memakai daftar terbatas host checkout dari contoh dokumentasi Xendit; 
 
 Rincian invarian penguncian, kegagalan ambigu dan skenario lintas pembayaran manual/gateway ada di [RANCANGAN-KONKURENSI-XENDIT.md](RANCANGAN-KONKURENSI-XENDIT.md); dokumen tersebut adalah rancangan, bukan fitur aktif.
 
+## Persiapan MariaDB terpisah
+
+Pengguna menyiapkan `berkah_uji_konkurensi` terpisah pada MariaDB port 3306. Pemeriksaan hanya-baca melalui phpMyAdmin dan koneksi Laravel melaporkan 0 tabel/view; **ini bukan bukti bahwa hak akses dapat melihat setiap objek** dan bukan izin untuk menggunakan database katalog. Jangan menunjuk aplikasi pelanggan, scheduler atau worker ke database uji.
+
+`tools/prepare-mariadb-concurrency-test.php` adalah rancangan persiapan skema uji yang **belum dijalankan pada MariaDB**. Skrip hanya menyediakan migrasi biasa (`migrate`, tanpa `fresh`, `rollback` atau `seed`) setelah memeriksa konfirmasi eksplisit, environment `testing`, konfigurasi tanpa cache/URL/socket, nama skema dan server, datadir yang ditentukan operator, storage sementara di luar aplikasi, InnoDB/strict mode, serta inventaris objek dan advisory lock. Beberapa migrasi normal lama tetap memuat operasi `DROP` untuk modul lama: jangan jalankan bila skema tidak benar-benar baru/kosong. Inventaris bergantung hak akses dan advisory lock tidak menghentikan penulis lain yang tidak mengikutinya. Hentikan penulis lain, verifikasi target secara independen, dan lakukan backup yang sesuai sebelum tindakan skema.
+
+Unit test `tests/Unit/MariaDbIsolationGuardTest.php` tidak menghubungi database; pengujian PHP-WASM dengan stub bukan pengganti Laravel/MariaDB Windows. Jika migrasi gagal, DDL MariaDB bisa meninggalkan skema sebagian terisi: **jangan otomatis menjalankan ulang, rollback, `migrate:fresh`, atau menghapus skema**. Periksa penyebab dan status terlebih dahulu. Belum ada tes dua koneksi atau uji Xendit nyata.
+
 ## Tahapan sebelum diaktifkan
 
 1. Pastikan backup dapat dipulihkan dan siapkan salinan aplikasi, database **dan storage** uji yang terpisah. Jangan jalankan migrasi terhadap database lama. Gunakan akun Xendit dan kredensial test terpisah; jangan menyalin rahasia ke chat, Git, log atau screenshot. Jangan mengganti APP_KEY aplikasi lama sembarangan.
