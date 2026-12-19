@@ -7,7 +7,7 @@ use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
 use App\Models\Voucher;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Tests\TestCase;
 
 /**
@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 class RentalVoucherTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     private function product(int $price = 100000, int $stock = 3): RentalProduct
     {

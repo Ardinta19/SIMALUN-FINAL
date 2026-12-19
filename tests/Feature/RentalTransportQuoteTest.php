@@ -6,7 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 class RentalTransportQuoteTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     /** @return array{0:User,1:User,2:User,3:\App\Models\RentalOrderUnit} */
     private function fixture(): array

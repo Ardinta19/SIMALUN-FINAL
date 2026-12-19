@@ -6,7 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 class RentalPaymentDeadlineTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     public function test_timely_proof_holds_cancellation_and_late_resumption_checks_payment_and_stock(): void
     {

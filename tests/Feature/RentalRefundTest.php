@@ -7,13 +7,13 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class RentalRefundTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     public function test_refunds_are_linked_to_verified_payment_and_recorded_once(): void
     {

@@ -6,7 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 class RentalPaymentTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     public function test_payment_is_private_and_income_recorded_once_on_verification(): void
     {

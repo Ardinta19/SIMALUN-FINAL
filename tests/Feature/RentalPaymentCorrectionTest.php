@@ -7,13 +7,13 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class RentalPaymentCorrectionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     public function test_verified_amount_correction_updates_linked_cash_entry_and_preserves_history(): void
     {

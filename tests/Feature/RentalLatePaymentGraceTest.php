@@ -6,7 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -22,7 +22,7 @@ use Tests\TestCase;
  */
 class RentalLatePaymentGraceTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     /** @return array{0:\App\Models\RentalOrderUnit,1:User,2:User} */
     private function context(string $startsOn = '2026-12-02'): array
