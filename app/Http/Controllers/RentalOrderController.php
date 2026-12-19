@@ -689,12 +689,19 @@ class RentalOrderController extends Controller
         return back()->with('success', 'Unit dikonfirmasi dan tanggal tetap ditahan.');
     }
 
+    /** Kunci semua unit sebelum salah satunya mengubah potongan lintas unit. */
+    private function lockUnitForTransport(RentalOrderUnit $unit): RentalOrderUnit
+    {
+        return app(RentalVouchers::class)->lockOrderUnits((int) $unit->rental_order_id)
+            ->firstWhere('id', $unit->id) ?? abort(404);
+    }
+
     public function quoteTransport(Request $request, RentalOrderUnit $unit)
     {
         $data = $request->validate(['amount' => ['required', 'integer', 'min:0', 'max:200000000'], 'note' => ['nullable', 'string', 'max:1000']]);
         $free = (int) $data['amount'] === 0;
         DB::transaction(function () use ($unit, $data, $request, $free) {
-            $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            $unit = $this->lockUnitForTransport($unit);
             // Revisi boleh selama belum ada pembayaran sama sekali; persetujuan
             // lama otomatis gugur sehingga pelanggan wajib menyetujui versi baru.
             if (! $unit->transportRequired() || $unit->status === 'cancelled' || $unit->payments()->exists()) {
@@ -730,7 +737,7 @@ class RentalOrderController extends Controller
         $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
         // $request wajib di-use: pencatat riwayat memakai $request->user()->id.
         DB::transaction(function () use ($unit, $data, $request) {
-            $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            $unit = $this->lockUnitForTransport($unit);
             if (! $unit->transportRequired() || $unit->status === 'cancelled' || $unit->transport_approved_at || $unit->transport_quote === null || (int) $unit->transport_quote_version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['transport' => 'Penawaran berubah atau tidak lagi tersedia. Periksa kembali.']);
             }

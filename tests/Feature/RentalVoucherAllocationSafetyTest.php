@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Diagnostics;
+namespace Tests\Feature;
 
 use App\Models\RentalCategory;
 use App\Models\RentalOrder;
@@ -16,12 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\InMemorySqliteGuard;
 use Tests\TestCase;
 
-/**
- * Diagnostik RED: tidak termasuk suite phpunit.xml Unit/Feature.
- * Ekspektasi adalah invarian yang diinginkan; implementasi saat ini diketahui
- * melanggarnya. Jangan menafsirkan kegagalan sebagai kerusakan data pengguna.
- */
-class RentalVoucherSafetyDiagnosticTest extends TestCase
+class RentalVoucherAllocationSafetyTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -34,12 +29,12 @@ class RentalVoucherSafetyDiagnosticTest extends TestCase
             || config('database.connections.sqlite.database') !== ':memory:'
             || ! empty(config('database.connections.sqlite.url'))
             || config('database.connections.sqlite.foreign_key_constraints') !== true) {
-            throw new \RuntimeException('Diagnostik hanya boleh memakai SQLite :memory: dengan foreign key aktif dan tanpa DB_URL.');
+            throw new \RuntimeException('Tes hanya boleh memakai SQLite :memory: dengan foreign key aktif dan tanpa DB_URL.');
         }
 
         $connection = DB::connection('sqlite');
         if ($connection->getDriverName() !== 'sqlite' || $connection->getDatabaseName() !== ':memory:') {
-            throw new \RuntimeException('Koneksi diagnostik bukan SQLite :memory:.');
+            throw new \RuntimeException('Koneksi tes bukan SQLite :memory:.');
         }
         InMemorySqliteGuard::assertSafe($connection->getPdo());
         $cached = RefreshDatabaseState::$inMemoryConnections['sqlite'] ?? null;
@@ -48,13 +43,8 @@ class RentalVoucherSafetyDiagnosticTest extends TestCase
         }
     }
 
-    public static function paymentStatuses(): array
-    {
-        return [['verified'], ['pending']];
-    }
-
-    #[DataProvider('paymentStatuses')]
-    public function test_approved_transport_must_not_reduce_another_units_bill_below_allocated_payment(string $status): void
+    /** @return array{0:User,1:RentalOrder,2:\App\Models\RentalOrderUnit,3:\App\Models\RentalOrderUnit} */
+    private function scenario(string $status, int $voucherPercent = 10): array
     {
         Notification::fake();
         $customer = User::factory()->create(['role' => 'customer']);
@@ -65,12 +55,15 @@ class RentalVoucherSafetyDiagnosticTest extends TestCase
         ]);
         $voucher = Voucher::create([
             'code' => 'UJI10', 'description' => 'Voucher uji', 'type' => 'percent',
-            'value' => 10, 'scope' => Voucher::SCOPE_RENTAL_TRANSPORT,
+            'value' => $voucherPercent, 'scope' => Voucher::SCOPE_RENTAL_TRANSPORT,
         ]);
         $order = RentalOrder::create([
             'reference' => (string) Str::uuid(), 'customer_id' => $customer->id,
             'confirmation_deadline' => now()->addDay(), 'voucher_id' => $voucher->id,
             'voucher_code' => $voucher->code, 'discount_amount' => 20000,
+        ]);
+        $order->voucherUsage()->create([
+            'voucher_id' => $voucher->id, 'customer_id' => $customer->id, 'discount_amount' => 20000,
         ]);
         $base = [
             'rental_product_id' => $product->id, 'product_name' => 'Papan',
@@ -91,6 +84,18 @@ class RentalVoucherSafetyDiagnosticTest extends TestCase
             'proof_path' => 'fixture-tanpa-file',
         ]);
 
+        return [$customer, $order, $first, $second];
+    }
+
+    public static function paymentStatuses(): array
+    {
+        return [['verified'], ['pending']];
+    }
+
+    #[DataProvider('paymentStatuses')]
+    public function test_approved_transport_preserves_allocated_unit_and_moves_extra_discount(string $status): void
+    {
+        [$customer, $order, $first, $second] = $this->scenario($status);
         $this->assertSame(90000, $first->fresh()->payableAmount());
         $this->assertSame(90000, $first->allocatedNet());
 
@@ -98,11 +103,45 @@ class RentalVoucherSafetyDiagnosticTest extends TestCase
             ->post(route('rental.transport.approve', $second), ['version' => 1])
             ->assertSessionHasNoErrors();
 
-        $fresh = $first->fresh();
-        $this->assertGreaterThanOrEqual(
-            $fresh->allocatedNet(),
-            $fresh->payableAmount(),
-            'Persetujuan ongkos unit lain tidak boleh membuat tagihan lebih kecil dari pembayaran teralokasi.'
-        );
+        $first->refresh();
+        $second->refresh();
+        $this->assertSame(90000, $first->payableAmount());
+        $this->assertSame(10000, (int) $first->discount_amount);
+        $this->assertSame(20000, (int) $second->discount_amount);
+        $this->assertSame(30000, (int) $order->fresh()->discount_amount);
+        $this->assertSame(30000, (int) $order->voucherUsage()->firstOrFail()->discount_amount);
+        $this->assertNotNull($second->transport_approved_at);
+    }
+
+    public function test_insufficient_discount_capacity_rolls_back_transport_approval(): void
+    {
+        // Simulasikan data historis yang tidak konsisten; jangan diam-diam
+        // mengurangi diskon atau mengubah pembayaran untuk memaksakan hasil.
+        [$customer, $order, $first, $second] = $this->scenario('verified', 100);
+        $this->actingAs($customer)
+            ->post(route('rental.transport.approve', $second), ['version' => 1])
+            ->assertSessionHasErrors('transport');
+
+        $this->assertNull($second->fresh()->transport_approved_at);
+        $this->assertSame(0, $second->transportQuoteEvents()->count());
+        $this->assertSame(10000, (int) $first->fresh()->discount_amount);
+        $this->assertSame(10000, (int) $second->fresh()->discount_amount);
+        $this->assertSame(20000, (int) $order->fresh()->discount_amount);
+        $this->assertSame(20000, (int) $order->voucherUsage()->firstOrFail()->discount_amount);
+        $this->assertSame(90000, $first->allocatedNet());
+    }
+
+    public function test_free_transport_keeps_paid_unit_discount(): void
+    {
+        [, $order, $first, $second] = $this->scenario('verified');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post(route('admin.rental.transport.quote', $second), ['amount' => 0])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotNull($second->fresh()->transport_approved_at);
+        $this->assertSame(90000, $first->fresh()->payableAmount());
+        $this->assertSame(10000, (int) $first->fresh()->discount_amount);
+        $this->assertSame(10000, (int) $second->fresh()->discount_amount);
+        $this->assertSame(20000, (int) $order->fresh()->discount_amount);
     }
 }

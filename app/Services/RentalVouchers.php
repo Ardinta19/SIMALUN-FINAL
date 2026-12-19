@@ -7,6 +7,10 @@ use App\Models\RentalOrderUnit;
 use App\Models\RentalVoucherUsage;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Support\ProtectedVoucherAllocation;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Aturan voucher untuk alur sewa papan bunga.
@@ -197,48 +201,65 @@ class RentalVouchers
     }
 
     /**
-     * Hitung ulang potongan pesanan setelah ongkos disetujui admin/pelanggan.
-     * Hanya berlaku untuk voucher ber-scope "harga sewa + ongkos"; potongan
-     * tidak pernah melebihi tagihan maupun pembayaran yang sudah terverifikasi.
+     * Kunci SELURUH unit pesanan secara konsisten sebelum membaca pembayaran
+     * atau mengubah satu unit yang dapat memicu redistribusi voucher.
+     *
+     * @return Collection<int, RentalOrderUnit>
+     */
+    public function lockOrderUnits(int $orderId): Collection
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \LogicException('Penguncian unit harus berada dalam transaksi.');
+        }
+
+        return RentalOrderUnit::where('rental_order_id', $orderId)
+            ->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /**
+     * Hitung ulang potongan setelah ongkos disetujui. Pemanggil harus berada
+     * dalam transaksi dan mengunci seluruh unit menurut ID sebelum melakukan
+     * pembacaan biasa atau mengubah satu unit. Checkout membuat unit sendiri
+     * dalam transaksi yang belum terlihat oleh transaksi lain.
      */
     public function redistribute(RentalOrder $order): void
     {
+        $units = $this->lockOrderUnits((int) $order->id)
+            ->filter(fn (RentalOrderUnit $unit) => $unit->status !== RentalOrderUnit::STATUS_CANCELLED);
         $voucher = $order->voucher;
-        if (! $voucher) {
+        if (! $voucher || ! $voucher->coversTransport() || $units->isEmpty()) {
             return;
         }
 
-        $units = $order->units()->where('status', '!=', RentalOrderUnit::STATUS_CANCELLED)->orderBy('id')->get();
-        if ($units->isEmpty()) {
-            return;
+        $input = [];
+        $base = 0;
+        foreach ($units as $unit) {
+            $rental = (int) $unit->rental_amount;
+            $transport = $unit->transportApproved() ? (int) $unit->transport_quote : 0;
+            $base += $rental + $transport;
+            $input[(int) $unit->id] = [
+                'rental' => $rental,
+                'transport' => $transport,
+                'addon' => (int) $unit->addon_amount,
+                'allocated' => $unit->allocatedNet(),
+                'old_rental' => (int) $unit->discount_amount,
+                'old_transport' => (int) $unit->transport_discount_amount,
+            ];
         }
-
-        if (! $voucher->coversTransport()) {
-            // Voucher hanya memotong harga sewa: basisnya tidak berubah saat
-            // ongkos disetujui, jadi potongan yang sudah tercatat tetap dipakai.
-            return;
-        }
-
-        $rentalWeights = $units->mapWithKeys(fn (RentalOrderUnit $unit) => [$unit->id => (int) $unit->rental_amount])->all();
-        $transportWeights = $units->mapWithKeys(fn (RentalOrderUnit $unit) => [$unit->id => $unit->transportApproved() ? (int) $unit->transport_quote : 0])->all();
-
-        $base = array_sum($rentalWeights) + array_sum($transportWeights);
         $discount = $this->discountFor($voucher, $base);
 
-        // Jangan menurunkan tagihan sampai di bawah uang yang sudah diverifikasi.
-        $headroom = 0;
-        foreach ($units as $unit) {
-            $grossPayable = (int) $unit->rental_amount + ($unit->transportApproved() ? (int) $unit->transport_quote : 0);
-            $headroom += max(0, $grossPayable - $unit->verifiedNet());
+        try {
+            $allocation = ProtectedVoucherAllocation::make($discount, $input);
+        } catch (\DomainException) {
+            // Gagalkan seluruh transaksi ongkos: jangan mengurangi diskon
+            // diam-diam atau memperlakukan uang yang sudah masuk sebagai hilang.
+            throw ValidationException::withMessages(['transport' => 'Ongkos belum dapat disetujui karena diskon dan pembayaran membutuhkan pemeriksaan admin.']);
         }
-        $discount = max(0, min($discount, $headroom));
-
-        $allocation = $this->allocate($discount, $rentalWeights, $transportWeights);
 
         foreach ($units as $unit) {
             $unit->forceFill([
-                'discount_amount' => (int) ($allocation['rental'][$unit->id] ?? 0),
-                'transport_discount_amount' => (int) ($allocation['transport'][$unit->id] ?? 0),
+                'discount_amount' => $allocation['rental'][(int) $unit->id],
+                'transport_discount_amount' => $allocation['transport'][(int) $unit->id],
             ])->save();
         }
 
