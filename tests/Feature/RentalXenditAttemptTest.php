@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Support\InMemorySqliteGuard;
 use Tests\TestCase;
 
 class RentalXenditAttemptTest extends TestCase
@@ -34,28 +35,16 @@ class RentalXenditAttemptTest extends TestCase
         }
 
         $connection = DB::connection('sqlite');
-        $files = $connection->select('PRAGMA database_list');
-        $foreignKeys = $connection->selectOne('PRAGMA foreign_keys');
-        if ($connection->getDriverName() !== 'sqlite'
-            || $connection->getDatabaseName() !== ':memory:'
-            || count($files) !== 1 || ($files[0]->file ?? null) !== ''
-            || (int) ($foreignKeys->foreign_keys ?? 0) !== 1) {
-            throw new \RuntimeException('Koneksi tes bukan SQLite :memory: yang terisolasi.');
+        if ($connection->getDriverName() !== 'sqlite' || $connection->getDatabaseName() !== ':memory:') {
+            throw new \RuntimeException('Koneksi tes bukan SQLite :memory:.');
         }
+        InMemorySqliteGuard::assertSafe($connection->getPdo());
 
         // Laravel dapat memulihkan PDO dari tes sebelumnya sebelum migrasi.
         // Periksa juga PDO itu, bukan hanya koneksi baru yang akan diganti.
         $cached = \Illuminate\Foundation\Testing\RefreshDatabaseState::$inMemoryConnections['sqlite'] ?? null;
         if ($cached !== null) {
-            if ($cached->getAttribute(\PDO::ATTR_DRIVER_NAME) !== 'sqlite') {
-                throw new \RuntimeException('PDO tes tersimpan bukan SQLite.');
-            }
-            $cachedFiles = $cached->query('PRAGMA database_list')->fetchAll(\PDO::FETCH_OBJ);
-            $cachedForeignKeys = $cached->query('PRAGMA foreign_keys')->fetch(\PDO::FETCH_OBJ);
-            if (count($cachedFiles) !== 1 || ($cachedFiles[0]->file ?? null) !== ''
-                || (int) ($cachedForeignKeys->foreign_keys ?? 0) !== 1) {
-                throw new \RuntimeException('PDO tes tersimpan tidak terisolasi.');
-            }
+            InMemorySqliteGuard::assertSafe($cached);
         }
     }
 
