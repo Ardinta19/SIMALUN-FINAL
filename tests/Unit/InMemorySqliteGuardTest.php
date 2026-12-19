@@ -51,8 +51,10 @@ class InMemorySqliteGuardTest extends TestCase
         }
 
         $pdo = null;
+        $weak = null;
         try {
             $pdo = new PDO('sqlite:'.$path);
+            $weak = \WeakReference::create($pdo);
             $pdo->exec('PRAGMA foreign_keys = ON');
             try {
                 InMemorySqliteGuard::assertSafe($pdo);
@@ -61,8 +63,16 @@ class InMemorySqliteGuardTest extends TestCase
                 $this->assertStringContainsString('berbasis file', $error->getMessage());
             }
         } finally {
+            // Trace exception dapat menyimpan argumen PDO. Windows tidak
+            // mengizinkan file SQLite dihapus sampai semua referensi dilepas.
+            unset($error);
             $pdo = null;
+            if ($weak !== null && $weak->get() !== null) {
+                $this->fail('Koneksi SQLite sementara masih digunakan; file tidak dihapus.');
+            }
             unlink($path);
         }
+
+        $this->assertNull($weak?->get(), 'Koneksi SQLite sementara harus dilepas.');
     }
 }
