@@ -2,8 +2,9 @@
 
 /**
  * Persiapan sekali untuk database MariaDB yang BARU dan KOSONG.
- * Tidak menjalankan migrate:fresh, rollback, seeder, atau pembersihan data.
- * Jangan gunakan pada aplikasi produksi atau database katalog.
+ * Mode --check-empty-test-schema tidak menjalankan migrasi atau mengambil lock.
+ * Mode --prepare-empty-test-schema menjalankan migrasi biasa, tanpa migrate:fresh,
+ * rollback atau seeder. Jangan gunakan pada produksi atau database katalog.
  */
 
 use Illuminate\Contracts\Console\Kernel;
@@ -11,10 +12,15 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MariaDbIsolationGuard;
 
-if (PHP_SAPI !== 'cli' || $argc !== 2 || $argv[1] !== '--prepare-empty-test-schema'
-    || getenv('SIMALUN_CONFIRM_TEST_SCHEMA') !== 'siapkan-skemauji-berkah-uji-konkurensi'
+$mode = $argv[1] ?? '';
+$confirmations = [
+    '--check-empty-test-schema' => 'periksa-skemauji-berkah-uji-konkurensi',
+    '--prepare-empty-test-schema' => 'siapkan-skemauji-berkah-uji-konkurensi',
+];
+if (PHP_SAPI !== 'cli' || $argc !== 2 || ! isset($confirmations[$mode])
+    || getenv('SIMALUN_CONFIRM_TEST_SCHEMA') !== $confirmations[$mode]
     || getenv('APP_ENV') !== 'testing') {
-    fwrite(STDERR, "Persiapan ditolak: konfirmasi dan lingkungan uji diperlukan.\n");
+    fwrite(STDERR, "Pemeriksaan/persiapan ditolak: konfirmasi dan lingkungan uji diperlukan.\n");
     exit(1);
 }
 
@@ -56,7 +62,8 @@ try {
     $appRoot = realpath($root);
 
     $config = [
-        'confirmation' => getenv('SIMALUN_CONFIRM_TEST_SCHEMA'), 'environment' => $app->environment(),
+        // Mode dan konfirmasi yang sesuai telah diperiksa sebelum bootstrap.
+        'confirmation' => MariaDbIsolationGuard::CONFIRMATION, 'environment' => $app->environment(),
         'cached' => $app->configurationIsCached(), 'connection' => config('database.default'),
         'driver' => $mysql['driver'], 'database' => $mysql['database'], 'host' => $mysql['host'],
         'port' => $mysql['port'], 'url' => $mysql['url'] ?? null, 'socket' => $mysql['unix_socket'] ?? null,
@@ -86,6 +93,11 @@ try {
     };
 
     MariaDbIsolationGuard::assertSafe($config, $actual, $inventory());
+    if ($mode === '--check-empty-test-schema') {
+        fwrite(STDOUT, "Pemeriksaan Laravel/MariaDB selesai. Migrasi dan lock tidak dijalankan.\n");
+        exit(0);
+    }
+
     $lock = $connection->selectOne('SELECT GET_LOCK(?, 0) AS acquired', ['simalun-prepare-berkah-uji-konkurensi']);
     if ((int) ($lock->acquired ?? 0) !== 1) {
         throw new RuntimeException('Persiapan lain sedang berlangsung.');
