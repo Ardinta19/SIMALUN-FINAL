@@ -90,6 +90,37 @@ class MariaDbIsolationGuardTest extends TestCase
         MariaDbIsolationGuard::assertSafe($config, $actual, $objects);
     }
 
+    public function test_inventory_accepts_database_count_strings_and_uses_larger_table_count(): void
+    {
+        $row = (object) ['tables_views' => '0', 'triggers' => '0', 'routines' => 0, 'events' => '0'];
+        $this->assertSame(
+            ['tables_views' => 2, 'triggers' => 0, 'routines' => 0, 'events' => 0],
+            MariaDbIsolationGuard::inventoryFromQuery($row, 2)
+        );
+    }
+
+    #[DataProvider('invalidInventoryRows')]
+    public function test_inventory_rejects_unknown_or_invalid_counts(mixed $row, int $visibleTables): void
+    {
+        $this->expectException(RuntimeException::class);
+        MariaDbIsolationGuard::inventoryFromQuery($row, $visibleTables);
+    }
+
+    public static function invalidInventoryRows(): array
+    {
+        $valid = ['tables_views' => '0', 'triggers' => '0', 'routines' => '0', 'events' => '0'];
+
+        return [
+            [null, 0],
+            [(object) array_diff_key($valid, ['tables_views' => true]), 0],
+            [(object) array_replace($valid, ['triggers' => null]), 0],
+            [(object) array_replace($valid, ['routines' => 'bad']), 0],
+            [(object) array_replace($valid, ['events' => '-1']), 0],
+            [(object) array_replace($valid, ['tables_views' => false]), 0],
+            [(object) $valid, -1],
+        ];
+    }
+
     public static function databaseObjects(): array
     {
         return [['tables_views'], ['triggers'], ['routines'], ['events']];

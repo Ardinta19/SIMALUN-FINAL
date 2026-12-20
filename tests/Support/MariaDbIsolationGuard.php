@@ -61,6 +61,32 @@ final class MariaDbIsolationGuard
         }
     }
 
+    /**
+     * Normalisasi COUNT dari PDO; nilai yang hilang atau tidak valid harus
+     * ditolak, bukan disamakan dengan inventaris kosong.
+     *
+     * @return array{tables_views: int, triggers: int, routines: int, events: int}
+     */
+    public static function inventoryFromQuery(mixed $row, int $visibleTables): array
+    {
+        if (! is_object($row) || $visibleTables < 0) {
+            throw new RuntimeException('Inventaris skema tidak lengkap.');
+        }
+
+        $counts = [];
+        foreach (['tables_views', 'triggers', 'routines', 'events'] as $type) {
+            $value = $row->{$type} ?? null;
+            if ((! is_int($value) && ! is_string($value))
+                || filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
+                throw new RuntimeException('Inventaris skema tidak lengkap.');
+            }
+            $counts[$type] = (int) $value;
+        }
+        $counts['tables_views'] = max($counts['tables_views'], $visibleTables);
+
+        return $counts;
+    }
+
     private static function samePath(mixed $left, mixed $right): bool
     {
         return is_string($left) && $left !== '' && is_string($right) && $right !== ''

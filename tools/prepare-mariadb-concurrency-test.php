@@ -37,6 +37,10 @@ $stage = 'pemeriksaan awal';
 try {
     require $root.'/vendor/autoload.php';
     $app = require $root.'/bootstrap/app.php';
+    // Periksa juga lokasi cache konfigurasi kustom sebelum bootstrap Laravel.
+    if ($app->configurationIsCached()) {
+        throw new RuntimeException('Config cache ditemukan.');
+    }
     $app->make(Kernel::class)->bootstrap();
 
     $mysql = config('database.connections.mysql');
@@ -84,12 +88,7 @@ try {
         // SHOW FULL TABLES juga harus kosong. Inventaris bergantung privilege;
         // tetap diperlukan konfirmasi bahwa skema baru dan penulis lain berhenti.
         $tables = $connection->select('SHOW FULL TABLES FROM `berkah_uji_konkurensi`');
-        return [
-            'tables_views' => max((int) ($data->tables_views ?? -1), count($tables)),
-            'triggers' => (int) ($data->triggers ?? -1),
-            'routines' => (int) ($data->routines ?? -1),
-            'events' => (int) ($data->events ?? -1),
-        ];
+        return MariaDbIsolationGuard::inventoryFromQuery($data, count($tables));
     };
 
     MariaDbIsolationGuard::assertSafe($config, $actual, $inventory());
