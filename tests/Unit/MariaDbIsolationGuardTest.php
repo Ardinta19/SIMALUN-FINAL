@@ -33,6 +33,13 @@ class MariaDbIsolationGuardTest extends TestCase
         $this->assertTrue(true);
     }
 
+    public function test_target_check_does_not_claim_the_existing_schema_is_empty(): void
+    {
+        [$config, $actual] = $this->validInput();
+        MariaDbIsolationGuard::assertTargetSafe($config, $actual);
+        $this->assertTrue(true);
+    }
+
     public static function unsafeConfigurations(): array
     {
         return [

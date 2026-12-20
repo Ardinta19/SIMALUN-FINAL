@@ -21,6 +21,18 @@ final class MariaDbIsolationGuard
      */
     public static function assertSafe(array $config, array $actual, array $objects): void
     {
+        self::assertTargetSafe($config, $actual);
+
+        foreach (['tables_views', 'triggers', 'routines', 'events'] as $type) {
+            if (! array_key_exists($type, $objects) || ! is_int($objects[$type]) || $objects[$type] !== 0) {
+                throw new RuntimeException('Skema uji tidak kosong atau inventaris tidak lengkap.');
+            }
+        }
+    }
+
+    /** Pemeriksaan target saja; tidak menyatakan skema kosong. */
+    public static function assertTargetSafe(array $config, array $actual): void
+    {
         if (($config['confirmation'] ?? null) !== self::CONFIRMATION
             || ($config['environment'] ?? null) !== 'testing'
             || ($config['cached'] ?? null) !== false
@@ -52,12 +64,6 @@ final class MariaDbIsolationGuard
         if (! self::samePath($actual['storage'] ?? null, $config['expected_storage'] ?? null)
             || self::overlaps($actual['storage'] ?? null, $actual['application_root'] ?? null)) {
             throw new RuntimeException('Storage sementara tidak terisolasi dari aplikasi.');
-        }
-
-        foreach (['tables_views', 'triggers', 'routines', 'events'] as $type) {
-            if (! array_key_exists($type, $objects) || ! is_int($objects[$type]) || $objects[$type] !== 0) {
-                throw new RuntimeException('Skema uji tidak kosong atau inventaris tidak lengkap.');
-            }
         }
     }
 
