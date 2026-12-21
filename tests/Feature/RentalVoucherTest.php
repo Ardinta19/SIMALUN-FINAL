@@ -318,6 +318,16 @@ class RentalVoucherTest extends TestCase
         $this->assertSame(225000, $unit->payableAmount());
     }
 
+    public function test_kode_voucher_berupa_array_ditolak_validasi_tanpa_membuat_voucher(): void
+    {
+        $this->actingAs($this->admin())->from(route('admin.rental.vouchers.index'))
+            ->post(route('admin.rental.vouchers.store'), [
+                'code' => ['SALAH'], 'description' => 'Uji', 'type' => 'fixed',
+                'scope' => Voucher::SCOPE_RENTAL, 'value' => 1000,
+            ])->assertSessionHasErrors('code');
+        $this->assertDatabaseCount('vouchers', 0);
+    }
+
     public function test_admin_membuat_dan_menonaktifkan_voucher(): void
     {
         $admin = $this->admin();

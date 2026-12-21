@@ -128,7 +128,12 @@ class RentalVoucherController extends Controller
     {
         // Kode disimpan UPPERCASE, jadi pemeriksaan unik memakai bentuk yang
         // sama dengan yang akan ditulis ke basis data.
-        $request->merge(['code' => mb_strtoupper(trim((string) $request->input('code')))]);
+        $code = $request->input('code');
+        // Jangan paksa array/object menjadi string sebelum validasi: itu
+        // menghasilkan peringatan PHP dan respons 500 untuk form rusak.
+        if (is_scalar($code)) {
+            $request->merge(['code' => mb_strtoupper(trim((string) $code))]);
+        }
 
         $data = $request->validate([
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('vouchers', 'code')],
