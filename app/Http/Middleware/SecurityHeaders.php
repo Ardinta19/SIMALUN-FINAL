@@ -49,9 +49,9 @@ class SecurityHeaders
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
-        // Tautan apresiasi dan reset mengandung token: jangan kirim URL
-        // sebagai referrer, termasuk pada permintaan aset di origin yang sama.
-        $response->headers->set('Referrer-Policy', $request->routeIs('rental.likes.public', 'rental.order.like', 'password.reset')
+        // Tautan apresiasi, reset, dan izin demo mengandung token: jangan
+        // kirim URL sebagai referrer, termasuk ke aset di origin yang sama.
+        $response->headers->set('Referrer-Policy', $request->routeIs('rental.likes.public', 'rental.order.like', 'password.reset', 'rental.demo.secure.*')
             ? 'no-referrer'
             : 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -64,10 +64,10 @@ class SecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }
 
-        // Kurangi penyimpanan respons terautentikasi dan halaman token reset
-        // di cache HTTP. Perilaku back-forward cache berbeda antarperamban:
-        // no-store bukan jaminan bahwa tampilan lama tak pernah dipulihkan.
-        if (Auth::check() || $request->routeIs('password.reset')) {
+        // Kurangi penyimpanan respons terautentikasi, token reset, dan
+        // seluruh respons tautan demo (termasuk tamu) di cache HTTP.
+        // no-store bukan jaminan tampilan lama tak dipulihkan dari bfcache.
+        if (Auth::check() || $request->routeIs('password.reset', 'rental.demo.secure.*')) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');

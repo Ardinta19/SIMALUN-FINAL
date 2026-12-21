@@ -306,11 +306,15 @@ class DemoPaymentLinkStorageTest extends TestCase
         // HP boleh menjadi sesi tamu yang berbeda dari penerbit di laptop.
         auth()->logout();
         $this->assertGuest();
-        $this->get($url)->assertOk()->assertSee('Rp 30.000')->assertHeader('Referrer-Policy', 'no-referrer');
+        $shown = $this->get($url)->assertOk()->assertSee('Rp 30.000')->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertTrue($shown->headers->hasCacheControlDirective('no-store'));
         $this->post($url, ['amount' => 40000, 'unit' => $unit->id])->assertNotFound();
         $this->assertDatabaseCount('rental_payments', 0);
-        $this->post($url, ['amount' => 30000, 'unit' => $unit->id])->assertStatus(303);
-        $this->post($url, ['amount' => 30000, 'unit' => $unit->id])->assertStatus(303);
+        $sent = $this->post($url, ['amount' => 30000, 'unit' => $unit->id])
+            ->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertTrue($sent->headers->hasCacheControlDirective('no-store'));
+        $this->post($url, ['amount' => 30000, 'unit' => $unit->id])
+            ->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');
         $this->assertDatabaseCount('rental_payments', 1);
         $this->get($url)->assertOk()->assertDontSee('<form class="demo-form"', false);
         $this->get(route('rental.payment.demo', ['reference' => $unit->order->reference, 'unit' => $unit->id, 'nominal' => 30000]))->assertNotFound();
