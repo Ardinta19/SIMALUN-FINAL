@@ -129,6 +129,13 @@ class RealtimeController extends Controller
             'updated_at' => optional($unit->updated_at)->toIso8601String(),
         ];
 
+        if (! $admin) {
+            // Kedua potongan ini hanya berisi informasi pelanggan, tanpa form
+            // admin; otorisasi pemilik sudah diperiksa di unit().
+            $payload['progress_steps'] = view('rental._progress_steps', ['unit' => $unit])->render();
+            $payload['progress_history'] = view('rental.progress', ['unit' => $unit, 'admin' => false])->render();
+        }
+
         if ($admin) {
             // Panel tindakan admin dihitung ulang dari nol: tombol konfirmasi,
             // keputusan jadwal, dan tombol pengerjaan bisa muncul/hilang.
@@ -143,6 +150,8 @@ class RealtimeController extends Controller
             $payload['version'],
             $payload['journey'],
             $payload['dates_html'],
+            $payload['progress_steps'] ?? null,
+            $payload['progress_history'] ?? null,
             $payload['next_step'] ?? null,
             $payload['journey_key'],
             $payload['journey_label'],

@@ -121,23 +121,17 @@ class MotionAssetsTest extends TestCase
         $this->assertStringContainsString('data-bk-no-enter', $js);
     }
 
-    /** Gulir sentuh ikut dihaluskan, dengan pengaman yang jelas.
-     *
-     *  Keputusan §9.140 membalik pengaturan lama (`syncTouch: false`): di
-     *  ponsel tidak ada animasi gulir sama sekali sehingga halaman terasa
-     *  kaku dan "melompat". Sekarang Lenis memegang sentuh dengan lerp rendah
-     *  (0.075) supaya gerak menempel pada jari, sementara opsi `prevent`
-     *  mengembalikan sentuhan pada kolom isian dan daerah bergulir sendiri
-     *  (sheet, dialog, [data-lenis-prevent]) agar tidak ada yang tertahan.
-     *  Pengaman lain tetap: Lenis berhenti saat gulir dikunci dan tidak pernah
-     *  dinyalakan bila pengguna meminta gerak dikurangi atau hemat data. */
-    public function test_gulir_sentuh_dihaluskan_dengan_pengaman(): void
+    /** Gulir sentuh diserahkan pada browser agar gestur tarik untuk
+     *  menyegarkan tersedia bila browser mendukungnya; gulir mouse tetap halus.
+     *  Lenis tetap berhenti saat gulir dikunci atau gerak dikurangi. */
+    public function test_gulir_sentuh_asli_dengan_pengaman(): void
     {
         $js = $this->source('js/berkah-motion.js');
+        $css = $this->source('css/berkah-motion.css');
 
-        $this->assertStringContainsString('syncTouch: true', $js, 'Gulir sentuh harus ikut dihaluskan.');
-        $this->assertStringNotContainsString('syncTouch: false', $js);
-        $this->assertStringContainsString('syncTouchLerp: 0.075', $js, 'Lerp sentuh harus rendah agar gerak menempel pada jari.');
+        $this->assertStringContainsString('syncTouch: false', $js);
+        $this->assertStringNotContainsString('overscroll-behavior-y: none', $css);
+        $this->assertStringContainsString('smoothWheel: true', $js);
 
         // Kolom isian dan daerah bergulir sendiri memakai gulir asli.
         $this->assertStringContainsString('prevent: function (node)', $js);

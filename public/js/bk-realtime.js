@@ -392,6 +392,16 @@
         unitVersions[id] = data.version;
 
         var scope = document.querySelector('[data-live-unit="' + id + '"]');
+        // Potongan progres pelanggan tidak berisi form. Cocokkan juga pada
+        // respons pertama: status bisa berubah antara render dan polling awal,
+        // bahkan ketika journey_key tetap sama. Selector dibatasi per unit.
+        if (first || changed) {
+            [['progress_steps', 'data-live-progress-steps'], ['progress_history', 'data-live-progress-history']].forEach(function (pair) {
+                if (typeof data[pair[0]] !== 'string' || !data[pair[0]]) return;
+                var box = document.querySelector('[' + pair[1] + '="' + id + '"]');
+                if (box && box.innerHTML !== data[pair[0]]) swap(box, data[pair[0]]);
+            });
+        }
         var journeyBox = scope ? scope.querySelector('[data-live-journey]') : null;
         var nextBox = scope ? scope.querySelector('[data-live-nextstep]') : null;
         if (!changed) {
@@ -428,6 +438,10 @@
         var kunciLama = unitKeys[id];
         unitKeys[id] = kunciBaru;
 
+        // Pembayaran, desain, dan bagian lain belum diganti otomatis. Tawarkan
+        // refresh juga ketika versi berubah tetapi tahap journey tetap sama.
+        if (!first || kunciLama !== kunciBaru) strip(scope);
+
         if (kunciLama !== kunciBaru) {
             var tujuan = data.page_url || null;
             if (tujuan && tujuan.split('#')[0] === window.location.pathname) tujuan = null;
@@ -436,8 +450,6 @@
             // desain, riwayat) juga mungkin berubah, dan bagian itu tidak
             // diganti otomatis. Strip kecil memberi jalan satu klik — tanpa
             // memuat ulang halaman secara diam-diam di tengah pekerjaan.
-            strip(scope);
-
             toast(
                 isAdmin ? 'Pesanan diperbarui' : 'Pesananmu diperbarui',
                 data.journey_label ? ('Sekarang: ' + data.journey_label + '.') : '',

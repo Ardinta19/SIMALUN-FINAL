@@ -68,7 +68,7 @@
 <nav class="bk-jump bk-unit-jump" aria-label="Lompat ke bagian unit"><strong>Lihat bagian</strong><div>@foreach($bagianUnit as $bagian)<a href="#{{ in_array($bagian['kunci'], ['info', 'progress'], true) ? 'unit-'.$bagian['kunci'] : $bagian['kunci'] }}-{{ $unit->id }}"@if($bagian['kunci'] === $bagianAktif) aria-current="true" @endif>{{ $bagian['label'] }}</a>@endforeach</div></nav><noscript><p class="muted">Setelah menuju bagian, buka judul bagian untuk melihat isinya.</p></noscript>
 <article class="card body"><h2>Unit {{ $unitNumber }} · {{ $unit->product_name }}{{ $unit->variant_name ? ' · warna '.$unit->variant_name : '' }}</h2>
 @php $waAdmin = \App\Support\RentalWhatsApp::adminLink($order, $unit); @endphp
-<div class="bk-progress-wrap">@include('rental._progress_steps', ['unit' => $unit])</div>
+<div class="bk-progress-wrap" data-live-progress-steps="{{ $unit->id }}">@include('rental._progress_steps', ['unit' => $unit])</div>
 
 {{-- Blok ini bergerak sendiri bila keadaan unit berubah (bukti pembayaran
      masuk, desain disetujui, jadwal diputuskan) tanpa memuat ulang halaman. --}}
@@ -131,7 +131,7 @@
 @if($unit->cancel_code === 'payment_timeout')<p class="notice">Unit dibatalkan karena tenggat pelunasan. @if($bayar->graceDeadline)Kamu masih dapat mengirim bukti paling lambat {{ $bayar->graceDeadline->format('d/m/Y H:i') }} WIB; kelanjutan memerlukan pembayaran terverifikasi dan pemeriksaan stok oleh admin. Setelah batas itu DP hangus dan unit tidak dapat dilanjutkan.@else Masa toleransi sudah berakhir; DP hangus dan unit tidak dapat dilanjutkan.@endif</p>@endif
 <details class="unit-section" id="unit-progress-{{ $unit->id }}" @if($bagianAktif === 'progress') open @endif><summary>Riwayat dan perkembangan</summary>
 @include('rental.cancellation-history')
-@include('rental.progress', ['admin' => false])
+<div data-live-progress-history="{{ $unit->id }}">@include('rental.progress', ['admin' => false])</div>
 </details>
 <details class="unit-section" id="payment-{{ $unit->id }}" @if(($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable) || $errors->hasAny(['amount', 'proof', 'payment'])) open @endif><summary>Pembayaran</summary><p>Batas pelunasan: {{ $unit->plannedPaymentDeadline()->format('d/m/Y H:i') }} WIB. Bukti yang dikirim tepat waktu dapat menahan pembatalan sambil menunggu verifikasi. Bila tenggat terlewati, bukti masih dapat dikirim sampai {{ $bayar->graceDeadlineBatas->format('d/m/Y H:i') }} WIB untuk melanjutkan unit.</p>@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)
 @php

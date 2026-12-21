@@ -166,8 +166,28 @@ class AdminNextStepTest extends TestCase
         $halaman = $this->actingAs($customer)->get(route('rental.orders.unit', [$this->order, $unit]))->assertOk();
         $config = $this->realtimeConfig($halaman->getContent());
         $this->assertSame([['id' => $unit->id, 'url' => $url]], $config['units']);
-        $this->getJson($url)->assertOk()->assertJsonStructure(['version', 'journey', 'dates_html']);
+        $this->getJson($url)->assertOk()->assertJsonStructure(['version', 'journey', 'dates_html', 'progress_steps', 'progress_history']);
 
+        $other = User::factory()->create(['role' => 'customer']);
+        $this->actingAs($other)->getJson($url)->assertForbidden();
+    }
+
+    public function test_realtime_pelanggan_mengirim_stepper_dan_riwayat_progres_terbaru(): void
+    {
+        $unit = $this->unit(['status' => 'confirmed', 'progress' => 'waiting']);
+        $customer = User::findOrFail($this->order->customer_id);
+        $url = route('realtime.unit', $unit);
+        $this->actingAs($customer)->get(route('rental.orders.unit', [$this->order, $unit]))
+            ->assertOk()->assertSee('data-live-progress-steps="'.$unit->id.'"', false)
+            ->assertSee('data-live-progress-history="'.$unit->id.'"', false);
+        $before = $this->getJson($url)->assertOk();
+        $unit->update(['progress' => 'production']);
+        $unit->progressEvents()->create(['progress' => 'production', 'recorded_by' => $this->admin->id, 'note' => 'Sedang dirakit']);
+        $after = $this->getJson($url)->assertOk();
+        $this->assertNotSame($before->json('version'), $after->json('version'));
+        $this->assertStringContainsString('Dalam pengerjaan', $after->json('progress_steps'));
+        $this->assertStringContainsString('Sedang dirakit', $after->json('progress_history'));
+        $this->assertStringNotContainsString('expected_progress', $after->json('progress_history'));
         $other = User::factory()->create(['role' => 'customer']);
         $this->actingAs($other)->getJson($url)->assertForbidden();
     }

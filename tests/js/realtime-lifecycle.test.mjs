@@ -10,7 +10,7 @@ function setup({ inbox = false, unit = false, form = '', list = true, rendered =
     const config = { notifUrl: '/notifs', units: unit ? [{ id: 7, url: '/unit/7' }] : [], variant: 'admin', inbox };
     const html = `<!doctype html><body><script id="bk-realtime-config" type="application/json">${JSON.stringify(config)}</script>
         <span data-live-notif-count hidden></span><div ${list ? 'data-live-notif-list' : ''}>${rendered}</div><div data-live-notif-empty>Belum ada</div>
-        ${unit ? `<div data-live-unit="7" data-live-key="old"><div data-live-journey>Perjalanan lama</div><div data-live-nextstep>${form}</div></div>` : ''}</body>`;
+        ${unit ? `<div data-live-progress-steps="7">Tahap lama</div><div data-live-progress-history="7">Riwayat lama</div><div data-live-progress-steps="8">Unit lain</div><div data-live-unit="7" data-live-key="old"><div data-live-journey>Perjalanan lama</div><div data-live-nextstep>${form}</div></div>` : ''}</body>`;
     const dom = new JSDOM(html, { url: 'https://example.test/', runScripts: 'outside-only', pretendToBeVisual: true });
     const { window } = dom;
     const requests = [], intervals = [], timers = new Map();
@@ -239,5 +239,28 @@ test('perjalanan yang tertunda menggunakan respons terakhir ketika beberapa peru
     }
     link.blur(); t.runTimer(400);
     assert.equal(box.textContent, 'Perjalanan c');
+    t.dom.window.close();
+});
+
+test('stepper dan riwayat pelanggan disinkronkan sejak respons pertama meski kunci tahap tetap', async () => {
+    const t = setup({ unit: true, form: '<input id="draft">' });
+    const draft = t.document.querySelector('#draft');
+    draft.value = 'isian belum selesai';
+    draft.focus();
+    t.reply('/notifs', { unread: 0, items: [] });
+    t.reply('/unit/7', version('a', { progress_steps: '<p>Dalam pengerjaan</p>', progress_history: '<p>Mulai dirakit</p>' }));
+    await flush();
+    assert.equal(t.document.querySelector('[data-live-progress-steps="7"]').textContent, 'Dalam pengerjaan');
+    assert.equal(t.document.querySelector('[data-live-progress-history="7"]').textContent, 'Mulai dirakit');
+    assert.equal(t.document.querySelector('[data-live-progress-steps="8"]').textContent, 'Unit lain');
+    t.window.dispatchEvent(new t.window.Event('focus'));
+    t.reply('/notifs', { unread: 0, items: [] });
+    t.reply('/unit/7', version('b', { progress_steps: '<p>Siap diserahkan</p>', progress_history: '<p>Siap</p>' }));
+    await flush();
+    assert.equal(t.document.querySelector('[data-live-progress-steps="7"]').textContent, 'Siap diserahkan');
+    assert.equal(t.document.querySelector('[data-live-progress-history="7"]').textContent, 'Siap');
+    assert.equal(draft.value, 'isian belum selesai');
+    assert.ok(draft.isConnected);
+    assert.ok(t.document.querySelector('.bk-live-strip'), 'bagian lain yang tidak otomatis diperbarui diberi petunjuk');
     t.dom.window.close();
 });

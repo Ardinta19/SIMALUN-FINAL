@@ -7,16 +7,10 @@
 
    Pembagian tugas — masing-masing dipakai sesuai fungsinya:
 
-   · Lenis   → gulir halus berbobot untuk roda mouse, trackpad, DAN sentuh
-               (`syncTouch: true`). Gulir sentuh ikut dihaluskan supaya ponsel
-               terasa sama nyamannya dengan desktop — sebelumnya jari memakai
-               momentum bawaan peramban sehingga tidak ada animasi sama sekali.
-               Dua pengaman menjaga agar ini tidak merepotkan:
-                 · `prevent` mengembalikan sentuhan pada kolom isian, area
-                   bertanda [data-lenis-prevent], sheet, dan dialog — kursor
-                   teks serta isi sheet tetap memakai gulir asli.
-                 · `syncTouchLerp` rendah (0.075) membuat gerak mengikuti jari
-                   tanpa ekor panjang; hentakan mendadak tidak "menyusul" jauh.
+   · Lenis   → gulir halus berbobot untuk roda mouse dan trackpad.
+               Sentuhan memakai gulir asli peramban agar gerakan tarik untuk
+               menyegarkan dapat bekerja pada browser yang mendukungnya.
+               `prevent` menjaga kolom isian, sheet, dan dialog bergulir asli.
                Otomatis berhenti saat sheet/dialog mengunci gulir (kelas
                .fc-scroll-lock atau .bk-scroll-frozen) dan saat pengguna meminta
                gerak dikurangi atau memakai mode hemat data. Halaman yang ingin
@@ -164,15 +158,9 @@
                 lerp: 0.1,
                 smoothWheel: true,
                 wheelMultiplier: 1,
-                /* Sentuh ikut dihaluskan: di ponsel, gulir tanpa animasi
-                   terasa kaku dan membuat halaman bergerak seolah "melompat".
-                   Lerp rendah menjaga respons tetap menempel pada jari, dan
-                   `prevent` di bawah menyerahkan kembali sentuhan pada kolom
-                   isian serta daerah yang punya gulir sendiri (sheet, tabel,
-                   sidebar) supaya tidak ada yang terasa tertahan. */
-                syncTouch: true,
-                syncTouchLerp: 0.075,
-                touchInertiaMultiplier: 22,
+                /* Gulir sentuh asli membiarkan browser menangani pantulan dan
+                   tarik-untuk-menyegarkan; jangan cegat gestur dengan Lenis. */
+                syncTouch: false,
                 prevent: function (node) {
                     if (!node || !node.closest) return false;
                     return !!node.closest('[data-lenis-prevent], input, textarea, select, [contenteditable="true"], .fc-sheet, .bk-dialog, .bk-theme-dialog, .adm-sheet, .adm-sidebar, .adm-drawer__body');

@@ -38,13 +38,8 @@ html.bk-lenis {
     scroll-behavior: auto !important;
 }
 
-/* Hanya di penunjuk presisi: di layar sentuh, pantulan ujung halaman dan
-   tarik-untuk-menyegarkan bawaan peramban tetap dibiarkan hidup. */
-@media (pointer: fine) {
-    html.bk-lenis body {
-        overscroll-behavior-y: none;
-    }
-}
+/* Jangan menahan overscroll halaman: perangkat dengan mouse juga dapat
+   memiliki layar sentuh. Tarik-untuk-menyegarkan diserahkan ke peramban. */
 
 /* Elemen yang tetap ingin memakai gulir asli (sheet, panel panjang). */
 html.bk-lenis [data-lenis-prevent] {
