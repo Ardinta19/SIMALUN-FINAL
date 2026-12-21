@@ -278,15 +278,18 @@ class ProfileController extends Controller
         $validated['zone'] = 'A';
         $validated['is_primary'] = true;
 
-        $primary = $user->customerAddresses()->where('is_primary', true)->first();
-
-        if ($primary) {
-            $primary->update($validated);
-        } else {
-            $user->customerAddresses()->where('is_primary', true)->update(['is_primary' => false]);
-            $validated['customer_id'] = $user->id;
-            CustomerAddress::create($validated);
-        }
+        DB::transaction(function () use ($user, $validated) {
+            // Kunci yang sama dengan seluruh operasi CustomerAddressController.
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+            $primary = $lockedUser->customerAddresses()->where('is_primary', true)
+                ->lockForUpdate()->first();
+            if ($primary) {
+                $primary->update($validated);
+            } else {
+                $validated['customer_id'] = $lockedUser->id;
+                CustomerAddress::create($validated);
+            }
+        }, 3);
 
         return back()->with('status', 'address-saved');
     }

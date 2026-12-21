@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\CustomerAddress;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class CustomerAddressController extends Controller
 {
@@ -41,24 +43,20 @@ class CustomerAddressController extends Controller
             'notes' => ['nullable', 'string', 'max:300'],
         ]);
 
-        $validated['customer_id'] = Auth::id();
-
-        $hasAddress = Auth::user()->customerAddresses()->exists();
-        $wantPrimary = $request->boolean('is_primary', false);
-
-        if (! $hasAddress) {
-            $validated['is_primary'] = true;
-        } elseif ($wantPrimary) {
-            Auth::user()->customerAddresses()->update(['is_primary' => false]);
-            $validated['is_primary'] = true;
-        } else {
-            $validated['is_primary'] = false;
-        }
-
-        // Zona tidak lagi dipakai untuk harga (biaya penanganan flat). Default 'A'.
-        $validated['zone'] = 'A';
-
-        CustomerAddress::create($validated);
+        // Semua penulis alamat mengunci user terlebih dulu, termasuk saat
+        // belum ada baris alamat yang bisa dikunci.
+        DB::transaction(function () use ($validated, $request) {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            $hasAddress = $user->customerAddresses()->lockForUpdate()->first() !== null;
+            $wantPrimary = $request->boolean('is_primary', false);
+            if ($wantPrimary) {
+                $user->customerAddresses()->update(['is_primary' => false]);
+            }
+            $validated['customer_id'] = $user->id;
+            $validated['is_primary'] = ! $hasAddress || $wantPrimary;
+            $validated['zone'] = 'A';
+            CustomerAddress::create($validated);
+        }, 3);
 
         return redirect()->route('customer.addresses.index')
             ->with('success', 'Alamat berhasil ditambahkan.');
@@ -90,12 +88,15 @@ class CustomerAddressController extends Controller
         // Zona tidak lagi dipakai untuk harga (biaya penanganan flat). Default 'A'.
         $validated['zone'] = 'A';
 
-        if ($request->boolean('is_primary') && ! $address->is_primary) {
-            Auth::user()->customerAddresses()->update(['is_primary' => false]);
-            $validated['is_primary'] = true;
-        }
-
-        $address->update($validated);
+        DB::transaction(function () use ($address, $request, $validated) {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            $current = $user->customerAddresses()->lockForUpdate()->findOrFail($address->id);
+            if ($request->boolean('is_primary')) {
+                $user->customerAddresses()->update(['is_primary' => false]);
+                $validated['is_primary'] = true;
+            }
+            $current->update($validated);
+        }, 3);
 
         return redirect()->route('customer.addresses.index')
             ->with('success', 'Alamat berhasil diperbarui.');
@@ -105,23 +106,17 @@ class CustomerAddressController extends Controller
     {
         abort_if($address->customer_id !== Auth::id(), 403);
 
-        $wasPrimary = $address->is_primary;
-
-        $address->delete();
-
-        // Kalau yang dihapus adalah alamat utama, promote alamat lain (yang
-        // terbaru dipakai) jadi utama supaya customer tidak terjebak tanpa
-        // alamat utama setelah delete.
-        if ($wasPrimary) {
-            $next = Auth::user()->customerAddresses()
-                ->orderByDesc('updated_at')
-                ->orderByDesc('id')
-                ->first();
-
-            if ($next) {
-                $next->update(['is_primary' => true]);
+        DB::transaction(function () use ($address) {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            $current = $user->customerAddresses()->lockForUpdate()->findOrFail($address->id);
+            $wasPrimary = $current->is_primary;
+            $current->delete();
+            if ($wasPrimary) {
+                $next = $user->customerAddresses()->orderByDesc('updated_at')
+                    ->orderByDesc('id')->lockForUpdate()->first();
+                if ($next) $next->update(['is_primary' => true]);
             }
-        }
+        }, 3);
 
         return redirect()->route('customer.addresses.index')
             ->with('success', 'Alamat berhasil dihapus.');
@@ -131,8 +126,12 @@ class CustomerAddressController extends Controller
     {
         abort_if($address->customer_id !== Auth::id(), 403);
 
-        Auth::user()->customerAddresses()->update(['is_primary' => false]);
-        $address->update(['is_primary' => true]);
+        DB::transaction(function () use ($address) {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+            $current = $user->customerAddresses()->lockForUpdate()->findOrFail($address->id);
+            $user->customerAddresses()->update(['is_primary' => false]);
+            $current->update(['is_primary' => true]);
+        }, 3);
 
         return back()->with('success', 'Alamat utama berhasil diperbarui.');
     }
