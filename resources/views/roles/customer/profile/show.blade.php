@@ -12,6 +12,11 @@
             <span class="bk-kicker">Pelanggan Berkah Kreatif</span><h2>{{ $user->name }}</h2><p class="muted">Bergabung {{ $user->created_at?->translatedFormat('d M Y') ?? '-' }}</p>
         </section>
         <div class="bk-profile-sections">
+            <section class="bk-profile-card" id="profile-orders" aria-labelledby="profile-orders-title">
+                <div class="bk-profile-card__head"><div><span class="bk-kicker">Pesanan sewa</span><h2 id="profile-orders-title">Pesanan saya</h2></div></div>
+                <p class="muted">Lihat daftar pesanan, status, dan langkah berikutnya.</p>
+                <div class="bk-profile-actions"><a class="btn secondary" href="{{ route('rental.orders.index') }}">Lihat pesanan saya <span aria-hidden="true">↗</span></a></div>
+            </section>
             <section class="bk-profile-card"><div class="bk-profile-card__head"><div><span class="bk-kicker">Data pribadi</span><h2>Informasi akun</h2></div><a href="{{ route('profile.edit') }}">Ubah ↗</a></div>
                 <dl class="bk-profile-data"><div><dt>Email</dt><dd>{{ $user->email ?: 'Belum diisi' }}</dd></div><div><dt>Nomor HP</dt><dd>{{ $user->phone ?: 'Belum diisi' }}</dd></div></dl>
             </section>

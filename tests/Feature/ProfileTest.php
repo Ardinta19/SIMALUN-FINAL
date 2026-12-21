@@ -281,6 +281,21 @@ class ProfileTest extends TestCase
         $this->actingAs($admin)->get(route('admin.profile'))->assertOk()->assertSee('Berkah Kreatif')->assertSee('Menunggu konfirmasi')->assertSee('Unit aktif')->assertSee(route('admin.rental.orders'))->assertSee(route('admin.rental.cashbook.index'))->assertDontSee('Tugaskan kurir')->assertDontSee('ui-avatars.com');
         $this->get(route('profile.edit'))->assertOk()->assertSee('Berkah Kreatif')->assertDontSee('ui-avatars.com');
     }
+    public function test_customer_profile_has_order_shortcut_and_order_list_remains_private(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $other = User::factory()->create(['role' => 'customer']);
+        $own = RentalOrder::create(['reference' => 'BK-UJI-PROFIL-001', 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay()]);
+        $otherOrder = RentalOrder::create(['reference' => 'BK-UJI-PROFIL-002', 'customer_id' => $other->id, 'confirmation_deadline' => now()->addDay()]);
+
+        $profile = $this->actingAs($customer)->get(route('customer.profile'))->assertOk();
+        $profile->assertSee('id="profile-orders"', false)
+            ->assertSee('Pesanan saya')
+            ->assertSee('<a class="btn secondary" href="'.route('rental.orders.index').'">Lihat pesanan saya', false);
+        $this->get(route('rental.orders.index'))->assertOk()->assertSee($own->reference)->assertDontSee($otherOrder->reference);
+        $this->get(route('rental.orders.show', $otherOrder))->assertForbidden();
+    }
+
     public function test_customer_profile_shows_only_their_primary_address_and_has_accessible_logout(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
