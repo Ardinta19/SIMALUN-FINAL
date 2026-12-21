@@ -65,9 +65,9 @@ class SecurityHeaders
         }
 
         // Kurangi penyimpanan respons terautentikasi, token reset, dan
-        // seluruh respons tautan demo (termasuk tamu) di cache HTTP.
+        // respons tautan apresiasi dan demo (termasuk tamu) di cache HTTP.
         // no-store bukan jaminan tampilan lama tak dipulihkan dari bfcache.
-        if (Auth::check() || $request->routeIs('password.reset', 'rental.demo.secure.*')) {
+        if (Auth::check() || $request->routeIs('password.reset', 'rental.likes.public', 'rental.order.like', 'rental.demo.secure.*')) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');

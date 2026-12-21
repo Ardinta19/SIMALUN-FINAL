@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\RentalOrder;
 use App\Models\User;
 use App\Support\OrderAppreciation;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -19,7 +19,7 @@ use Tests\TestCase;
  */
 class PublicAppreciationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     private RentalOrder $order;
 
@@ -52,7 +52,8 @@ class PublicAppreciationTest extends TestCase
     {
         $jawaban = $this->get(route('rental.likes.public', $this->token));
 
-        $jawaban->assertOk();
+        $jawaban->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertTrue($jawaban->headers->hasCacheControlDirective('no-store'));
         $jawaban->assertSee('Beri suka');
         $jawaban->assertSee('Tidak perlu akun');
         $jawaban->assertDontSee('Masuk sebagai pelanggan untuk memberi suka');
@@ -69,8 +70,10 @@ class PublicAppreciationTest extends TestCase
 
     public function test_tamu_bisa_menekan_suka_langsung(): void
     {
-        $this->post(route('rental.order.like', $this->token), ['liked' => '1'])
-            ->assertRedirect();
+        $response = $this->from(route('rental.likes.public', $this->token))
+            ->post(route('rental.order.like', $this->token), ['liked' => '1']);
+        $response->assertRedirect()->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
 
         $this->assertSame(1, OrderAppreciation::count((int) $this->order->id));
     }
