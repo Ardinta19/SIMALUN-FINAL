@@ -69,6 +69,15 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 <p>Total tagihan demo: <strong>Rp {{ number_format($tagihan, 0, ',', '.') }}</strong></p>
 <p class="demo-note">Tagihan dan sisa mengikuti data terbaru, termasuk kiriman yang masih menunggu pemeriksaan.</p>
 @endif
+@if($countdownVisible && $graceDeadline)
+<div class="demo-alert" data-payment-countdowns data-server-time="{{ now()->getTimestamp() }}">
+@if($unitStatus === 'confirmed' && $normalDeadline && now()->lessThan($normalDeadline->addSecond()))
+<p>Batas pelunasan normal: <strong data-payment-countdown="{{ $normalDeadline->addSecond()->getTimestamp() }}">{{ $normalDeadline->format('d/m/Y H:i') }} WIB</strong></p>
+@endif
+<p>Batas akhir toleransi: <strong data-payment-countdown="{{ $graceDeadline->getTimestamp() }}">{{ $graceDeadline->format('d/m/Y H:i') }} WIB</strong></p>
+<p class="demo-note">Perkiraan saja. Setelah tenggat normal, toleransi berlaku pada unit yang batal karena tenggat pembayaran. Server memeriksa status saat konfirmasi; muat ulang untuk status terbaru.</p>
+</div>
+@endif
 <ol class="demo-steps">
 <li>Nominal di atas mengikuti pilihan pada halaman unit. Untuk memilih nominal lain, kembali ke halaman unit dan buka lagi konfirmasi atau pindai QR baru.</li>
 <li>Konfirmasi demo dikirim lewat formulir di halaman ini. Bukti boleh dikosongkan; unggah bila ada.</li>
@@ -111,6 +120,7 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 @include('layouts.component._form_controls')
 @include('layouts.component._ui_kit')
 <script src="{{ asset('vendor/qrcodejs/qrcode.min.js') }}" defer></script>
+<script src="{{ asset('js/berkah-payment-countdown.js') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('[data-demo-confirm]');

@@ -133,7 +133,19 @@
 @include('rental.cancellation-history')
 <div data-live-progress-history="{{ $unit->id }}">@include('rental.progress', ['admin' => false])</div>
 </details>
-<details class="unit-section" id="payment-{{ $unit->id }}" @if(($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable) || $errors->hasAny(['amount', 'proof', 'payment'])) open @endif><summary>Pembayaran</summary><p>Batas pelunasan: {{ $unit->plannedPaymentDeadline()->format('d/m/Y H:i') }} WIB. Bukti yang dikirim tepat waktu dapat menahan pembatalan sambil menunggu verifikasi. Bila tenggat terlewati, bukti masih dapat dikirim sampai {{ $bayar->graceDeadlineBatas->format('d/m/Y H:i') }} WIB untuk melanjutkan unit.</p>@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)
+<details class="unit-section" id="payment-{{ $unit->id }}" @if(($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable) || $errors->hasAny(['amount', 'proof', 'payment'])) open @endif><summary>Pembayaran</summary><p>Batas pelunasan normal: {{ $unit->plannedPaymentDeadline()->format('d/m/Y H:i') }} WIB. Bukti yang dikirim tepat waktu dapat menahan pembatalan sambil menunggu verifikasi. Untuk unit yang dibatalkan karena tenggat pembayaran, masa toleransi paling lambat {{ $bayar->graceDeadlineBatas->format('d/m/Y H:i') }} WIB; kelanjutan memerlukan verifikasi dan pemeriksaan stok.</p>
+@if($bayar->payable !== null && $bayar->hasOutstanding() && ! $unit->payment_review_hold && ($unit->status === 'confirmed' || $bayar->lateEligible))
+<div class="notice" data-payment-countdowns data-server-time="{{ now()->getTimestamp() }}">
+@if($unit->status === 'confirmed' && now()->lessThan($unit->plannedPaymentDeadline()->addSecond()))
+<p>Batas pelunasan normal: <strong data-payment-countdown="{{ $unit->plannedPaymentDeadline()->addSecond()->getTimestamp() }}">{{ $unit->plannedPaymentDeadline()->format('d/m/Y H:i') }} WIB</strong></p>
+@endif
+<p>Batas akhir toleransi: <strong data-payment-countdown="{{ $bayar->graceDeadlineBatas->getTimestamp() }}">{{ $bayar->graceDeadlineBatas->format('d/m/Y H:i') }} WIB</strong></p>
+<p class="muted">Hitung mundur adalah perkiraan. Ketersediaan kirim bukti juga bergantung pada status unit dan pemeriksaan server; setelah tenggat normal, masa toleransi berlaku pada unit yang batal karena tenggat pembayaran. Muat ulang untuk status terbaru.</p>
+</div>
+@elseif($unit->payment_review_hold && $bayar->hasOutstanding())
+<p class="notice">Pembayaran sedang dalam pemeriksaan khusus. Hubungi admin untuk memastikan apakah bukti tambahan dapat dikirim.</p>
+@endif
+@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)
 @php
     $qrisDemo = $paymentSettings?->isDemoQris() ?? false;
     $qrisPayable = $bayar->payable;
@@ -259,4 +271,5 @@ document.querySelectorAll('[data-fill-remaining]').forEach(button => {
     });
 })();
 </script>
+<script src="{{ asset('js/berkah-payment-countdown.js') }}" defer></script>
 @endsection

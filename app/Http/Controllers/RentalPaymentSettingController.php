@@ -155,6 +155,12 @@ class RentalPaymentSettingController extends Controller
             'tagihan' => $tagihan,
             'dp' => $tagihan === null ? null : DepositPolicy::minimum($tagihan),
             'sisa' => $state?->outstanding(),
+            // Ini hanya batas informasi untuk UI; penerimaan tetap diperiksa
+            // ulang oleh server, termasuk status, hold dan masa toleransi.
+            'countdownVisible' => $unavailable === null && ! $unit->payment_review_hold,
+            'normalDeadline' => $unit?->plannedPaymentDeadline(),
+            'graceDeadline' => $state?->graceDeadlineBatas,
+            'unitStatus' => $unit?->status,
             'unitId' => $unit?->id,
             // Jangan mempercayai Referer atau parameter return dari URL. Unit
             // sudah dicocokkan dengan referensi; halaman tujuan tetap memeriksa

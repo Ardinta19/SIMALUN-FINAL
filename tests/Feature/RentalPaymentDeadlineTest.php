@@ -17,6 +17,34 @@ class RentalPaymentDeadlineTest extends TestCase
 {
     use RefreshSqliteDatabaseSafely;
 
+    public function test_hitung_mundur_menunjukkan_batas_sesuai_status_dan_tidak_berlaku_saat_hold(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-01 10:00:00', 'Asia/Jakarta'));
+        try {
+            $customer = User::factory()->customer()->create();
+            $category = RentalCategory::create(['name' => 'Wisuda']);
+            $product = RentalProduct::create(['rental_category_id' => $category->id, 'name' => 'Papan', 'base_price' => 100000, 'price_unit' => 'day', 'stock' => 1]);
+            $order = RentalOrder::create(['reference' => (string) Str::uuid(), 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay()]);
+            $unit = $order->units()->create(['rental_product_id' => $product->id, 'product_name' => 'Papan', 'unit_price' => 100000, 'price_unit' => 'day', 'rental_amount' => 100000, 'starts_on' => '2026-12-02', 'event_on' => '2026-12-02', 'ends_on' => '2026-12-02', 'recipient_name' => 'Penerima', 'greeting' => 'Selamat', 'delivery_method' => 'pickup', 'return_method' => 'dropoff', 'status' => 'confirmed']);
+            $url = route('rental.orders.unit', [$order, $unit]);
+            $normal = Carbon::parse('2026-12-02 00:00:00', 'Asia/Jakarta')->getTimestamp();
+            $grace = Carbon::parse('2026-12-03 12:00:00', 'Asia/Jakarta')->getTimestamp();
+            $this->actingAs($customer)->get($url)->assertOk()
+                ->assertSee('data-payment-countdown="'.$normal.'"', false)
+                ->assertSee('data-payment-countdown="'.$grace.'"', false)
+                ->assertSee('perkiraan');
+            $unit->update(['payment_review_hold' => true]);
+            $this->get($url)->assertOk()->assertDontSee('data-payment-countdowns', false)
+                ->assertSee('Pembayaran sedang dalam pemeriksaan khusus');
+            $unit->update(['payment_review_hold' => false, 'status' => 'cancelled', 'cancel_code' => 'payment_timeout']);
+            Carbon::setTestNow(Carbon::parse('2026-12-03 11:59:00', 'Asia/Jakarta'));
+            $this->get($url)->assertOk()->assertSee('data-payment-countdown="'.$grace.'"', false)
+                ->assertDontSee('data-payment-countdown="'.$normal.'"', false);
+            Carbon::setTestNow(Carbon::parse('2026-12-03 12:00:01', 'Asia/Jakarta'));
+            $this->get($url)->assertOk()->assertDontSee('data-payment-countdowns', false);
+        } finally { Carbon::setTestNow(); }
+    }
+
     public function test_timely_proof_holds_cancellation_and_late_resumption_checks_payment_and_stock(): void
     {
         Storage::fake('local');
