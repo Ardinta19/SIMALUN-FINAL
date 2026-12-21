@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Providers\AppServiceProvider;
 use App\Support\TrustedProxies;
 use Tests\TestCase;
 
@@ -63,5 +64,22 @@ class TrustedProxyTest extends TestCase
 
         $config = (string) file_get_contents(base_path('config/app.php'));
         $this->assertStringContainsString("TrustedProxies::parse(env('TRUSTED_PROXIES'))", $config);
+    }
+
+    /**
+     * Di belakang tunnel HTTPS lokal, koneksi ke aplikasi tetap HTTP sehingga
+     * tanpa pemaksaan skema semua `asset()`/`route()` menjadi `http://…` dan
+     * peramban HTTPS memblokir CSS/JS sebagai mixed content. Karena itu
+     * syaratnya hanya awalan APP_URL, bukan lingkungan production — suites
+     * berjalan sebagai testing, jadi tes ini sekaligus menjaga keduanya.
+     */
+    public function test_skema_https_dipaksa_bila_app_url_https_juga_di_luar_produksi(): void
+    {
+        $this->assertFalse(app()->isProduction(), 'Tes ini harus berjalan di luar production.');
+        config(['app.url' => 'https://contoh.test']);
+
+        (new AppServiceProvider(app()))->boot();
+
+        $this->assertStringStartsWith('https://', app('url')->to('/cek'), 'APP_URL https harus memaksa skema https untuk URL yang dihasilkan.');
     }
 }

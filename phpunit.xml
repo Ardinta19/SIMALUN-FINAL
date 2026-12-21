@@ -19,6 +19,12 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- APP_URL dipaku http untuk suite: salinan uji yang sedang memakai
+             tunnel HTTPS tidak boleh membuat hasil tes bergantung pada
+             `.env` mesin (termasuk pemaksaan skema https di provider). Tes
+             yang memeriksa alamat tertentu menyetel `config(['app.url' => …])`
+             atau `forceRootUrl()` sendiri. -->
+        <env name="APP_URL" value="http://localhost" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <!--

@@ -31,13 +31,16 @@ class AppServiceProvider extends ServiceProvider
         // pemanggilan yang sama yang dilakukan `$middleware->trustProxies()`.
         TrustProxiesMiddleware::at(config('app.trusted_proxies', TrustedProxies::DEFAULT));
 
-        // Pemasangan di produksi hampir selalu di belakang proxy HTTPS. Kalau
-        // proxy tidak meneruskan skema asli, `route()` menghasilkan alamat
-        // `http://…` — termasuk di `<loc>` peta situs — dan perayap menolaknya
-        // sebagai "URL tidak dapat dirayapi". Dipaksa hanya saat produksi dan
-        // hanya bila APP_URL memang sudah https, jadi pengembangan lokal tidak
-        // berubah.
-        if ($this->app->isProduction() && str_starts_with(strtolower((string) config('app.url')), 'https://')) {
+        // Pemasangan di produksi hampir selalu di belakang proxy HTTPS, dan
+        // salinan uji lokal bisa berada di belakang tunnel HTTPS sementara.
+        // Keduanya sama: koneksi ke aplikasi sendiri HTTP, tetapi alamat
+        // publiknya HTTPS. Kalau skema asli tidak diteruskan proxy/tunnel,
+        // `route()` dan `asset()` menghasilkan `http://…` — di peramban HTTPS
+        // asetnya diblokir sebagai mixed content, dan di `<loc>` peta situs
+        // perayap menolaknya sebagai "URL tidak dapat dirayapi". Maka skema
+        // dipaksa https bila APP_URL memang sudah https, apa pun
+        // lingkungannya; pengembangan lokal dengan APP_URL http tidak berubah.
+        if (str_starts_with(strtolower((string) config('app.url')), 'https://')) {
             URL::forceScheme('https');
         }
     }
