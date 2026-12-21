@@ -295,7 +295,11 @@ class DemoPaymentLinkStorageTest extends TestCase
         config(['rental_demo.secure_links' => true]);
         $this->actingAs($other)->postJson(route('rental.demo.secure.issue', $unit), ['amount' => 30000])->assertNotFound();
         $issued = $this->actingAs($customer)->postJson(route('rental.demo.secure.issue', $unit), ['amount' => 30000])
-            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Referrer-Policy', 'no-referrer');
+            ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+        // Middleware dapat menambahkan no-cache/must-revalidate; verifikasi
+        // properti keamanan, bukan urutan atau keseluruhan teks header.
+        $this->assertTrue($issued->headers->hasCacheControlDirective('no-store'));
+        $this->assertTrue($issued->headers->hasCacheControlDirective('private'));
         $url = $issued->json('url');
         $this->assertStringStartsWith('/demo-aman/', $url);
         $this->assertSame(600, $issued->json('expires_in'));
