@@ -51,9 +51,14 @@ final class XenditWebhookInbox
             && preg_match('/\A[a-z0-9._-]{1,100}\z/D', $decoded->event) === 1
             && ($decoded->business_id ?? null) === $expectedBusiness;
         $eventName = $classified ? $decoded->event : '__unclassified__';
-        $reference = $classified && $eventName === 'payment_session.completed'
+        // Indeks referensi sesi juga untuk event kedaluwarsa supaya upaya
+        // ambigu dapat direkonsiliasi dari event yang terautentikasi ini.
+        // Indeks payment_id untuk refund hanya petunjuk operator (payment_id
+        // asli pembayaran awal); reference_id refund adalah referensi yang
+        // berbeda dan sengaja tidak dicampur ke indeks referensi sesi.
+        $reference = $classified && in_array($eventName, ['payment_session.completed', 'payment_session.expired'], true)
             ? $this->lookupId($decoded->data->reference_id ?? null, 64) : null;
-        $paymentId = $classified && in_array($eventName, ['payment_session.completed', 'payment.capture'], true)
+        $paymentId = $classified && in_array($eventName, ['payment_session.completed', 'payment.capture', 'refund.succeeded', 'refund.failed'], true)
             ? $this->lookupId($decoded->data->payment_id ?? null, 128) : null;
 
         // Melarang transaksi luar agar keberhasilan tidak dilaporkan sebelum

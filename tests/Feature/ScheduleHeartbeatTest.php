@@ -93,11 +93,44 @@ class ScheduleHeartbeatTest extends TestCase
         $this->assertSame(1200, $tugas['remind']['toleransi']);
     }
 
+    public function test_pemindai_xendit_diawasi_hanya_bila_sakelar_test_aktif(): void
+    {
+        // Fitur tertutup: tidak ada kartu yang selalu merah karena sweep mati.
+        $this->assertArrayNotHasKey('xendit-sweep-review', ScheduleHeartbeat::tasks());
+        $this->assertArrayNotHasKey('xendit-sweep-bookings', ScheduleHeartbeat::tasks());
+
+        config(['xendit.internal_worker_enabled' => true]);
+        $tugas = ScheduleHeartbeat::tasks();
+        $this->assertArrayHasKey('xendit-sweep-review', $tugas);
+        $this->assertSame(600, $tugas['xendit-sweep-review']['toleransi']);
+        $this->assertArrayNotHasKey('xendit-sweep-bookings', $tugas);
+
+        config([
+            'xendit.internal_booking_enabled' => true,
+            'xendit.internal_booking_worker_enabled' => true,
+        ]);
+        $tugas = ScheduleHeartbeat::tasks();
+        $this->assertArrayHasKey('xendit-sweep-bookings', $tugas);
+        $this->assertSame(600, $tugas['xendit-sweep-bookings']['toleransi']);
+
+        // Kedua perintah tetap menulis denyut lewat record() bila dijalankan.
+        $this->assertStringContainsString(
+            "ScheduleHeartbeat::record('xendit-sweep-review'",
+            (string) file_get_contents(app_path('Console/Commands/SweepXenditReview.php'))
+        );
+        $this->assertStringContainsString(
+            "ScheduleHeartbeat::record('xendit-sweep-bookings'",
+            (string) file_get_contents(app_path('Console/Commands/SweepXenditBookings.php'))
+        );
+    }
+
     public function test_setiap_perintah_terjadwal_menulis_denyut(): void
     {
         $console = (string) file_get_contents(base_path('routes/console.php'));
         $prune = (string) file_get_contents(app_path('Console/Commands/PruneNotifications.php'));
-        $gabungan = $console.$prune;
+        $sweepReview = (string) file_get_contents(app_path('Console/Commands/SweepXenditReview.php'));
+        $sweepBookings = (string) file_get_contents(app_path('Console/Commands/SweepXenditBookings.php'));
+        $gabungan = $console.$prune.$sweepReview.$sweepBookings;
 
         foreach (array_keys(ScheduleHeartbeat::tasks()) as $kunci) {
             $this->assertStringContainsString(
