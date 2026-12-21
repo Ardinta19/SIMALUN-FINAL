@@ -123,6 +123,7 @@ class RentalPaymentSettingController extends Controller
     public function demoPayment(Request $request, string $reference)
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
+        abort_if(config('rental_demo.secure_links', false), 404);
 
         $reference = trim($reference);
         abort_if(mb_strlen($reference) > 64, 404);
@@ -184,6 +185,7 @@ class RentalPaymentSettingController extends Controller
     public function demoPaymentConfirm(Request $request, string $reference)
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
+        abort_if(config('rental_demo.secure_links', false), 404);
 
         $reference = trim($reference);
         abort_if(mb_strlen($reference) > 64, 404);

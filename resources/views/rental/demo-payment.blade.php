@@ -100,7 +100,7 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 @if(! $canConfirm)
 <p class="demo-alert" role="status">{{ $unavailable }}</p>
 @else
-<form class="demo-form" data-demo-confirm method="post" action="{{ route('rental.payment.demo.confirm', $reference) }}" enctype="multipart/form-data">
+<form class="demo-form" data-demo-confirm method="post" action="{{ $formAction ?? route('rental.payment.demo.confirm', $reference) }}" enctype="multipart/form-data">
 @csrf
 <input type="hidden" name="amount" value="{{ $nominal }}">
 <input type="hidden" name="unit" value="{{ $unitId }}">

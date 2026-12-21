@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\CustomerAddressController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DemoPaymentLinkController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RentalCatalogController;
@@ -49,6 +50,9 @@ Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
 // dikosongkan, nominal mengikuti QR, dan tidak ada yang lunas otomatis.
 // Controller tetap menolak di luar local/testing supaya alamat ini tidak
 // pernah terbuka di server sungguhan.
+// Kapabilitas baru tertutup secara bawaan, bahkan di local/testing.
+Route::get('/demo-aman/{token}', [DemoPaymentLinkController::class, 'show'])->where('token', '[0-9a-f]{64}')->middleware('throttle:60,1,bk-demo-secure-read:')->name('rental.demo.secure.show');
+Route::post('/demo-aman/{token}', [DemoPaymentLinkController::class, 'confirm'])->where('token', '[0-9a-f]{64}')->middleware('throttle:10,1,bk-demo-secure-post:')->name('rental.demo.secure.confirm');
 Route::get('/pembayaran-demo/{reference}', [RentalPaymentSettingController::class, 'demoPayment'])->middleware('throttle:60,1,bk-demo-pay:')->name('rental.payment.demo');
 Route::post('/pembayaran-demo/{reference}/konfirmasi', [RentalPaymentSettingController::class, 'demoPaymentConfirm'])->middleware('throttle:10,1,bk-demo-confirm:')->name('rental.payment.demo.confirm');
 // Prefix throttle memisahkan kuota antar fitur: misalnya polling tidak boleh
@@ -168,6 +172,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/sewa/jadwal/{scheduleRequest}/tarik', [RentalOrderController::class, 'withdrawSchedule'])->name('rental.schedule.withdraw');
         Route::post('/sewa/unit/{unit}/pesan-ulang', [RentalOrderController::class, 'reorder'])->name('rental.unit.reorder');
         Route::post('/sewa/unit/{unit}/pembayaran', [RentalPaymentController::class, 'store'])->middleware('throttle:10,1,bk-payment:')->name('rental.payment.store');
+        Route::post('/sewa/unit/{unit}/izin-demo', [DemoPaymentLinkController::class, 'issue'])->middleware('throttle:30,1,bk-demo-secure-issue:')->name('rental.demo.secure.issue');
         Route::post('/sewa/unit/{unit}/xendit', [XenditCheckoutController::class, 'store'])->middleware('throttle:10,1,bk-payment:')->name('rental.xendit.store');
         Route::get('/sewa/xendit/{attempt}/lanjut', [XenditCheckoutController::class, 'checkout'])->middleware('throttle:30,1,bk-payment:')->name('rental.xendit.checkout');
         Route::post('/preview-desain/{preview}/respons', [RentalDesignController::class, 'respond'])->name('rental.design.respond');

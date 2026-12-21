@@ -277,6 +277,42 @@ class DemoPaymentLinkStorageTest extends TestCase
         $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles());
     }
 
+    public function test_endpoint_baru_tertutup_sebelum_flag_dan_lama_tetap_berfungsi(): void
+    {
+        [$customer, $unit] = $this->fixture();
+        \App\Models\RentalPaymentSetting::create(['id' => 1, 'qris_path' => 'rental-qris/'.\App\Models\RentalPaymentSetting::DEMO_QRIS_BASENAME]);
+        config(['rental_demo.secure_links' => false]);
+        $this->actingAs($customer)->postJson(route('rental.demo.secure.issue', $unit), ['amount' => 30000])->assertNotFound();
+        $this->get(route('rental.payment.demo', ['reference' => $unit->order->reference, 'unit' => $unit->id, 'nominal' => 30000]))->assertOk();
+        $this->assertDatabaseCount('rental_demo_payment_links', 0);
+    }
+
+    public function test_endpoint_prototipe_membatasi_pemilik_dan_konfirmasi_berulang(): void
+    {
+        [$customer, $unit] = $this->fixture();
+        $other = User::factory()->customer()->create();
+        \App\Models\RentalPaymentSetting::create(['id' => 1, 'qris_path' => 'rental-qris/'.\App\Models\RentalPaymentSetting::DEMO_QRIS_BASENAME]);
+        config(['rental_demo.secure_links' => true]);
+        $this->actingAs($other)->postJson(route('rental.demo.secure.issue', $unit), ['amount' => 30000])->assertNotFound();
+        $issued = $this->actingAs($customer)->postJson(route('rental.demo.secure.issue', $unit), ['amount' => 30000])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertHeader('Referrer-Policy', 'no-referrer');
+        $url = $issued->json('url');
+        $this->assertStringStartsWith('/demo-aman/', $url);
+        $this->assertSame(600, $issued->json('expires_in'));
+        // HP boleh menjadi sesi tamu yang berbeda dari penerbit di laptop.
+        auth()->logout();
+        $this->assertGuest();
+        $this->get($url)->assertOk()->assertSee('Rp 30.000')->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->post($url, ['amount' => 40000, 'unit' => $unit->id])->assertNotFound();
+        $this->assertDatabaseCount('rental_payments', 0);
+        $this->post($url, ['amount' => 30000, 'unit' => $unit->id])->assertStatus(303);
+        $this->post($url, ['amount' => 30000, 'unit' => $unit->id])->assertStatus(303);
+        $this->assertDatabaseCount('rental_payments', 1);
+        $this->get($url)->assertOk()->assertDontSee('<form class="demo-form"', false);
+        $this->get(route('rental.payment.demo', ['reference' => $unit->order->reference, 'unit' => $unit->id, 'nominal' => 30000]))->assertNotFound();
+        $this->post(route('rental.payment.demo.confirm', $unit->order->reference), ['unit' => $unit->id, 'amount' => 30000])->assertNotFound();
+    }
+
     private function fixture(): array
     {
         $customer = User::factory()->customer()->create();
