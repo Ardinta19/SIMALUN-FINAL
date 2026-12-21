@@ -64,7 +64,7 @@
 @if($totalPapan > 0)
     {{-- Angka ringkasan dihitung dari seluruh katalog (bukan hasil saringan),
          supaya tetap bisa dipakai sebagai gambaran saat admin sedang mencari. --}}
-    <div class="adm-stats" data-adm-reveal="stats">
+    <div class="adm-stats adm-stats--compact" data-adm-reveal="stats">
         <div class="adm-stat">
             <div class="adm-stat__top">
                 <span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true">@include('layouts.component._icon', ['name' => 'flower-2', 'size' => 20])</span>

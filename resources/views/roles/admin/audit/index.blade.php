@@ -69,7 +69,7 @@
 {{-- Empat angka yang menjawab pertanyaan pertama saat membuka halaman ini:
      seberapa ramai, ada aktivitas hari ini atau tidak, siapa saja pelakunya, dan
      berapa jenis tindakan yang pernah tercatat. --}}
-<div class="adm-stats" data-adm-reveal="stats">
+<div class="adm-stats adm-stats--compact" data-adm-reveal="stats">
     <div class="adm-stat">
         <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--blue" aria-hidden="true">@include('layouts.component._icon', ['name' => 'file-text', 'size' => 20])</span></div>
         <div class="adm-stat__value" data-adm-count data-to="{{ $ringkasan['total'] }}">{{ $ringkasan['total'] }}</div>

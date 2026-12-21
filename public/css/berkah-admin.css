@@ -4945,3 +4945,53 @@ html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
 .adm-notif__live{display:flex;flex-direction:column}
 .adm-notif__live:empty{display:none}
 .adm-notif__live .adm-notif{border-top:1px solid var(--adm-line)}
+
+/* Ringkasan angka sederhana: dua kolom di HP, tanpa mengecilkan teks atau
+   memotong keterangan. Opt-in agar nilai uang dan kartu aksi yang panjang
+   tetap mendapat ruang pada layar sempit. */
+@media (min-width: 320px) and (max-width: 700px) {
+    .adm-app .adm-stats--compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .adm-app .adm-stats--compact .adm-stat {
+        min-width: 0;
+        grid-template-columns: minmax(34px, 1fr) minmax(0, 2fr);
+        grid-template-areas: "icon value" "label label" "hint hint";
+        align-content: start;
+        align-items: center;
+        gap: 5px 8px;
+        padding: 12px;
+        border-radius: var(--adm-r-md);
+    }
+    .adm-stats--compact .adm-stat__top { grid-area: icon; }
+    .adm-stats--compact .adm-stat__icon { width: 34px; height: 34px; }
+    .adm-stats--compact .adm-stat__value {
+        grid-area: value;
+        font-size: clamp(1.25rem, 5vw, 1.5rem);
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+    .adm-stats--compact .adm-stat__label {
+        grid-area: label;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+    .adm-stats--compact .adm-stat__hint {
+        grid-area: hint;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Kartu tetap terlihat tanpa JS; animasi hanya pemanis saat grup masuk layar. */
+@media (min-width: 320px) and (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+    .adm-stats--compact.is-in .adm-stat { animation: adm-compact-in 240ms var(--adm-ease) backwards; }
+    .adm-stats--compact.is-in .adm-stat:nth-child(2) { animation-delay: 35ms; }
+    .adm-stats--compact.is-in .adm-stat:nth-child(3) { animation-delay: 70ms; }
+    .adm-stats--compact.is-in .adm-stat:nth-child(4) { animation-delay: 105ms; }
+    @keyframes adm-compact-in {
+        from { opacity: .75; transform: translateY(5px); }
+        to { opacity: 1; transform: none; }
+    }
+}

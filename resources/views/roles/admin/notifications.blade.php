@@ -71,7 +71,7 @@
     </div>
 </div>
 
-<div class="adm-stats" data-adm-reveal="stats">
+<div class="adm-stats adm-stats--compact" data-adm-reveal="stats">
     <div class="adm-stat">
         <div class="adm-stat__top"><span class="adm-stat__icon adm-stat__icon--amber" aria-hidden="true">@include('layouts.component._icon', ['name' => 'bell', 'size' => 20])</span></div>
         <div class="adm-stat__value" data-adm-count data-to="{{ $belumDibaca }}">{{ $belumDibaca }}</div>
