@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Services\UpdateUserByOperator;
+use App\Services\LastActiveAdminException;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
@@ -142,6 +143,10 @@ class EditUser extends Command
 
         try {
             $user = app(UpdateUserByOperator::class)->apply($user, $payload, $isActive, $newPassword);
+        } catch (LastActiveAdminException $error) {
+            $this->error($error->getMessage());
+
+            return self::FAILURE;
         } catch (UniqueConstraintViolationException $error) {
             // Validasi keunikan dilakukan sebelum transaksi; akun lain dapat
             // memakai email/nomor yang sama setelah validasi berlangsung.

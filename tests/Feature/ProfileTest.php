@@ -7,7 +7,7 @@ use App\Models\RentalOrder;
 use App\Models\RentalOrderUnit;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 class ProfileTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     public function test_halaman_edit_profil_dapat_ditampilkan(): void
     {

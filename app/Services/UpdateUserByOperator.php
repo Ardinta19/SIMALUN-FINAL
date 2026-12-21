@@ -18,9 +18,15 @@ class UpdateUserByOperator
     public function apply(User $snapshot, array $input, bool $isActive, ?string $newPassword): ?User
     {
         return DB::transaction(function () use ($snapshot, $input, $isActive, $newPassword) {
+            // Urutan lock harus sama dengan penghapusan akun di profil.
+            $adminGuard = app(LastActiveAdmin::class);
+            $activeAdminIds = $adminGuard->lockIds();
             $locked = User::whereKey($snapshot->getKey())->lockForUpdate()->first();
             if (! $locked || $locked->getRawOriginal() !== $snapshot->getRawOriginal()) {
                 return null;
+            }
+            if ($input['role'] !== 'admin' || ! $isActive) {
+                $adminGuard->assertCanRemove($locked, $activeAdminIds);
             }
 
             $emailChanged = strtolower((string) $locked->email) !== strtolower((string) $input['email']);
@@ -58,6 +64,6 @@ class UpdateUserByOperator
             $locked->save();
 
             return $locked;
-        });
+        }, 3);
     }
 }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\CustomerAddress;
 use App\Models\RentalOrderUnit;
 use App\Models\User;
+use App\Services\LastActiveAdmin;
+use App\Services\LastActiveAdminException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -194,6 +196,10 @@ class ProfileController extends Controller
 
         $user = Auth::user();
         DB::transaction(function () use ($user, $credentials) {
+            // Gunakan urutan yang sama dengan perubahan peran oleh operator:
+            // seluruh admin aktif, lalu baris akun yang akan dihapus.
+            $adminGuard = app(LastActiveAdmin::class);
+            $activeAdminIds = $adminGuard->lockIds();
             // Reset dan perubahan sandi mengunci baris yang sama. Salinan sesi
             // dapat memiliki hash lama setelah sandi diubah di perangkat lain.
             $locked = User::whereKey($user->getAuthIdentifier())->lockForUpdate()->firstOrFail();
@@ -201,16 +207,10 @@ class ProfileController extends Controller
                 throw ValidationException::withMessages(['password' => __('validation.current_password')]);
             }
 
-            // Penjagaan ini masih memerlukan koordinasi dengan semua jalur
-            // perubahan admin/pesanan; kunci user saja bukan jaminan global.
-            if ($locked->role === 'admin') {
-                $adminAktif = User::query()->where('role', 'admin')->where('is_active', true)->count();
-
-                if ($adminAktif <= 1) {
-                    throw ValidationException::withMessages([
-                        'password' => 'Ini satu-satunya akun admin yang aktif. Buat akun admin lain lebih dulu sebelum menghapus akun ini.',
-                    ]);
-                }
+            try {
+                $adminGuard->assertCanRemove($locked, $activeAdminIds);
+            } catch (LastActiveAdminException $error) {
+                throw ValidationException::withMessages(['password' => $error->getMessage()]);
             }
 
             if ($locked->role === 'customer') {
@@ -228,7 +228,7 @@ class ProfileController extends Controller
             }
 
             $locked->delete();
-        });
+        }, 3);
 
         Auth::logout();
 
