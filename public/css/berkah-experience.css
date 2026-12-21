@@ -44,11 +44,25 @@
 }.bk-header button:focus-visible,.bk-dialog button:focus-visible,.bk-dialog a:focus-visible,.bk-guest-tabs a:focus-visible{outline:3px solid #bc5b75;outline-offset:3px}
 /* Compact discovery, jump links and customer dashboard */
 .bk-filter-bar,.bk-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.bk-filter-bar{margin-bottom:20px}.bk-filter-bar h2,.bk-section-heading h2{margin:4px 0!important}.bk-filter-bar p{margin:4px 0}.bk-kicker{color:#8a5b64;font-size:var(--bk-fs-2xs);font-weight:800;letter-spacing:.08em;text-transform:uppercase}.bk-filter-form{margin-bottom:24px}.bk-filter-sheet .bk-filter-form{padding:0;border:0;box-shadow:none;background:transparent;overflow:visible;margin-bottom:0}
-dialog.bk-filter-sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-.bk-filter-sheet::backdrop{background:rgba(40,18,25,.62);backdrop-filter:blur(8px) saturate(120%);-webkit-backdrop-filter:blur(8px) saturate(120%)}
-.bk-filter-sheet [data-filter-form]>p:last-of-type{padding-bottom:2px}
-.bk-filter-sheet [data-filter-form]>p:last-of-type .btn:first-child{flex:1 1 180px}
-.bk-filter-sheet [data-filter-form]>p:last-of-type .btn.secondary{flex:0 1 auto}.bk-filter-sheet .bk-filter-form h2{font-size:1rem}.bk-filter-sheet .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bk-filter-sheet .row>*{min-width:0}.bk-filter-sheet .row label{margin-top:8px}.bk-section-heading{margin:32px 0 12px}.bk-section-heading>a{font-weight:700;text-decoration:none;white-space:nowrap}.bk-experience .grid .card{transition:transform .25s ease,box-shadow .25s ease}.bk-experience .grid .card:hover{transform:translateY(-4px);box-shadow:0 14px 32px #5a243018}
+dialog.bk-filter-sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:24px;box-shadow:0 24px 70px rgba(48,7,20,.28)}
+@media(min-width:701px){dialog.bk-filter-sheet{inset:96px 16px auto;margin-inline:auto;width:min(640px,calc(100% - 32px));max-height:calc(100vh - 112px);max-height:calc(100dvh - 112px)}}
+.bk-filter-sheet::backdrop{background:rgba(40,18,25,.58);backdrop-filter:blur(10px) saturate(125%);-webkit-backdrop-filter:blur(10px) saturate(125%)}
+.bk-filter-head{align-items:flex-start;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--bk-line);margin-bottom:4px}
+.bk-filter-sheet__sub{margin:0;font-size:var(--bk-fs-xs);line-height:1.5;max-width:46ch;opacity:.74}
+.bk-filter-sheet .bk-dialog-head button{width:40px;height:40px;border:1px solid var(--bk-line);border-radius:999px;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--bk-wine)}
+.bk-filter-sheet [data-filter-form]{margin-top:2px}
+.bk-filter-sheet [data-filter-form]>.row:first-of-type{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.bk-filter-sheet .row label{font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin:16px 0 7px}
+.bk-filter-sheet #catalog-search{padding-left:44px}
+.bk-filter-search__icon{position:absolute;left:14px;top:55px;transform:translateY(-50%);display:inline-flex;color:#9a7280;pointer-events:none;z-index:1}
+.bk-filter-sheet .bk-search__scope{font-size:.78rem}
+.bk-filter-sheet [data-filter-form]>.muted{background:color-mix(in srgb,var(--bk-wine) 6%,transparent);border:1px solid color-mix(in srgb,var(--bk-wine) 14%,transparent);border-radius:12px;padding:10px 12px;font-size:.82rem;line-height:1.55}
+.bk-filter-sheet [data-filter-form]>p:last-of-type{border-top:1px solid var(--bk-line)}
+.bk-filter-sheet [data-filter-form]>p:last-of-type .btn{gap:8px;border-radius:12px;box-shadow:none}
+.bk-filter-sheet [data-filter-form]>p:last-of-type .btn:first-child{order:2;margin-left:auto;flex:0 1 auto;min-width:min(190px,100%);padding-inline:22px}
+.bk-filter-sheet [data-filter-form]>p:last-of-type .btn.secondary{order:1;background:transparent;border:1px solid transparent;color:#806975}
+.bk-filter-sheet [data-filter-form]>p:last-of-type .btn.secondary:hover{background:#f6eae7;color:var(--bk-wine)}
+@media(max-width:700px){.bk-filter-sheet [data-filter-form]>p:last-of-type .btn:first-child{order:1;flex:1 1 100%;margin-left:0}.bk-filter-sheet [data-filter-form]>p:last-of-type .btn.secondary{order:2;margin-inline:auto}}.bk-filter-sheet .bk-filter-form h2{font-size:1rem}.bk-filter-sheet .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bk-filter-sheet .row>*{min-width:0}.bk-filter-sheet .row label{margin-top:8px}.bk-section-heading{margin:32px 0 12px}.bk-section-heading>a{font-weight:700;text-decoration:none;white-space:nowrap}.bk-experience .grid .card{transition:transform .25s ease,box-shadow .25s ease}.bk-experience .grid .card:hover{transform:translateY(-4px);box-shadow:0 14px 32px #5a243018}
 /* Kartu yang mengikuti kursor: transform dipegang GSAP, jadi transisi CSS
    hanya untuk bayangan. Tanpa ini, tween 60fps bertabrakan dengan transisi
    .25s dan gerakan terasa tertinggal. */
