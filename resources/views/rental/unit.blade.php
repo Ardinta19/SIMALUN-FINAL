@@ -172,7 +172,7 @@
             <form class="stack" method="post" action="{{ route('rental.xendit.store', $unit) }}">
                 @csrf
                 <label for="xendit-amount">Nominal pembayaran uji (Rp)</label>
-                <input placeholder="Contoh: 30000" id="xendit-amount" type="number" inputmode="numeric" name="amount" value="{{ is_scalar(old('amount')) ? old('amount') : '' }}" min="1" max="{{ min(100000000, $bayar->outstanding()) }}" required @error('amount') aria-invalid="true" @enderror @error('xendit') aria-invalid="true" aria-describedby="xendit-amount-error" @enderror>
+                <input placeholder="Contoh: 30000" id="xendit-amount" type="number" inputmode="numeric" name="amount" value="{{ is_scalar(old('amount')) ? old('amount') : '' }}" min="1" max="{{ min(100000000, $bayar->outstanding()) }}" required @if($errors->hasAny(['amount', 'xendit'])) aria-invalid="true" @endif @error('xendit') aria-describedby="xendit-amount-error" @enderror>
                 <p class="muted">Pembayaran pertama mengikuti ketentuan DP yang sama seperti pembayaran manual.</p>
                 <button class="btn" type="submit">Bayar dengan Xendit (uji)</button>
             </form>
