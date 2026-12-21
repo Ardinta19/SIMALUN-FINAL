@@ -4,7 +4,7 @@
 
 - Gunakan hanya lingkungan dan akun demo yang memang sudah disiapkan, dengan database **dan storage terpisah** dari data penting. Pembuatan pesanan, bukti, notifikasi, dan entri kas mengubah data; jangan mencobanya pada database pengguna yang belum diizinkan untuk pengujian tulis.
 - Jangan kirim uang sungguhan atau memakai kredensial provider nyata. Pembayaran yang dapat diperlihatkan adalah **pencatatan bukti dan verifikasi manual**, bukan transfer atau konfirmasi dari bank. Pengembalian dana adalah pencatatan manual, bukan pengiriman uang otomatis.
-- Xendit belum terintegrasi dan tetap tidak aktif, termasuk untuk pelanggan. Tidak ada jaminan pembayaran otomatis, settlement, webhook, rekonsiliasi, atau refund provider.
+- Prototipe alur Xendit test sudah ada di kode tetapi seluruh gerbang tetap tidak aktif, termasuk untuk pelanggan. Tidak ada jaminan pembayaran otomatis, settlement, webhook, rekonsiliasi, atau refund provider.
 - Jangan menjalankan migrasi, seeder, reset, purge, pembersihan storage, atau perubahan `.env` sebagai bagian demo. Pertahankan cadangan database, storage, dan konfigurasi yang ada.
 
 ## Urutan presentasi yang dapat dilakukan pada lingkungan demo terisolasi
