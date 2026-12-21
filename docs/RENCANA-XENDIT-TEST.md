@@ -77,6 +77,15 @@ Urutan lokal yang aman:
 3. Bila akan menyelesaikan satu pembayaran test nyata tanpa domain, buat tunnel HTTPS sementara ke `127.0.0.1:8000` (misalnya Cloudflare Tunnel/ngrok), set `APP_URL` salinan uji ke URL tunnel tersebut, daftarkan `https://<tunnel>/api/webhooks/xendit` untuk Payment Session, Payment, dan Refund di dashboard Test, isi kredensial test hanya di `.env` salinan uji, lalu hidupkan scheduler dari salinan yang sama. URL tunnel cepat dapat berubah setiap sesi; perbarui dashboard dan `APP_URL` setiap kali berubah.
 4. Tanpa domain/hosting permanen maupun tunnel, tahap yang sah berhenti pada smoke lokal tertutup; jangan mengaktifkan sakelar Xendit lalu menganggap sesi `open` sebagai pembayaran berhasil.
 
+Isi awal database uji (jangan hanya berhenti pada skema kosong):
+
+- `php artisan db:seed` menjalankan `UserSeeder` (akun customer/admin demo khusus `local`/`testing`) dan `CatalogSeeder`. `CatalogSeeder` mengimpor `database/seeders/foto` + `katalog.csv`: kategori, produk, varian, foto, harga, satuan, dan stok. Tanpa foto, seeder katalog melewati dirinya dengan peringatan — pastikan clone memang memuat folder foto branch ini.
+- Voucher **tidak** mempunyai seeder bawaan. Buat yang dibutuhkan lewat admin Voucher sewa (kode, deskripsi, tipe persen/nominal, cakupan harga sewa atau sewa+ongkos, nilai, minimum belanja, batas potongan, kuota, masa berlaku, status aktif).
+- Pengaturan pembayaran (`rental_payment_settings` id 1: instruksi, nomor WhatsApp `62…`, gambar QRIS) diatur lewat admin; boleh kosong untuk smoke tertutup, dengan konsekuensi halaman pembayaran manual menampilkan QRIS belum tersedia.
+- Order/unit uji dibuat lewat alur nyata (pelanggan demo → keranjang/checkout → admin memeriksa ongkos/tagihan dan mengonfirmasi). Blok Xendit pelanggan hanya muncul bila gerbang test aktif **dan** unit `confirmed`, tidak sedang `payment_review_hold`, belum jatuh tempo, progresnya belum `handed_over`/`returned`, serta masih ada tagihan outstanding. Jangan mengarang status itu dengan insert manual ke database.
+
+## Tahapan sebelum diaktifkan
+
 1. Pastikan backup dapat dipulihkan dan siapkan salinan aplikasi, database **dan storage** uji yang terpisah. Jangan jalankan migrasi terhadap database lama. Gunakan akun Xendit dan kredensial test terpisah; jangan menyalin rahasia ke chat, Git, log atau screenshot. Jangan mengganti APP_KEY aplikasi lama sembarangan.
 2. Rancang pencatatan upaya pembayaran yang unik, status, nominal, mata uang, pemilik dan identitas Xendit; buat migrasi baru saja dan uji rollback/pemulihan. Buat aturan untuk membuat, menggunakan ulang, membatalkan dan merekonsiliasi sesi, termasuk ketika respons pembuatan timeout tetapi Xendit mungkin sudah memprosesnya. Jangan menganggap `reference_id` otomatis menjamin idempotensi atau mengulang POST sampai jaminan tersebut dikonfirmasi dari dokumentasi/tes Xendit.
 3. Kunci dan periksa unit, DP, jumlah, hak akses, pembayaran manual pending, dan perubahan tagihan. Jangan menahan transaksi database selama panggilan jaringan. Tentukan penanganan pembayaran ganda, pembatalan atau perubahan setelah tautan dibuat dan pembayaran aktual datang belakangan.
