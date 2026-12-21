@@ -47,7 +47,7 @@ html, body {
 .form-error.show { display:block; }
 .input-error { border-color:#ff6b6b !important; }
 .error-msg { font-size:var(--bk-fs-2xs); font-weight:700; color:#ffb0b0; margin-top:.35rem; padding-left:.2rem; }
-.form-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.2rem; gap:.5rem; }
+.form-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:1.2rem; gap:.5rem; }
 .remember-label { display:flex; align-items:center; gap:.5rem; cursor:pointer; font-size:var(--bk-fs-2xs); font-weight:700; color:rgba(255,255,255,.75); }
 .remember-label input[type=checkbox] { flex-shrink:0; cursor:pointer; }
 .forgot-link { font-size:var(--bk-fs-2xs); font-weight:800; color:#ffd3dd; text-decoration:none; letter-spacing:.2px; white-space:nowrap; transition:color .2s; }
@@ -97,7 +97,7 @@ html, body {
 .login-identifier-modes[hidden]{display:none}
 .login-identifier-modes button{min-height:44px;padding:.4rem .85rem;border:1px solid rgba(255,255,255,.72);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .login-identifier-modes button[aria-pressed="true"]{background:#fff;color:#541526}
-#password{padding-right:3.5rem}
+#password{padding-right:4rem}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#brand-logo,.ambient-flower,#drum-spin-ring,#drum-wrap::after,#btn-login::before{animation:none!important}}
 </style>

@@ -86,3 +86,13 @@ test('klik sentuh/mouse berfokus ke isian; aktivasi keyboard tidak memindahkan f
     assert.equal(window.document.activeElement, input);
     dom.window.close();
 });
+
+test('form login dan daftar menyisakan ruang kontrol pada layar sempit', () => {
+    // Kontrak CSS statis, bukan pengukuran layout browser/perangkat.
+    const login = readFileSync('resources/views/auth/login.blade.php', 'utf8');
+    const register = readFileSync('resources/views/auth/register.blade.php', 'utf8');
+    assert.match(login, /\.form-row\s*\{[^}]*flex-wrap\s*:\s*wrap/s);
+    assert.match(login, /#password\s*\{\s*padding-right\s*:\s*4rem/s);
+    assert.match(register, /\.phone-input-wrap\s*\{[^}]*min-width\s*:\s*0/s);
+    assert.match(register, /#password\s*,\s*#password_confirmation\s*\{\s*padding-right\s*:\s*4rem/s);
+});

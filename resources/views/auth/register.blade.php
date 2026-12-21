@@ -204,7 +204,7 @@ html, body {
   font-size:var(--bk-fs-sm); font-weight:800; color:rgba(255,255,255,.8);
   white-space:nowrap; flex-shrink:0; letter-spacing:.2px;
 }
-.phone-input-wrap { flex:1; position:relative; }
+.phone-input-wrap { flex:1; min-width:0; position:relative; }
 
 /* gender select */
 .gender-row { display:flex; gap:.6rem; }
@@ -339,6 +339,8 @@ html, body {
 #registration-progress{font-size:var(--bk-fs-2xs);color:#fff;text-align:center;margin-bottom:12px;min-height:1em}
 html:not(.register-enhanced) #registration-progress{display:none}
 #btn-back,.btn-back-step,.btn-next-step,.btn-submit,.pw-toggle{min-height:44px;min-width:44px}
+/* Sisakan ruang agar teks tidak masuk ke tombol tampilkan kata sandi. */
+#password,#password_confirmation{padding-right:4rem}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#brand-logo,.ambient-flower,#drum-spin-ring,#drum-wrap::after,.btn-next-step::before,.btn-submit::before{animation:none!important}}
 </style>
