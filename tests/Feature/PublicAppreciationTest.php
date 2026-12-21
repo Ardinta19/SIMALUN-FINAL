@@ -64,7 +64,7 @@ class PublicAppreciationTest extends TestCase
         // Cookie tidak dienkripsi di sini agar bentuk non-skalar benar-benar
         // mencapai controller, bukan ditolak oleh middleware enkripsi lebih dulu.
         $this->withoutMiddleware(\Illuminate\Cookie\Middleware\EncryptCookies::class)
-            ->withCookie('bk_visitor', ['rusak' => 'nilai'])
+            ->withUnencryptedCookies(['bk_visitor' => ['rusak' => 'nilai']])
             ->get(route('rental.likes.public', $this->token))->assertOk();
     }
 
