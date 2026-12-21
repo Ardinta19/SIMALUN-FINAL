@@ -39,7 +39,12 @@ class UnitPaymentRuleTest extends TestCase
 
         $awal = strpos($controller, 'public function customerUnit(');
         $this->assertNotFalse($awal);
-        $badan = substr($controller, $awal, 1400);
+        // Baca seluruh badan metode, bukan potongan karakter tetap: blok
+        // pemeriksaan sesi Xendit membuat metode ini lebih panjang dari
+        // potongan lama, padahal penanda yang dipaku tetap berada di metode
+        // yang sama.
+        $akhir = strpos($controller, "\n    public function ", $awal + 1);
+        $badan = $akhir === false ? substr($controller, $awal) : substr($controller, $awal, $akhir - $awal);
 
         $this->assertStringContainsString('UnitPaymentState::for($unit)', $badan);
         $this->assertStringContainsString("'bayar'", $badan);

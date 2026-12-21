@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Services\XenditBookingSweep;
+use App\Support\ScheduleHeartbeat;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 
 /** Pekerja TEST yang tertutup sampai integrasi benar-benar siap. */
@@ -22,7 +24,14 @@ final class SweepXenditBookings extends Command
             return self::FAILURE;
         }
         try {
-            $result = $sweep->run();
+            // Lihat SweepXenditReview: denyut wajib, pesan galat wajib generik.
+            $result = ScheduleHeartbeat::record('xendit-sweep-bookings', function () use ($sweep): array {
+                try {
+                    return $sweep->run();
+                } catch (Throwable) {
+                    throw new RuntimeException('Pemindaian pembukuan Xendit gagal.');
+                }
+            });
         } catch (Throwable) {
             Log::error('Pemindaian pembukuan Xendit gagal; perlu pemeriksaan operator.');
             $this->error('Pemindaian pembukuan Xendit gagal; perlu pemeriksaan operator.');

@@ -149,7 +149,7 @@ class XenditSessionReservationTest extends TestCase
             'xendit.internal_dispatch_enabled' => true, 'xendit.internal_webhook_enabled' => true,
             'xendit.internal_worker_enabled' => true, 'xendit.internal_booking_enabled' => true,
             'xendit.internal_booking_worker_enabled' => true, 'xendit.internal_business_id' => 'biz-test',
-            'xendit.internal_secret_key' => 'dummy-test-key', 'xendit.internal_callback_token' => 'token-test',
+            'xendit.internal_secret_key' => 'xnd_development_dummytestkey123456', 'xendit.internal_callback_token' => 'token-test',
         ]);
         [$customer, $unit] = $this->fixture();
         Http::fake(fn ($request) => Http::response([
@@ -209,7 +209,7 @@ class XenditSessionReservationTest extends TestCase
             'xendit.internal_dispatch_enabled' => true, 'xendit.internal_webhook_enabled' => true,
             'xendit.internal_worker_enabled' => true, 'xendit.internal_booking_enabled' => true,
             'xendit.internal_booking_worker_enabled' => true, 'xendit.internal_business_id' => 'biz-test',
-            'xendit.internal_secret_key' => 'dummy-test-key', 'xendit.internal_callback_token' => 'token-test',
+            'xendit.internal_secret_key' => 'xnd_development_dummytestkey123456', 'xendit.internal_callback_token' => 'token-test',
         ]);
         [$customer, $unit] = $this->fixture();
         Http::fake(fn ($request) => Http::response([
@@ -238,7 +238,7 @@ class XenditSessionReservationTest extends TestCase
             'xendit.internal_dispatch_enabled' => true, 'xendit.internal_webhook_enabled' => true,
             'xendit.internal_worker_enabled' => true, 'xendit.internal_booking_enabled' => true,
             'xendit.internal_booking_worker_enabled' => true, 'xendit.internal_business_id' => 'biz-test',
-            'xendit.internal_secret_key' => 'dummy-test-key', 'xendit.internal_callback_token' => 'token-test',
+            'xendit.internal_secret_key' => 'xnd_development_dummytestkey123456', 'xendit.internal_callback_token' => 'token-test',
         ]);
         [$customer, $unit] = $this->fixture();
         $attempt = $this->reserve($customer, $unit);

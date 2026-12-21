@@ -35,7 +35,9 @@ class ScheduleGuardTest extends TestCase
     {
         $baris = $this->barisJadwal();
 
-        $this->assertCount(5, $baris, 'Jumlah tugas terjadwal berubah tanpa sengaja.');
+        // Lima tugas inti sewa ditambah dua pemindai Xendit test yang tetap
+        // tertutup tanpa opt-in internal (`when(...)` di routes/console.php).
+        $this->assertCount(7, $baris, 'Jumlah tugas terjadwal berubah tanpa sengaja.');
 
         foreach ($baris as $isi) {
             $this->assertMatchesRegularExpression(

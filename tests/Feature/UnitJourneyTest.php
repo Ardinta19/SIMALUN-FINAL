@@ -337,9 +337,10 @@ class UnitJourneyTest extends TestCase
         $controller = $this->baca('app/Http/Controllers/RentalPaymentController.php');
 
         $this->assertStringContainsString('DepositPolicy::acceptsFirstPayment', $controller);
-        // Hanya pembayaran pertama: `$allocated === 0` memastikan cicilan
-        // berikutnya tetap bebas nominalnya.
-        $this->assertStringContainsString('if ($allocated === 0 &&', $controller);
+        // Hanya pembayaran pertama: alokasi manual nol memastikan cicilan
+        // berikutnya tetap bebas nominalnya. (Variabel `$allocated` lama kini
+        // bernama `$allocation['manual']` sejak proteksi sesi ditambahkan.)
+        $this->assertStringContainsString("if (\$allocation['manual'] === 0 &&", $controller);
         $this->assertStringContainsString('Pembayaran pertama minimal', $controller);
     }
 

@@ -2678,6 +2678,7 @@ html[data-theme="dark"] .adm-app {
 .adm-tight-sm { margin: 2px 0 6px; }
 .adm-inline-note { margin: 10px 0; }
 .adm-inline-note--top { margin: 10px 0 0; }
+.adm-payload { white-space: pre-wrap; overflow-wrap: anywhere; }
 .adm-divider-row { padding: 10px 0; border-top: 1px solid var(--adm-line); }
 .adm-head-row { margin: 26px 0 12px; }
 

@@ -3,8 +3,8 @@
 @section('title', 'Peninjauan Xendit test')
 @section('crumbs')<strong>Peninjauan Xendit test</strong>@endsection
 @section('content')
-<div class="adm-page-head"><div class="adm-page-head__text"><span class="adm-kicker">Keuangan · mode uji</span><h1>Peninjauan Xendit</h1><p class="adm-page-sub">Daftar ini bukan konfirmasi pembayaran dan tidak memproses pengembalian dana.</p></div></div>
-<div class="adm-note adm-note--warn"><span class="adm-note__title">Jangan membuat sesi baru saat hasil belum pasti</span>Periksa dashboard Xendit dan riwayat transaksi sebelum mengambil tindakan. Event mentah dapat berisi data pribadi; jangan membagikan token atau isi event.</div>
+<div class="adm-page-head"><div class="adm-page-head__text"><span class="adm-kicker">Keuangan · mode uji</span><h1>Peninjauan pembayaran uji</h1><p class="adm-page-sub">Daftar ini bukan konfirmasi pembayaran dan tidak memproses pengembalian dana.</p></div></div>
+<div class="adm-note adm-note--warn"><span class="adm-note__title">Jangan membuat sesi baru saat hasil belum pasti</span>Periksa dasbor Xendit dan riwayat transaksi sebelum mengambil tindakan. Event mentah dapat berisi data pribadi; jangan membagikan token atau isi event.</div>
 <section class="adm-card adm-mt-gap"><h2>Sesi tanpa pembukuan ({{ $counts['attempts'] }})</h2><p class="adm-help">Menampilkan paling banyak 50 sesi tertua. Status open belum berarti uang diterima.</p>
 @forelse($attempts as $attempt)
 <div class="adm-inline-note"><strong>Sesi #{{ $attempt->id }}</strong> · {{ $attempt->state }} · Rp {{ number_format($attempt->amount, 0, ',', '.') }}

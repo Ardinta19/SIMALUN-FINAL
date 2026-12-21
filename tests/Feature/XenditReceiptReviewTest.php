@@ -225,15 +225,92 @@ class XenditReceiptReviewTest extends TestCase
         $this->assertSame('open', $attempt->fresh()->state);
     }
 
-    public function test_pairing_waits_for_counterpart_or_unknown_session_id(): void
+    public function test_pairing_waits_for_counterpart_and_recovers_unknown_session_id_from_authenticated_events(): void
     {
         $orphan = $this->receive(['event' => 'payment.capture', 'business_id' => 'biz-test', 'data' => ['payment_id' => 'py-orphan']]);
         $this->assertSame('waiting', app(XenditEventPairing::class)->pair($orphan));
+        // POST ambigu: respons sesi hilang sehingga ID sesi lokal kosong.
+        // Pasangan event terautentikasi yang cocok ketat memulihkan ID sesi
+        // itu tanpa POST ulang dan tanpa mencatat pembayaran/kas.
         [$attempt, $session, $payment] = $this->fixture();
-        $attempt->forceFill(['provider_session_id' => null, 'state' => 'unknown'])->save();
-        $this->assertSame('waiting', app(XenditEventPairing::class)->pair($payment));
+        $attempt->forceFill(['provider_session_id' => null, 'checkout_url' => null, 'state' => 'unknown'])->save();
+        $this->assertSame('matched', app(XenditEventPairing::class)->pair($payment));
+        $fresh = $attempt->fresh();
+        $this->assertSame('ps-a', $fresh->provider_session_id);
+        $this->assertSame('open', $fresh->state);
+        $this->assertDatabaseCount('rental_xendit_receipts', 1);
+        $this->assertDatabaseCount('rental_payments', 0);
+        $this->assertDatabaseCount('finance_entries', 0);
+    }
+
+    public function test_ambiguous_post_recovery_books_only_after_full_pair_and_booking_checks(): void
+    {
+        [$attempt, $session, $payment] = $this->fixture();
+        $attempt->forceFill(['provider_session_id' => null, 'checkout_url' => null, 'state' => 'submitting'])->save();
+        $this->assertSame('matched', app(XenditEventPairing::class)->pair($session));
+        $receipt = RentalXenditReceipt::firstOrFail();
+        config(['xendit.internal_booking_enabled' => true]);
+        $booked = app(\App\Services\XenditReceiptBooking::class)->book((int) $receipt->id);
+        $this->assertFalse($booked['duplicate']);
+        $this->assertDatabaseCount('rental_payments', 1);
+        $this->assertDatabaseCount('finance_entries', 1);
+        $this->assertSame(30000, $attempt->fresh()->unit->verifiedNet());
+    }
+
+    public function test_session_only_completed_event_adopts_session_id_but_still_waits_for_capture(): void
+    {
+        [$attempt, $session, $payment] = $this->fixture();
+        $attempt->forceFill(['provider_session_id' => null, 'checkout_url' => null, 'state' => 'unknown'])->save();
+        // Sembunyikan capture dari pemindaian pasangan; completed tunggal yang
+        // valid hanya boleh mengadopsi ID sesi, bukan membuat receipt.
+        RentalXenditWebhookEvent::findOrFail($payment)->forceFill(['state' => 'processed'])->save();
+        $this->assertSame('waiting', app(XenditEventPairing::class)->pair($session));
+        $this->assertSame('ps-a', $attempt->fresh()->provider_session_id);
         $this->assertDatabaseCount('rental_xendit_receipts', 0);
-        $this->assertSame('received', RentalXenditWebhookEvent::findOrFail($session)->state);
+        RentalXenditWebhookEvent::findOrFail($payment)->forceFill(['state' => 'received'])->save();
+        $this->assertSame('matched', app(XenditEventPairing::class)->pair($payment));
+        $this->assertDatabaseCount('rental_xendit_receipts', 1);
+    }
+
+    public function test_recovery_refuses_adoption_when_authenticated_evidence_disagrees_with_attempt(): void
+    {
+        // Nominal capture 29999 melawan upaya 30000: ID sesi tidak diadopsi.
+        [$attempt, $session, $payment] = $this->fixture('a', 'cap-1', 29999);
+        $attempt->forceFill(['provider_session_id' => null, 'checkout_url' => null, 'state' => 'unknown'])->save();
+        $this->assertSame('held', app(XenditEventPairing::class)->pair($payment));
+        $this->assertNull($attempt->fresh()->provider_session_id);
+        $this->assertSame('unknown', $attempt->fresh()->state);
+        $this->assertDatabaseCount('rental_xendit_receipts', 0);
+        $this->assertDatabaseCount('rental_payments', 0);
+    }
+
+    public function test_expired_session_event_holds_attempt_for_review_without_releasing_capacity(): void
+    {
+        [$attempt] = $this->fixture();
+        $expired = $this->receive(['event' => 'payment_session.expired', 'business_id' => 'biz-test', 'data' => [
+            'business_id' => 'biz-test', 'reference_id' => 'attempt-a', 'payment_session_id' => 'ps-a',
+            'session_type' => 'PAY', 'mode' => 'PAYMENT_LINK', 'status' => 'EXPIRED', 'currency' => 'IDR',
+            'country' => 'ID', 'amount' => 30000,
+        ]]);
+        $this->assertSame('attempt-a', RentalXenditWebhookEvent::findOrFail($expired)->session_reference_id);
+        $this->assertSame('matched', app(XenditEventPairing::class)->pair($expired));
+        $this->assertSame('review', $attempt->fresh()->state);
+        $this->assertSame('review', RentalXenditWebhookEvent::findOrFail($expired)->state);
+        $this->assertDatabaseCount('rental_payments', 0);
+        $this->assertDatabaseCount('finance_entries', 0);
+    }
+
+    public function test_expired_session_event_with_mismatched_amount_is_held_without_changing_attempt(): void
+    {
+        [$attempt] = $this->fixture();
+        $expired = $this->receive(['event' => 'payment_session.expired', 'business_id' => 'biz-test', 'data' => [
+            'business_id' => 'biz-test', 'reference_id' => 'attempt-a', 'payment_session_id' => 'ps-a',
+            'session_type' => 'PAY', 'mode' => 'PAYMENT_LINK', 'status' => 'EXPIRED', 'currency' => 'IDR',
+            'country' => 'ID', 'amount' => 29999,
+        ]]);
+        $this->assertSame('held', app(XenditEventPairing::class)->pair($expired));
+        $this->assertSame('open', $attempt->fresh()->state);
+        $this->assertSame('received', RentalXenditWebhookEvent::findOrFail($expired)->state);
     }
 
     public function test_pairing_holds_multiple_candidates_or_conflicting_amounts(): void
@@ -380,7 +457,7 @@ class XenditReceiptReviewTest extends TestCase
             'xendit.internal_dispatch_enabled' => true, 'xendit.internal_webhook_enabled' => true,
             'xendit.internal_worker_enabled' => true, 'xendit.internal_booking_enabled' => true,
             'xendit.internal_booking_worker_enabled' => true, 'xendit.internal_business_id' => 'biz-test',
-            'xendit.internal_secret_key' => 'dummy-test-key', 'xendit.internal_callback_token' => 'token-test',
+            'xendit.internal_secret_key' => 'xnd_development_dummytestkey123456', 'xendit.internal_callback_token' => 'token-test',
         ]);
         $this->actingAs($customer)->get(route('admin.xendit.review'))->assertRedirect(route('customer.dashboard'));
         $this->actingAs($customer)->get(route('admin.xendit.event', $id))->assertRedirect(route('customer.dashboard'));

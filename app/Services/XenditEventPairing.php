@@ -25,6 +25,12 @@ final class XenditEventPairing
             throw new LogicException('Pencocokan event harus memulai transaksi sendiri.');
         }
         $seed = RentalXenditWebhookEvent::query()->find($eventId);
+        // Event kedaluwarsa tidak berpasangan; recovery menandainya review
+        // dan menahan upaya terkait untuk pemeriksaan operator.
+        if ($seed && $seed->environment === 'test' && $seed->event_name === 'payment_session.expired'
+            && in_array($seed->state, ['received', 'review'], true)) {
+            return app(XenditAttemptRecovery::class)->handleExpired($eventId);
+        }
         if (! $seed || $seed->environment !== 'test' || ! in_array($seed->state, ['received', 'review'], true)
             || ! in_array($seed->event_name, ['payment_session.completed', 'payment.capture'], true)
             || ! is_string($seed->business_id) || ! is_string($seed->provider_payment_id)) {
@@ -47,6 +53,20 @@ final class XenditEventPairing
             ->where('provider_payment_id', $seed->provider_payment_id)->where('event_name', $opposite)
             ->whereIn('state', ['received', 'review'])->orderBy('id')->limit(2)->get();
         if ($candidates->isEmpty()) {
+            // Sesi completed tunggal untuk POST ambigu: adopsi ID sesi dari
+            // event terautentikasi ini sekarang, tetap menunggu capture.
+            // Kegagalan validasi berarti bukti bertentangan -> held.
+            if ($seed->event_name === 'payment_session.completed' && is_string($seed->session_reference_id)) {
+                $pending = RentalXenditAttempt::query()->where('environment', 'test')
+                    ->where('business_id', $seed->business_id)
+                    ->where('reference_id', $seed->session_reference_id)
+                    ->first(['id', 'provider_session_id']);
+                if ($pending && $pending->provider_session_id === null) {
+                    return app(XenditAttemptRecovery::class)
+                        ->adoptCompleted((int) $pending->id, (int) $seed->id, null) ? 'waiting' : 'held';
+                }
+            }
+
             return 'waiting';
         }
         // Jangan memilih satu dari beberapa delivery berbeda secara diam-diam:
@@ -61,8 +81,17 @@ final class XenditEventPairing
         }
         $attempt = RentalXenditAttempt::query()->where('environment', 'test')
             ->where('business_id', $seed->business_id)->where('reference_id', $session->session_reference_id)->first();
-        if (! $attempt || $attempt->provider_session_id === null) {
+        if (! $attempt) {
             return 'waiting';
+        }
+        if ($attempt->provider_session_id === null) {
+            // POST ambigu yang responsnya hilang: bukti pasangan event yang
+            // cocok ketat mengadopsi ID sesi. Tanpa adopsi yang sah, pasangan
+            // ditahan — tidak pernah dipilihkan salah satu delivery diam-diam.
+            if (! app(XenditAttemptRecovery::class)
+                ->adoptCompleted((int) $attempt->id, (int) $session->id, (int) $payment->id)) {
+                return 'held';
+            }
         }
         try {
             app(XenditReceiptReview::class)->match((int) $attempt->id, (int) $session->id, (int) $payment->id);

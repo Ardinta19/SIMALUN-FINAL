@@ -46,7 +46,7 @@ class ScheduleHeartbeat
      */
     public static function tasks(): array
     {
-        return [
+        $tugas = [
             'expire-confirmations' => [
                 'label' => 'Batal konfirmasi kedaluwarsa',
                 'detail' => 'Unit yang tidak dikonfirmasi admin dibatalkan otomatis dan tanggalnya dilepas.',
@@ -78,6 +78,30 @@ class ScheduleHeartbeat
                 'toleransi' => 93600,
             ],
         ];
+
+        // Pemindai Xendit hanya diawasi bila sakelar test-mode-nya aktif:
+        // memerahkannya saat fitur tertutup hanya akan melatih operator
+        // mengabaikan peringatan. Begitu diaktifkan, penjadwal yang mati
+        // membuat pembayaran test webhook tidak pernah masuk review/pembukuan.
+        if (config('xendit.internal_worker_enabled') === true) {
+            $tugas['xendit-sweep-review'] = [
+                'label' => 'Pemindai kandidat Xendit',
+                'detail' => 'Event webhook test yang berpasangan disiapkan sebagai kandidat pemeriksaan admin.',
+                'jadwal' => 'tiap menit',
+                'toleransi' => 600,
+            ];
+        }
+        if (config('xendit.internal_booking_worker_enabled') === true
+            && config('xendit.internal_booking_enabled') === true) {
+            $tugas['xendit-sweep-bookings'] = [
+                'label' => 'Pemindai pembukuan Xendit',
+                'detail' => 'Kandidat pembayaran Xendit test diperiksa dan dicatat bila bukti cocok.',
+                'jadwal' => 'tiap menit',
+                'toleransi' => 600,
+            ];
+        }
+
+        return $tugas;
     }
 
     /**

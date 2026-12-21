@@ -44,13 +44,8 @@ Artisan::command('rental:remind', function (\App\Services\RentalReminders $remin
 
 // Worker Xendit hanya menyiapkan kandidat review, bukan pembayaran. Tetap
 // tertutup tanpa opt-in internal dan tidak boleh dipakai untuk dana nyata.
-\Illuminate\Support\Facades\Schedule::command('xendit:sweep-review')->everyMinute()
-    ->withoutOverlapping(5)->onOneServer()
-    ->when(static fn () => config('xendit.internal_worker_enabled') === true);
-\Illuminate\Support\Facades\Schedule::command('xendit:sweep-bookings')->everyMinute()
-    ->withoutOverlapping(5)->onOneServer()
-    ->when(static fn () => config('xendit.internal_booking_worker_enabled') === true
-        && config('xendit.internal_booking_enabled') === true);
+\Illuminate\Support\Facades\Schedule::command('xendit:sweep-review')->everyMinute()->withoutOverlapping(5)->onOneServer()->when(static fn () => config('xendit.internal_worker_enabled') === true);
+\Illuminate\Support\Facades\Schedule::command('xendit:sweep-bookings')->everyMinute()->withoutOverlapping(5)->onOneServer()->when(static fn () => config('xendit.internal_booking_worker_enabled') === true && config('xendit.internal_booking_enabled') === true);
 
 // Penutupan otomatis unit yang telanjur tidak ditandai kembali oleh admin.
 // Berjalan sekali sehari dini hari agar antrean "aktif" dan rating pelanggan
