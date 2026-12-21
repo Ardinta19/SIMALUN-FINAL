@@ -48,6 +48,21 @@ class MediaCheckCommandTest extends TestCase
         $this->artisan('media:check')->assertSuccessful();
     }
 
+    public function test_foto_galeri_yang_hilang_disebut_namanya(): void
+    {
+        Storage::fake('public');
+        $papan = $this->papan(null);
+        $papan->images()->create(['path' => 'catalog/galeri-hilang.jpg', 'sort_order' => 0]);
+
+        $output = new BufferedOutput;
+        $kode = Artisan::call('media:check', [], $output);
+        $teks = $output->fetch();
+
+        $this->assertSame(1, $kode, "media:check seharusnya gagal untuk galeri hilang.\n".$teks);
+        $this->assertStringContainsString('catalog/galeri-hilang.jpg', $teks);
+        $this->assertStringContainsString('Papan Ucapan', $teks, "Nama papan galeri tidak disebut. Keluaran perintah:\n".$teks);
+    }
+
     public function test_berkas_yang_hilang_disebut_namanya(): void
     {
         Storage::fake('public');

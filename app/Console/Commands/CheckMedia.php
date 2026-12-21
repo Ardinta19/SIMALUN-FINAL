@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\RentalAddon;
 use App\Models\RentalProduct;
+use App\Models\RentalProductImage;
 use App\Models\RentalProductVariant;
 use App\Models\User;
 use App\Support\PublicMedia;
@@ -31,7 +32,7 @@ class CheckMedia extends Command
         {--limit=8 : Jumlah contoh yang dicetak per masalah}
         {--strict : Peringatan (mis. tautan belum dibuat) dianggap kegagalan}';
 
-    protected $description = 'Periksa foto katalog, warna, item tambahan, dan avatar: berkas ada, tautan storage benar';
+    protected $description = 'Periksa foto katalog (termasuk galeri), warna, item tambahan, dan avatar: berkas ada, tautan storage benar';
 
     public function handle(): int
     {
@@ -70,6 +71,16 @@ class CheckMedia extends Command
 
         foreach (RentalProduct::query()->whereNotNull('image_path')->get(['id', 'name', 'image_path']) as $papan) {
             $rujukan[] = ['Papan', '#'.$papan->id.' '.$papan->name, (string) $papan->image_path];
+        }
+        // Galeri adalah tempat foto katalog hasil impor/seed sekarang disimpan;
+        // tanpa baris ini `media:check` melaporkan nol rujukan padahal katalog
+        // memakai banyak foto galeri.
+        foreach (RentalProductImage::query()->with('product:id,name')->get(['id', 'rental_product_id', 'path']) as $foto) {
+            $rujukan[] = [
+                'Galeri',
+                '#'.$foto->rental_product_id.' '.($foto->product?->name ?? '(papan terhapus)'),
+                (string) $foto->path,
+            ];
         }
         foreach (RentalProductVariant::query()->whereNotNull('image_path')->get(['id', 'name', 'image_path']) as $warna) {
             $rujukan[] = ['Warna', '#'.$warna->id.' '.$warna->name, (string) $warna->image_path];
