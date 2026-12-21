@@ -69,6 +69,11 @@ class RentalCartController extends Controller
         ]);
 
         $variant = null;
+        // Jangan diam-diam membuang pilihan warna yang tidak lagi aktif,
+        // termasuk ketika warna terakhir baru saja dinonaktifkan.
+        if (! empty($data['variant_id']) && ! $product->findVariant($data['variant_id'])) {
+            throw ValidationException::withMessages(['variant_id' => 'Warna yang dipilih sudah tidak tersedia. Muat ulang halaman katalog.']);
+        }
         if ($product->hasVariants()) {
             // Papan bervarian wajib disertai warna yang dipilih; tanpa itu
             // stok per warna tidak bisa dihitung dan pesanan tidak bisa
@@ -251,6 +256,8 @@ class RentalCartController extends Controller
     private function unitAvailable(RentalProduct $product, array $item): bool
     {
         if ($product->stock < 1) return false;
+        $selectedId = (int) ($item['variant_id'] ?? 0);
+        if ($selectedId > 0 && ! $product->findVariant($selectedId)) return false;
 
         if ($product->hasVariants()) {
             $variantId = (int) ($item['variant_id'] ?? 0);

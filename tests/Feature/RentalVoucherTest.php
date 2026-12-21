@@ -145,6 +145,26 @@ class RentalVoucherTest extends TestCase
         $this->assertSame($voucher->id, (int) $order->fresh()->voucher_id);
     }
 
+    public function test_checkout_tidak_membuang_warna_terakhir_yang_dinonaktifkan(): void
+    {
+        $product = $this->product();
+        $variant = $product->variants()->create(['name' => 'Merah', 'color' => '#ff0000', 'stock' => 2, 'is_active' => true]);
+        $customer = $this->customer();
+        $this->actingAs($customer)->post(route('cart.store', $product), ['quantity' => 1, 'variant_id' => $variant->id])
+            ->assertSessionHasNoErrors();
+        $variant->update(['is_active' => false]);
+
+        $this->get(route('rental.checkout'))->assertRedirect(route('cart.index'))->assertSessionHasErrors('cart');
+        $this->post(route('rental.checkout.store'), [
+            'units' => $this->checkoutPayload((array) session('rental_cart')),
+            'terms' => '1',
+        ])->assertSessionHasErrors('cart');
+        $this->assertDatabaseCount('rental_orders', 0);
+        $this->assertNotEmpty(session('rental_cart'));
+        $this->post(route('cart.store', $product), ['quantity' => 1, 'variant_id' => $variant->id])
+            ->assertSessionHasErrors('variant_id');
+    }
+
     public function test_checkout_tanpa_voucher_tetap_menghasilkan_tagihan_penuh(): void
     {
         $product = $this->product();

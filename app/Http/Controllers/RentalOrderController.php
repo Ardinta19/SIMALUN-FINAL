@@ -44,6 +44,11 @@ class RentalOrderController extends Controller
             if (! $product || ! $product->is_active || ! $product->category?->is_active) {
                 return redirect()->route('cart.index')->withErrors(['cart' => 'Ada papan yang tidak lagi tersedia. Hapus unit tersebut dari keranjang sebelum checkout.']);
             }
+            // Pilihan warna lama tidak boleh hilang diam-diam sekalipun
+            // warna aktif terakhir sudah dinonaktifkan.
+            if (! empty($entry['variant_id']) && ! $product->findVariant($entry['variant_id'])) {
+                return redirect()->route('cart.index')->withErrors(['cart' => 'Ada warna papan yang sudah tidak tersedia. Perbarui keranjang sebelum checkout.']);
+            }
             // Papan bervarian diperiksa per warna: warna yang habis tidak boleh
             // ikut ke checkout hanya karena warna lain masih ada.
             if ($product->hasVariants()) {
@@ -236,8 +241,13 @@ class RentalOrderController extends Controller
                     $unitLabel = 'Unit '.$unitNumber.': ';
                     $product = $products->get($entry['product_id']);
                     if (! $product || ! $product->is_active || ! $product->category->is_active) throw ValidationException::withMessages(['cart' => 'Ada papan yang tidak tersedia. Perbarui keranjang.']);
-                    // Warna dikunci ulang di sini: bisa saja admin menonaktifkan
-                    // atau mengosongkannya setelah unit masuk keranjang.
+                    // Pilihan eksplisit dari keranjang tidak boleh diabaikan
+                    // hanya karena seluruh warna sudah dinonaktifkan.
+                    if (! empty($entry['variant_id']) && ! $product->findVariant($entry['variant_id'])) {
+                        throw ValidationException::withMessages(['cart' => $unitLabel.'warna papan sudah tidak tersedia. Perbarui keranjang.']);
+                    }
+                    // Periksa ulang warna yang dibaca di transaksi; konkurensi
+                    // perubahan varian masih memerlukan koordinasi dan uji DB.
                     $variant = null;
                     if ($product->hasVariants()) {
                         $variant = $product->findVariant($entry['variant_id'] ?? 0);

@@ -10,7 +10,7 @@ use App\Models\RentalOrderUnit;
 use App\Models\RentalProduct;
 use App\Models\User;
 use Illuminate\Filesystem\FilesystemAdapter;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
@@ -28,7 +28,7 @@ use Tests\TestCase;
  */
 class RentalAddonsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     private function product(int $price = 100000): RentalProduct
     {
@@ -433,6 +433,10 @@ class RentalAddonsTest extends TestCase
         $this->actingAs($this->admin())->delete(route('admin.rental.addons.destroy', $addon))
             ->assertSessionHasErrors('addon');
         $this->assertDatabaseHas('rental_addons', ['id' => $addon->id]);
+        $this->assertDatabaseHas('rental_order_unit_addons', [
+            'rental_order_unit_id' => RentalOrderUnit::firstOrFail()->id,
+            'rental_addon_id' => $addon->id,
+        ]);
 
         // Menonaktifkan tetap boleh: item hilang dari checkout baru, salinan pesanan utuh.
         $this->patch(route('admin.rental.addons.toggle', $addon))->assertSessionHasNoErrors();

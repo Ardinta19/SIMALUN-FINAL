@@ -86,20 +86,22 @@ class RentalAddonController extends Controller
 
     public function destroy(RentalAddon $addon)
     {
-        if (RentalOrderUnitAddon::where('rental_addon_id', $addon->id)->exists()) {
-            throw ValidationException::withMessages([
-                'addon' => 'Item ini sudah dipakai pesanan, jadi tidak bisa dihapus. Nonaktifkan saja agar tidak muncul di checkout baru.',
-            ]);
-        }
-
         $path = DB::transaction(function () use ($addon) {
+            // Checkout mengunci item tambahan sebelum membuat unit pesanan.
+            // Baca riwayat setelah lock, memakai current read agar tidak
+            // terlewat oleh snapshot REPEATABLE READ yang lebih lama.
             $locked = RentalAddon::lockForUpdate()->findOrFail($addon->id);
+            if (RentalOrderUnitAddon::where('rental_addon_id', $locked->id)->lockForUpdate()->first(['id']) !== null) {
+                throw ValidationException::withMessages([
+                    'addon' => 'Item ini sudah dipakai pesanan, jadi tidak bisa dihapus. Nonaktifkan saja agar tidak muncul di checkout baru.',
+                ]);
+            }
             $before = $this->snapshot($locked);
             $locked->delete();
             Audit::log('rental.addon.delete', null, before: $before, summary: 'Item tambahan dihapus: '.$before['name']);
 
             return $before['image_path'];
-        });
+        }, 3);
 
         if ($path) Storage::disk('public')->delete($path);
 
