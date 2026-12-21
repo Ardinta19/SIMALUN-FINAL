@@ -32,7 +32,7 @@ class LastActiveAdminTest extends TestCase
         $service = app(UpdateUserByOperator::class);
         foreach ([[$this->input($admin), false], [$this->input($admin, ['role' => 'customer']), true]] as [$input, $active]) {
             try {
-                $service->apply($admin, $input, $active, null);
+                $service->apply($admin->fresh(), $input, $active, null);
                 $this->fail('Admin terakhir tidak boleh dinonaktifkan atau diturunkan.');
             } catch (LastActiveAdminException $error) {
                 $this->assertStringContainsString('satu-satunya', $error->getMessage());
@@ -48,10 +48,11 @@ class LastActiveAdminTest extends TestCase
         $second = User::factory()->admin()->create(['is_active' => true]);
         $inactive = User::factory()->admin()->create(['is_active' => false]);
         $service = app(UpdateUserByOperator::class);
-        $service->apply($first, $this->input($first, ['role' => 'customer']), true, null);
+        $updated = $service->apply($first->fresh(), $this->input($first, ['role' => 'customer']), true, null);
+        $this->assertNotNull($updated, 'Snapshot operator harus diterima sebelum perubahan diuji.');
         $this->assertSame('customer', $first->fresh()->role);
         try {
-            $service->apply($second, $this->input($second), false, null);
+            $service->apply($second->fresh(), $this->input($second), false, null);
             $this->fail('Admin aktif terakhir harus dipertahankan.');
         } catch (LastActiveAdminException) {
             $this->assertTrue($second->fresh()->is_active);
@@ -87,7 +88,7 @@ class LastActiveAdminTest extends TestCase
             ->assertSessionHasErrors('password');
         $this->assertNotSoftDeleted($second);
         try {
-            app(UpdateUserByOperator::class)->apply($second, $this->input($second, ['role' => 'customer']), true, null);
+            app(UpdateUserByOperator::class)->apply($second->fresh(), $this->input($second, ['role' => 'customer']), true, null);
             $this->fail('Operator tidak boleh menurunkan admin aktif terakhir.');
         } catch (LastActiveAdminException) {
             $this->assertSame('admin', $second->fresh()->role);
