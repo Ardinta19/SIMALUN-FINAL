@@ -168,3 +168,9 @@ foreach ($tes in @("XenditSessionReservationTest", "XenditReceiptReviewTest", "X
 ```
 
 Perhatikan environment variable di atas hanya untuk shell pengujian; jangan menjalankan server atau perintah proyek lain dari shell itu seolah konfigurasi operasional. Minta hanya ringkasan/galat yang disanitasi, bukan `.env`, kunci, token, alamat checkout privat, atau payload pelanggan. Jika pengguna memilih tidak menjalankannya, lanjutkan semaksimal mungkin dengan sumber yang tersedia dan nyatakan keterbatasan.
+
+## 13. Catatan 2026-12-21 — Xendit sungguhan di-draft, jalur demo QR lokal
+
+- Aktivasi Xendit Test sungguhan **ditunda/draft**, bukan dibatalkan. Tunnel pinggy bebas dan Cloudflare quick tunnel terbukti dapat dijangkau dari laptop (termasuk bukti DNS publik + HTTP 200 untuk host briefing), tetapi validator/dashboard Xendit menolaknya dengan “may contain private or local IPs” / `ENOTFOUND`. Jangan mengulang quick tunnel acak; jalur provider nyata berikutnya memerlukan hostname persisten (reserved domain ngrok, domain sendiri via Cloudflare named tunnel, atau VPS/domain). Ketujuh gerbang Xendit tetap tertutup secara bawaan.
+- Jalur yang berjalan sekarang adalah **pembayaran demo lokal**: asset `public/images/qris-demo-siberkah.png` berisi teks petunjuk demo yang jelas bertanda bukan pembayaran sungguhan. Admin hanya dapat memasangnya lewat tombol pada Pengaturan pembayaran saat `APP_ENV=local/testing` (rute menolak 404 di luar itu), atau `LocalDemoContentSeeder` memasangnya hanya bila `qris_path` masih kosong tanpa menimpa QRIS sungguhan.
+- Halaman unit pelanggan menampilkan lembar bayar demo (label DEMO LOKAL, merchant demo, QR, sisa tagihan, langkah). Langkah 2 tidak berubah: nominal demo + bukti diunggah pelanggan, pembayaran tetap `pending` sampai admin memverifikasi. QR demo tidak terhubung ke bank/e-wallet/Xendit dan tidak pernah membuat pembayaran lunas otomatis.

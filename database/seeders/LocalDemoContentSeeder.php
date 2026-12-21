@@ -7,6 +7,7 @@ use App\Models\RentalPaymentSetting;
 use App\Models\User;
 use App\Models\Voucher;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Isi demo HANDOVER LOKAL saja: satu voucher uji, instruksi pembayaran dummy
@@ -98,13 +99,25 @@ class LocalDemoContentSeeder extends Seeder
             }
         }
 
-        // QRIS sengaja tidak dibuatkan berkas palsu. Halaman pembayaran manual
-        // akan menyatakan QRIS belum tersedia sampai admin mengunggah gambarnya.
+        // QRIS demo lokal hanya dipasang bila QRIS masih kosong, supaya QRIS
+        // sungguhan yang sudah diunggah admin tidak pernah tertimpa. Berkasnya
+        // berisi teks petunjuk demo yang jelas ditandai bukan pembayaran
+        // sungguhan; halaman unit menampilkannya sebagai lembar bayar demo dan
+        // pembayaran tetap hanya lunas sesudah bukti diverifikasi admin.
+        if (blank($setting->qris_path)) {
+            $sumber = public_path('images/'.RentalPaymentSetting::DEMO_QRIS_BASENAME);
+            $isi = is_file($sumber) ? file_get_contents($sumber) : false;
+
+            if ($isi !== false && Storage::disk('local')->put('rental-qris/'.RentalPaymentSetting::DEMO_QRIS_BASENAME, $isi)) {
+                $perubahan['qris_path'] = 'rental-qris/'.RentalPaymentSetting::DEMO_QRIS_BASENAME;
+            }
+        }
+
         if ($perubahan !== []) {
             $setting->update($perubahan);
         }
 
-        $this->command?->line('Pengaturan pembayaran lokal siap (instruksi demo terisi bila sebelumnya kosong; QRIS tetap perlu diunggah admin bila dibutuhkan).');
+        $this->command?->line('Pengaturan pembayaran lokal siap (instruksi dan QRIS demo lokal terisi bila sebelumnya kosong; QRIS sungguhan admin tidak ditimpa).');
     }
 
     private function alamatCustomerDemo(): void

@@ -9,6 +9,8 @@
         return is_scalar($value) ? (string) $value : '';
     };
     $hasQris = (bool) $settings?->qris_path;
+    $isDemoQris = $settings?->isDemoQris() ?? false;
+    $canUseDemoQris = app()->environment(['local', 'testing']);
 @endphp
 
 <div class="adm-page-head" data-adm-reveal="head">
@@ -25,8 +27,8 @@
         @if(\App\Support\XenditTestFeature::enabled())
             <a class="btn secondary" href="{{ route('admin.xendit.review') }}">Peninjauan Xendit test</a>
         @endif
-        <span class="adm-badge {{ $hasQris ? 'adm-badge--confirmed' : 'adm-badge--pending' }}">
-            {{ $hasQris ? 'QRIS siap' : 'QRIS belum diatur' }}
+        <span class="adm-badge {{ $hasQris && ! $isDemoQris ? 'adm-badge--confirmed' : 'adm-badge--pending' }}">
+            {{ $isDemoQris ? 'QRIS demo lokal terpasang' : ($hasQris ? 'QRIS siap' : 'QRIS belum diatur') }}
         </span>
     </div>
 </div>
@@ -85,4 +87,22 @@
 
     <div><button class="btn" type="submit">Simpan pengaturan</button></div>
 </form>
+
+@if($canUseDemoQris)
+<section class="adm-card adm-stack adm-mt-gap">
+    <div class="adm-card__head">
+        <h2>QRIS demo lokal</h2>
+        <span class="adm-chip">Khusus local/testing</span>
+    </div>
+    <p>Pasang QR demo supaya halaman unit pelanggan tampil lengkap untuk uji lokal: ada QR, merchant demo, sisa tagihan, dan langkah bukti. QR ini hanya berisi teks petunjuk demo — bukan QRIS sungguhan, tidak terhubung ke bank/e-wallet/Xendit, dan tidak memindahkan uang.</p>
+    @if($isDemoQris)
+        <p class="adm-note adm-note--warn adm-flat">QRIS demo lokal sedang terpasang. Pelanggan melihatnya sebagai pembayaran demo, bukan QRIS usaha sungguhan.</p>
+    @endif
+    <form method="post" action="{{ route('admin.rental.payment-settings.demo-qris') }}">
+        @csrf
+        <button class="btn secondary" type="submit">Pasang QRIS demo lokal</button>
+    </form>
+    <p class="adm-help">Tombol ini hanya muncul di APP_ENV local/testing dan rute-nya menolak di luar itu. Pelanggan tetap mengirim nominal + bukti pembayaran, lalu admin memverifikasinya seperti biasa; pembayaran tidak pernah lunas otomatis hanya karena QR demo tampil atau dipindai. Untuk memakai QRIS sungguhan, unggah gambar QRIS usaha lewat form di atas.</p>
+</section>
+@endif
 @endsection

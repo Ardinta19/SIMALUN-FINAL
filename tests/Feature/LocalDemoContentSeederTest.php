@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Database\Seeders\LocalDemoContentSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,8 @@ class LocalDemoContentSeederTest extends TestCase
 
     public function test_seeder_mengisi_voucher_pengaturan_dan_alamat_di_uji_lokal(): void
     {
+        Storage::fake('local');
+
         $this->artisan('db:seed', ['--class' => UserSeeder::class, '--force' => true])->assertExitCode(0);
         $this->artisan('db:seed', ['--class' => LocalDemoContentSeeder::class, '--force' => true])->assertExitCode(0);
 
@@ -45,6 +48,14 @@ class LocalDemoContentSeederTest extends TestCase
             'Pembayaran uji lokal',
             (string) \App\Models\RentalPaymentSetting::find(1)?->instructions
         );
+        // QRIS demo lokal terpasang karena sebelumnya kosong; berkasnya ada
+        // dan model menandainya sebagai demo, bukan QRIS sungguhan.
+        $this->assertDatabaseHas('rental_payment_settings', [
+            'id' => 1,
+            'qris_path' => 'rental-qris/qris-demo-siberkah.png',
+        ]);
+        $this->assertTrue(\App\Models\RentalPaymentSetting::find(1)?->isDemoQris() ?? false);
+        Storage::disk('local')->assertExists('rental-qris/qris-demo-siberkah.png');
         $this->assertDatabaseHas('customer_addresses', [
             'label' => 'Alamat Uji Lokal',
             'is_primary' => true,

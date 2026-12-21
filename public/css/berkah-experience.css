@@ -543,6 +543,36 @@ html:not(.bk-enhanced) .bk-header-space{height:auto!important;min-height:0;paddi
     box-shadow: 0 12px 30px -20px rgba(84, 5, 31, .5);
 }
 
+/* Lembar bayar demo lokal: garis putus-putus + label DEMO LOKAL supaya
+   tidak pernah tertukar dengan QRIS sungguhan, termasuk di tema gelap. */
+.bk-demo-pay {
+    margin: var(--bk-space-4) 0;
+    padding: var(--bk-space-4);
+    border: 2px dashed var(--bk-wine);
+    border-radius: 18px;
+    background: #ffffff;
+}
+
+.bk-demo-pay__badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--bk-wine);
+    color: #ffffff;
+    font-size: var(--bk-fs-xs);
+    font-weight: 800;
+    letter-spacing: .06em;
+}
+
+.bk-demo-pay ol {
+    margin: var(--bk-space-3) 0;
+    padding-left: 1.4em;
+}
+
+.bk-demo-pay li + li {
+    margin-top: var(--bk-space-2);
+}
+
 /* Nominal pembayaran memakai angka tabular agar digit tidak "menari". */
 #payment-amount,
 [data-fill-remaining] {

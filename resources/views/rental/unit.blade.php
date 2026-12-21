@@ -134,8 +134,25 @@
 @include('rental.progress', ['admin' => false])
 </details>
 <details class="unit-section" id="payment-{{ $unit->id }}" @if(($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable) || $errors->hasAny(['amount', 'proof', 'payment'])) open @endif><summary>Pembayaran</summary><p>Batas pelunasan: {{ $unit->plannedPaymentDeadline()->format('d/m/Y H:i') }} WIB. Bukti yang dikirim tepat waktu dapat menahan pembatalan sambil menunggu verifikasi. Bila tenggat terlewati, bukti masih dapat dikirim sampai {{ $bayar->graceDeadlineBatas->format('d/m/Y H:i') }} WIB untuk melanjutkan unit.</p>@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)
-<h3>1. Bayar melalui QRIS</h3>
-@if($paymentSettings?->qris_path)<p>Pindai QRIS berikut melalui aplikasi pembayaran kamu. Pastikan nama penerima benar. Simpan bukti untuk dikirim pada unit ini.</p><img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS Berkah Kreatif" loading="lazy" decoding="async" width="320" height="320">@else<p class="notice">QRIS belum tersedia. Hubungi admin sebelum melakukan pembayaran.</p>@endif
+@php
+    $qrisDemo = $paymentSettings?->isDemoQris() ?? false;
+    $qrisSisa = $bayar->payable !== null ? max(0, $bayar->payable - $bayar->netPaid - $bayar->pendingAmount) : null;
+@endphp
+<h3>{{ $qrisDemo ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
+@if($paymentSettings?->qris_path && $qrisDemo)
+<div class="bk-demo-pay">
+<p><span class="bk-demo-pay__badge">DEMO LOKAL</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
+<p>Merchant demo: Berkah Kreatif · Pesanan {{ $order->reference }}</p>
+<img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS demo lokal Berkah Kreatif, bukan pembayaran sungguhan" loading="lazy" decoding="async" width="320" height="320">
+@if($qrisSisa !== null)<p>Sisa tagihan demo: <strong>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong></p>@endif
+<ol>
+<li>Pindai QR demo hanya untuk melihat tampilannya. Aplikasi pembayaran tidak akan memindahkan uang sungguhan dari kode ini.</li>
+<li>Isi nominal demo pada langkah 2 di bawah, lalu unggah bukti demo yang jelas untuk keperluan uji.</li>
+<li>Admin memeriksa bukti tersebut. Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.</li>
+</ol>
+<p class="muted">Jangan transfer uang sungguhan. QR ini tidak terhubung ke bank, e-wallet, atau Xendit.</p>
+</div>
+@elseif($paymentSettings?->qris_path)<p>Pindai QRIS berikut melalui aplikasi pembayaran kamu. Pastikan nama penerima benar. Simpan bukti untuk dikirim pada unit ini.</p><img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS Berkah Kreatif" loading="lazy" decoding="async" width="320" height="320">@else<p class="notice">QRIS belum tersedia. Hubungi admin sebelum melakukan pembayaran.</p>@endif
 @php
     // Nomor khusus pembayaran didahulukan; bila admin belum mengisinya, nomor
     // WhatsApp usaha dipakai supaya pelanggan tidak kehilangan kanal bertanya.

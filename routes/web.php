@@ -263,6 +263,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/pengaturan-pembayaran-sewa', [RentalPaymentSettingController::class, 'edit'])->name('rental.payment-settings.edit');
         Route::put('/pengaturan-pembayaran-sewa', [RentalPaymentSettingController::class, 'update'])->name('rental.payment-settings.update');
+        // QR demo lokal: controller sendiri menolak di luar local/testing (404).
+        Route::post('/pengaturan-pembayaran-sewa/qris-demo', [RentalPaymentSettingController::class, 'demoQris'])->name('rental.payment-settings.demo-qris');
         Route::get('/buku-kas', [RentalCashBookController::class, 'index'])->name('rental.cashbook.index');
         Route::get('/buku-kas/ekspor', [RentalCashBookController::class, 'export'])->name('rental.cashbook.export');
         Route::post('/buku-kas', [RentalCashBookController::class, 'store'])->name('rental.cashbook.store');

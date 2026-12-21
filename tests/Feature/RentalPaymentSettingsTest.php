@@ -66,4 +66,39 @@ class RentalPaymentSettingsTest extends TestCase
         Storage::disk('local')->assertMissing($newPath);
         $this->get(route('rental.payment.qris'))->assertNotFound();
     }
+    public function test_admin_local_can_install_demo_qris_and_customer_sees_demo_payment_display(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(); $admin->forceFill(['role' => 'admin'])->save();
+        $customer = User::factory()->create(); $customer->forceFill(['role' => 'customer'])->save();
+        $category = RentalCategory::create(['name' => 'Wisuda']);
+        $product = RentalProduct::create(['rental_category_id' => $category->id, 'name' => 'Papan', 'base_price' => 100, 'price_unit' => 'day', 'stock' => 1]);
+        $order = RentalOrder::create(['reference' => (string) Str::uuid(), 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay()]);
+        $unit = $order->units()->create(['rental_product_id' => $product->id, 'product_name' => 'Papan', 'unit_price' => 100, 'price_unit' => 'day', 'rental_amount' => 100, 'starts_on' => now()->addDays(3), 'event_on' => now()->addDays(3), 'ends_on' => now()->addDays(3), 'recipient_name' => 'Penerima', 'greeting' => 'Selamat', 'delivery_method' => 'pickup', 'return_method' => 'dropoff', 'status' => 'confirmed']);
+
+        $demoUrl = route('admin.rental.payment-settings.demo-qris');
+
+        // Pelanggan tidak boleh memasang QR demo, dan percobaannya tidak
+        // boleh menciptakan pengaturan pembayaran apa pun.
+        $this->actingAs($customer)->post($demoUrl)->assertRedirect(route('customer.dashboard'));
+        $this->assertDatabaseCount('rental_payment_settings', 0);
+
+        $this->actingAs($admin)->post($demoUrl)->assertSessionHasNoErrors();
+
+        $setting = RentalPaymentSetting::findOrFail(1);
+        $this->assertSame('rental-qris/qris-demo-siberkah.png', $setting->qris_path);
+        $this->assertTrue($setting->isDemoQris());
+        Storage::disk('local')->assertExists($setting->qris_path);
+
+        // Halaman unit pelanggan menampilkan lembar bayar demo yang jujur,
+        // sambil tetap menyisakan langkah nominal + bukti untuk diverifikasi.
+        $this->actingAs($customer)->get(route('rental.orders.unit', [$order, $unit]))
+            ->assertOk()
+            ->assertSee('QRIS Demo — Bukan pembayaran sungguhan')
+            ->assertSee('DEMO LOKAL')
+            ->assertSee('Merchant demo: Berkah Kreatif')
+            ->assertSee('Pembayaran demo (QRIS demo lokal)')
+            ->assertSee('tidak akan memindahkan uang sungguhan')
+            ->assertSee('Kirim bukti pembayaran');
+    }
 }
