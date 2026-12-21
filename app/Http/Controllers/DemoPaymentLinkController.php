@@ -11,8 +11,10 @@ use App\Support\DepositPolicy;
 use App\Support\UnitPaymentState;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /** Prototipe tertutup bawaan; tidak mengaktifkan alur demo lama. */
 class DemoPaymentLinkController extends Controller
@@ -21,6 +23,8 @@ class DemoPaymentLinkController extends Controller
     {
         abort_unless(app()->environment(['local', 'testing']) && config('rental_demo.secure_links', false), 404);
         abort_unless(RentalPaymentSetting::find(1)?->isDemoQris(), 404);
+        // Jangan beralih diam-diam ke tautan lama bila migrasi belum ada.
+        abort_unless(Schema::hasTable('rental_demo_payment_links'), 503, 'Tautan demo belum siap. Hubungi pengelola.');
     }
 
     private function privateResponse(Response $response): Response
@@ -43,7 +47,9 @@ class DemoPaymentLinkController extends Controller
         $url = route('rental.demo.secure.show', ['token' => $secret], false);
         $response = $request->expectsJson()
             ? response()->json(['url' => $url, 'expires_in' => 600])
-            : redirect($url, 303);
+            // Redirector Laravel menormalisasi ke URL absolut; respons Symfony
+            // mempertahankan Location relatif agar origin tetap milik browser.
+            : new RedirectResponse($url, 303);
 
         return $this->privateResponse($response);
     }

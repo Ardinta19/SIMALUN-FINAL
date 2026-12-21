@@ -155,10 +155,16 @@
     $appBase = url('/');
     $appHost = parse_url($appBase, PHP_URL_HOST);
 @endphp
-<h3>{{ $qrisDemo ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
-@if($paymentSettings?->qris_path && $qrisDemo)
+<h3>{{ $qrisDemo && app()->environment(['local', 'testing']) ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
+@if($qrisDemo && ! app()->environment(['local', 'testing']))
+<p class="notice">QRIS belum tersedia. Hubungi admin sebelum melakukan pembayaran.</p>
+@elseif($paymentSettings?->qris_path && $qrisDemo)
 @if(config('rental_demo.secure_links') && app()->environment(['local', 'testing']))
+@if($secureDemoStorageReady)
 @include('rental.unit._secure_demo_payment')
+@else
+<p class="notice">Tautan demo belum siap. Hubungi pengelola; jangan gunakan tautan demo lama.</p>
+@endif
 @else
 <div class="bk-demo-pay" data-demo-pay data-demo-base="{{ $appBase }}" data-demo-reference="{{ $orderReference }}" data-demo-unit="{{ $unit->id }}" data-demo-payable="{{ $qrisPayable }}" data-demo-dp="{{ $qrisDpMinimum }}" data-demo-remaining="{{ $qrisSisa }}">
 <p><span class="bk-demo-pay__badge">Demo lokal</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
@@ -191,7 +197,7 @@
 @endphp
 @if($unitWa)<p><a class="btn secondary" href="https://wa.me/{{ $unitWa }}?text={{ rawurlencode('Halo Berkah Kreatif, saya ingin menanyakan metode pembayaran lain untuk pesanan '.$order->reference.'.') }}" target="_blank" rel="noopener noreferrer">Tanya metode lain via WhatsApp</a></p>@else<p class="muted">Kontak WhatsApp untuk metode lain belum diatur oleh admin.</p>@endif
 @if($paymentSettings?->instructions)<p>Petunjuk tambahan:</p><p style="white-space:pre-wrap">{{ $paymentSettings->instructions }}</p>@endif
-<p><strong>2. Kirim bukti pembayaran di bawah ini.</strong> Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.@if($qrisDemo) Jika sudah mengirim konfirmasi dari HP, jangan kirim lagi untuk pembayaran yang sama. Muat ulang halaman ini untuk melihat statusnya.@endif</p>
+<p><strong>2. Kirim bukti pembayaran di bawah ini.</strong> Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.@if($qrisDemo && app()->environment(['local', 'testing'])) Jika sudah mengirim konfirmasi dari HP, jangan kirim lagi untuk pembayaran yang sama. Muat ulang halaman ini untuk melihat statusnya.@endif</p>
 @elseif($unit->status === 'pending')<p class="muted">Tunggu konfirmasi admin sebelum melakukan pembayaran.</p>@elseif($bayar->payable === null)<p class="muted">Setujui ongkos terlebih dahulu sebelum mengirim pembayaran.</p>@endif<p>Tagihan: {{ $unit->payableAmount() === null ? 'Menunggu ongkos unit ini disetujui' : 'Rp '.number_format($unit->payableAmount(), 0, ',', '.') }} · Terverifikasi bersih: Rp {{ number_format($bayar->netPaid, 0, ',', '.') }} · Bukti menunggu: Rp {{ number_format($bayar->pendingAmount, 0, ',', '.') }}</p>
 @if($unit->addons->isNotEmpty())
 @php

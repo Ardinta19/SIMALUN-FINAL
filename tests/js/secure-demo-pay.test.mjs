@@ -95,3 +95,9 @@ test('bila fetch tidak tersedia, form tetap dikirim secara normal', () => {
     assert.equal(t.send(), true);
     t.dom.window.close();
 });
+
+test('fallback tanpa JavaScript tidak menjanjikan QR yang tidak dapat digambar', () => {
+    const blade = readFileSync('resources/views/rental/unit/_secure_demo_payment.blade.php', 'utf8');
+    assert.match(blade, /Tanpa JavaScript[\s\S]*QR memerlukan JavaScript/);
+    assert.match(blade, /salin tautan secara pribadi/);
+});

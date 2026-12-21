@@ -337,6 +337,51 @@ class DemoPaymentLinkStorageTest extends TestCase
             ->assertSee('data-demo-pay data-demo-base', false);
     }
 
+    public function test_skema_belum_ada_menolak_penerbitan_tanpa_jatuh_ke_tautan_lama(): void
+    {
+        [$customer, $unit] = $this->fixture();
+        \App\Models\RentalPaymentSetting::create(['id' => 1, 'qris_path' => 'rental-qris/'.\App\Models\RentalPaymentSetting::DEMO_QRIS_BASENAME]);
+        config(['rental_demo.secure_links' => true]);
+        \Illuminate\Support\Facades\Schema::partialMock()->shouldReceive('hasTable')
+            ->with('rental_demo_payment_links')->andReturn(false);
+        $this->actingAs($customer)->get(route('rental.orders.unit', [$unit->order, $unit]))->assertOk()
+            ->assertSee('Tautan demo belum siap')->assertDontSee('data-secure-demo-form', false)
+            ->assertDontSee('data-demo-pay data-demo-base', false);
+        $this->postJson(route('rental.demo.secure.issue', $unit), ['amount' => 30000])->assertStatus(503);
+        $this->get(route('rental.payment.demo', ['reference' => $unit->order->reference, 'unit' => $unit->id, 'nominal' => 30000]))->assertNotFound();
+    }
+
+    public function test_form_tanpa_javascript_menghasilkan_redirect_relatif_di_localhost_dan_tunnel(): void
+    {
+        [$customer, $unit] = $this->fixture();
+        \App\Models\RentalPaymentSetting::create(['id' => 1, 'qris_path' => 'rental-qris/'.\App\Models\RentalPaymentSetting::DEMO_QRIS_BASENAME]);
+        config(['rental_demo.secure_links' => true]);
+        $path = route('rental.demo.secure.issue', $unit, false);
+        foreach (['http://127.0.0.1:8000', 'https://tunnel.example.test'] as $origin) {
+            $response = $this->actingAs($customer)->post($origin.$path, ['amount' => 30000])
+                ->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');
+            $location = $response->headers->get('Location');
+            $this->assertMatchesRegularExpression('#^/demo-aman/[0-9a-f]{64}$#', $location);
+        }
+    }
+
+    public function test_route_tautan_aman_tetap_404_di_produksi_meski_flag_aktif(): void
+    {
+        [$customer, $unit] = $this->fixture();
+        \App\Models\RentalPaymentSetting::create(['id' => 1, 'qris_path' => 'rental-qris/'.\App\Models\RentalPaymentSetting::DEMO_QRIS_BASENAME]);
+        config(['rental_demo.secure_links' => true]);
+        $previous = $this->app['env'];
+        try {
+            $this->app['env'] = 'production';
+            $this->get(route('rental.demo.secure.show', str_repeat('a', 64)))->assertNotFound();
+            $this->actingAs($customer)->get(route('rental.orders.unit', [$unit->order, $unit]))->assertOk()
+                ->assertDontSee('data-secure-demo-form', false)->assertDontSee('data-demo-pay data-demo-base', false)
+                ->assertSee('QRIS belum tersedia');
+        } finally {
+            $this->app['env'] = $previous;
+        }
+    }
+
     private function fixture(): array
     {
         $customer = User::factory()->customer()->create();

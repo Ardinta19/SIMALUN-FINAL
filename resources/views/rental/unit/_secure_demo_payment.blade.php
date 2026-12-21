@@ -19,7 +19,7 @@
 <p><a class="btn" data-secure-demo-link>Buka konfirmasi demo di perangkat ini</a></p>
 <div class="bk-demo-pay__qr" data-secure-demo-qr></div>
 </div>
-<noscript><p class="notice">Tanpa JavaScript, tombol membuka halaman konfirmasi. Di laptop, QR pada halaman itu dapat dipindai dengan HP.</p></noscript>
+<noscript><p class="notice">Tanpa JavaScript, tombol membuka halaman konfirmasi di perangkat ini; QR memerlukan JavaScript. Untuk membukanya di HP, gunakan alamat tunnel dan salin tautan secara pribadi ke HP. Jangan membagikannya kepada orang lain.</p></noscript>
 <p class="muted">Tautan berlaku 10 menit dan dapat digunakan oleh siapa pun yang memegangnya. Jangan bagikan di luar demo. Membuat tautan baru membatalkan tautan lama yang belum dipakai.</p>
 @if(in_array($appHost, ['127.0.0.1', 'localhost', '::1'], true))<p class="notice">Alamat komputer ini tidak dapat dibuka dari HP. Untuk memindai dengan HP, buka unit dari alamat tunnel yang aktif.</p>@endif
 <p class="muted">Bukti opsional; konfirmasi menunggu verifikasi admin dan bukan pembayaran sungguhan.</p>

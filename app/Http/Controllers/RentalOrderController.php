@@ -26,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -419,6 +420,10 @@ class RentalOrderController extends Controller
         abort_unless($unit->rental_order_id === $order->id, 404);
         $unit->load('previews', 'addons', 'payments.refunds', 'payments.corrections', 'progressEvents', 'cancellationEvents', 'transportQuoteEvents.recorder');
         $paymentSettings = RentalPaymentSetting::find(1);
+        // Bila prototipe dinyalakan sebelum skema siap, berikan pesan aman;
+        // jangan jatuh kembali ke QR lama yang tidak berizin.
+        $secureDemoStorageReady = ! (config('rental_demo.secure_links') && app()->environment(['local', 'testing']) && $paymentSettings?->isDemoQris())
+            || Schema::hasTable('rental_demo_payment_links');
         $unitNumber = $order->units()->where('id', '<=', $unit->id)->count();
         $productRating = DB::table('rental_product_reviews')->where('rental_order_unit_id', $unit->id)->value('rating');
         // Aturan pembayaran dan tenggat dihitung di sini, bukan di Blade:
@@ -441,7 +446,7 @@ class RentalOrderController extends Controller
         $xenditCanStart = $xenditEnabled && ! $xenditHasHistory && $unit->status === 'confirmed'
             && ! $unit->payment_review_hold && ! app(\App\Services\RentalPaymentDeadline::class)->isDue($unit)
             && ! in_array($unit->progress, ['handed_over', 'returned'], true) && $bayar->hasOutstanding();
-        return view('rental.unit', compact('order', 'unit', 'paymentSettings', 'unitNumber', 'productRating', 'bayar', 'latestPreview', 'xenditEnabled', 'xenditAttempt', 'xenditHasHistory', 'xenditHasReceipt', 'xenditBooked', 'xenditCanStart'));
+        return view('rental.unit', compact('order', 'unit', 'paymentSettings', 'secureDemoStorageReady', 'unitNumber', 'productRating', 'bayar', 'latestPreview', 'xenditEnabled', 'xenditAttempt', 'xenditHasHistory', 'xenditHasReceipt', 'xenditBooked', 'xenditCanStart'));
     }
 
     public function index(Request $request)
