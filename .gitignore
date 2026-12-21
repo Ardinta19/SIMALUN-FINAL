@@ -47,3 +47,6 @@ Thumbs.db
 /recon/
 /findings/
 /hunt-memory/
+
+# Artefak tes browser bisa memuat data tampilan dan sesi.
+/.e2e/
