@@ -93,6 +93,8 @@ class CustomerAddressController extends Controller
             $current = $user->customerAddresses()->lockForUpdate()->findOrFail($address->id);
             if ($request->boolean('is_primary')) {
                 $user->customerAddresses()->update(['is_primary' => false]);
+                // Bulk update tidak mengubah snapshot model yang sudah dimuat.
+                $current->refresh();
                 $validated['is_primary'] = true;
             }
             $current->update($validated);
@@ -130,7 +132,7 @@ class CustomerAddressController extends Controller
             $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
             $current = $user->customerAddresses()->lockForUpdate()->findOrFail($address->id);
             $user->customerAddresses()->update(['is_primary' => false]);
-            $current->update(['is_primary' => true]);
+            $current->refresh()->update(['is_primary' => true]);
         }, 3);
 
         return back()->with('success', 'Alamat utama berhasil diperbarui.');

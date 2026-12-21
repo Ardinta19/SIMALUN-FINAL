@@ -21,6 +21,11 @@ class CustomerAddressPrimaryTest extends TestCase
         $second = $user->customerAddresses()->where('label', 'Kantor')->firstOrFail();
         $this->assertFalse($first->refresh()->is_primary);
         $this->assertTrue($second->is_primary);
+        // Aksi berulang pada alamat yang sudah utama tidak boleh mengosongkan utama.
+        $this->patch(route('customer.addresses.set-primary', $second))->assertRedirect();
+        $this->assertTrue($second->refresh()->is_primary);
+        $this->put(route('customer.addresses.update', $second), array_merge($data, ['label' => 'Kantor', 'is_primary' => '1']))->assertRedirect();
+        $this->assertTrue($second->refresh()->is_primary);
         $this->patch(route('customer.addresses.set-primary', $first))->assertRedirect();
         $this->assertTrue($first->refresh()->is_primary);
         $this->assertFalse($second->refresh()->is_primary);
