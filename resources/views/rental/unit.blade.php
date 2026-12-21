@@ -155,9 +155,33 @@
 <p>Potongan voucher{{ $order->voucher_code ? ' '.$order->voucher_code : '' }}: −Rp {{ number_format($unit->totalDiscount(), 0, ',', '.') }} · Harga sewa setelah potongan Rp {{ number_format($unit->rentalAfterDiscount(), 0, ',', '.') }}@if($unit->transport_discount_amount > 0) · Ongkos setelah potongan Rp {{ number_format($unit->transportAfterDiscount(), 0, ',', '.') }}@endif</p>
 @endif
 @if($bayar->payable !== null)<p>Status pembayaran: @if($bayar->payable === 0) Tidak ada tagihan @elseif($bayar->netPaid >= $bayar->payable) Lunas terverifikasi @else Belum lunas · Sisa terverifikasi Rp {{ number_format(max(0, $bayar->payable - $bayar->netPaid), 0, ',', '.') }} @endif</p>@endif
-@forelse($unit->payments as $payment)<div class="card body bk-row-card"><p>Rp {{ number_format($payment->amount, 0, ',', '.') }} · {{ \App\Support\RentalLabels::paymentStatus($payment->status) }}</p><a class="btn secondary" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a> @foreach($payment->corrections as $correction)<p>Koreksi nominal: Rp {{ number_format($correction->old_amount, 0, ',', '.') }} → Rp {{ number_format($correction->new_amount, 0, ',', '.') }} · {{ $correction->reason }}</p>@endforeach
+@forelse($unit->payments as $payment)<div class="card body bk-row-card"><p>Rp {{ number_format($payment->amount, 0, ',', '.') }} · {{ \App\Support\RentalLabels::paymentStatus($payment->status) }}</p>@if($payment->isXenditSystemPayment())<p class="muted">Pembayaran Xendit</p>@else<a class="btn secondary" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a>@endif @foreach($payment->corrections as $correction)<p>Koreksi nominal: Rp {{ number_format($correction->old_amount, 0, ',', '.') }} → Rp {{ number_format($correction->new_amount, 0, ',', '.') }} · {{ $correction->reason }}</p>@endforeach
 @foreach($payment->refunds as $refund)<p>Pengembalian Rp {{ number_format($refund->amount, 0, ',', '.') }} · {{ $refund->refunded_at->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB · {{ $refund->reason }}</p>@endforeach
 @if($payment->admin_note)<p>Alasan: {{ $payment->admin_note }}</p>@endif</div>@empty<p class="muted">Belum ada pembayaran.</p>@endforelse
+@if($xenditEnabled)
+    <div class="card body bk-row-card">
+        <p><strong>Xendit · mode uji</strong></p>
+        @if($xenditAttempt && $xenditAttempt->state === 'open' && ! $xenditHasReceipt)
+            <p class="muted">Sesi telah dibuat. Membuka tautan tidak berarti pembayaran sudah diterima.</p>
+            <a class="btn" href="{{ route('rental.xendit.checkout', $xenditAttempt) }}">Lanjutkan pembayaran uji</a>
+        @elseif($xenditBooked)
+            <p class="muted">Sesi ini sudah diproses; lihat riwayat pembayaran di atas.</p>
+        @elseif($xenditHasHistory)
+            <p class="muted">Riwayat sesi sedang diproses atau memerlukan pemeriksaan. Jangan membuat pembayaran baru melalui sesi lama; hubungi admin bila diperlukan.</p>
+        @elseif($xenditCanStart)
+            <form class="stack" method="post" action="{{ route('rental.xendit.store', $unit) }}">
+                @csrf
+                <label for="xendit-amount">Nominal pembayaran uji (Rp)</label>
+                <input id="xendit-amount" type="number" inputmode="numeric" name="amount" min="1" max="{{ min(100000000, $bayar->outstanding()) }}" required>
+                <p class="muted">Pembayaran pertama mengikuti ketentuan DP yang sama seperti pembayaran manual.</p>
+                <button class="btn" type="submit">Bayar dengan Xendit (uji)</button>
+            </form>
+        @else
+            <p class="muted">Pembayaran Xendit tidak tersedia untuk kondisi unit saat ini.</p>
+        @endif
+        @error('xendit')<p class="bk-field-error" role="alert">{{ $message }}</p>@enderror
+    </div>
+@endif
 @if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)@php
     $remaining = $bayar->payable - $bayar->netPaid - $bayar->pendingAmount;
     // Pembayaran pertama punya lantai (DP minimal); sesudahnya bebas sampai lunas.

@@ -7,9 +7,10 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Transport POST Payment Session; belum dipanggil aplikasi dan tidak menyimpan
- * transaksi. Respons kandidat bukan bukti pembayaran dan belum boleh dipakai
- * sebelum protokol reservasi dan rekonsiliasi diterapkan.
+ * Transport Payment Session POST dan GET untuk ID yang diketahui; belum
+ * dipanggil aplikasi dan tidak menyimpan transaksi. Respons kandidat maupun
+ * observasi GET bukan bukti pembayaran. Jangan aktifkan alur pelanggan sebelum
+ * protokol reservasi, event durable, alokasi, dan rekonsiliasi diterapkan.
  */
 final class XenditSessionClient
 {
@@ -86,6 +87,70 @@ final class XenditSessionClient
         }
     }
 
+    /**
+     * Satu GET untuk sesi yang ID-nya sudah diketahui. Hasil hanya observasi,
+     * bukan bukti penerimaan dana, izin membebaskan kapasitas, atau rekonsiliasi.
+     * Tidak mencari ulang sesi yang POST-nya ambigu dan belum menghasilkan ID.
+     *
+     * @return array{outcome: 'unknown'}|array{outcome: 'observed', status: string, payment_id: ?string, payment_request_id: ?string}
+     */
+    public function inspect(string $sessionId, string $reference, int $amount): array
+    {
+        XenditSessionPayload::make($reference, $amount);
+        if (! $this->validProviderId($sessionId)) {
+            throw new InvalidArgumentException('Identitas sesi tidak valid.');
+        }
+
+        try {
+            $response = Http::acceptJson()
+                ->withBasicAuth($this->secretKey, '')
+                ->connectTimeout(5)
+                ->timeout(15)
+                ->withOptions(['allow_redirects' => false, 'verify' => true])
+                ->get(self::ENDPOINT.'/'.$sessionId);
+            if ($response->status() !== 200) {
+                return ['outcome' => 'unknown'];
+            }
+            $body = $response->json();
+            if (! is_array($body) || ! $this->validObservation($body, $sessionId, $reference, $amount)) {
+                return ['outcome' => 'unknown'];
+            }
+            $paymentId = $body['payment_id'] ?? null;
+            $requestId = $body['payment_request_id'] ?? null;
+            if (($paymentId !== null && ! $this->validProviderId($paymentId))
+                || ($requestId !== null && ! $this->validProviderId($requestId))
+                || ($body['status'] === 'COMPLETED' && ($paymentId === null || $requestId === null))) {
+                return ['outcome' => 'unknown'];
+            }
+
+            return ['outcome' => 'observed', 'status' => $body['status'], 'payment_id' => $paymentId, 'payment_request_id' => $requestId];
+        } catch (Throwable) {
+            return ['outcome' => 'unknown'];
+        }
+    }
+
+    /** @param array<mixed> $body */
+    private function validObservation(array $body, string $sessionId, string $reference, int $amount): bool
+    {
+        $value = $body['amount'] ?? null;
+        $amountMatches = is_int($value) ? $value === $amount : (is_float($value) && is_finite($value) && $value === (float) $amount);
+
+        return ($body['payment_session_id'] ?? null) === $sessionId
+            && ($body['reference_id'] ?? null) === $reference
+            && ($body['business_id'] ?? null) === $this->businessId
+            && ($body['currency'] ?? null) === 'IDR'
+            && ($body['country'] ?? null) === 'ID'
+            && ($body['session_type'] ?? null) === 'PAY'
+            && ($body['mode'] ?? null) === 'PAYMENT_LINK'
+            && in_array($body['status'] ?? null, ['ACTIVE', 'COMPLETED', 'EXPIRED', 'CANCELED'], true)
+            && $amountMatches;
+    }
+
+    private function validProviderId(mixed $id): bool
+    {
+        return is_string($id) && preg_match('/\A[A-Za-z0-9_-]{1,128}\z/D', $id) === 1;
+    }
+
     /** @param array<mixed> $body */
     private function validCandidate(array $body, string $reference, int $amount): bool
     {
@@ -103,10 +168,10 @@ final class XenditSessionClient
             && ($body['mode'] ?? null) === 'PAYMENT_LINK'
             && ($body['status'] ?? null) === 'ACTIVE'
             && $amountMatches
-            && $this->validCheckoutUrl($body['payment_link_url'] ?? null);
+            && self::validCheckoutUrl($body['payment_link_url'] ?? null);
     }
 
-    private function validCheckoutUrl(mixed $value): bool
+    public static function validCheckoutUrl(mixed $value): bool
     {
         if (! is_string($value) || strlen($value) > 2048 || preg_match('/[\x00-\x20\x7f]/', $value)) {
             return false;

@@ -17,6 +17,7 @@ use App\Services\RentalAvailability;
 use App\Services\RentalVouchers;
 use App\Services\RentalPaymentDeadline;
 use App\Services\RentalNotifications;
+use App\Services\XenditReservationProtection;
 use App\Support\LegacyOrderReferences;
 use App\Support\SearchText;
 use App\Support\UnitPaymentState;
@@ -425,7 +426,22 @@ class RentalOrderController extends Controller
         // tanpa merender halaman dan tidak bisa berbeda dari penjaga server.
         $bayar = UnitPaymentState::for($unit);
         $latestPreview = $unit->previews->first();
-        return view('rental.unit', compact('order', 'unit', 'paymentSettings', 'unitNumber', 'productRating', 'bayar', 'latestPreview'));
+        $xenditEnabled = \App\Support\XenditTestFeature::enabled();
+        $xenditAttempt = null;
+        $xenditHasHistory = false;
+        $xenditHasReceipt = false;
+        $xenditBooked = false;
+        if ($xenditEnabled) {
+            $attempts = \App\Models\RentalXenditAttempt::query()->where('rental_order_unit_id', $unit->id)->orderBy('id')->limit(2)->get();
+            $xenditHasHistory = $attempts->isNotEmpty();
+            $xenditAttempt = $attempts->count() === 1 ? $attempts->first() : null;
+            $xenditHasReceipt = $xenditAttempt && \App\Models\RentalXenditReceipt::query()->where('rental_xendit_attempt_id', $xenditAttempt->id)->exists();
+            $xenditBooked = $xenditAttempt && \App\Models\RentalXenditBooking::query()->where('rental_xendit_attempt_id', $xenditAttempt->id)->exists();
+        }
+        $xenditCanStart = $xenditEnabled && ! $xenditHasHistory && $unit->status === 'confirmed'
+            && ! $unit->payment_review_hold && ! app(\App\Services\RentalPaymentDeadline::class)->isDue($unit)
+            && ! in_array($unit->progress, ['handed_over', 'returned'], true) && $bayar->hasOutstanding();
+        return view('rental.unit', compact('order', 'unit', 'paymentSettings', 'unitNumber', 'productRating', 'bayar', 'latestPreview', 'xenditEnabled', 'xenditAttempt', 'xenditHasHistory', 'xenditHasReceipt', 'xenditBooked', 'xenditCanStart'));
     }
 
     public function index(Request $request)
@@ -702,6 +718,7 @@ class RentalOrderController extends Controller
         $free = (int) $data['amount'] === 0;
         DB::transaction(function () use ($unit, $data, $request, $free) {
             $unit = $this->lockUnitForTransport($unit);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'transport');
             // Revisi boleh selama belum ada pembayaran sama sekali; persetujuan
             // lama otomatis gugur sehingga pelanggan wajib menyetujui versi baru.
             if (! $unit->transportRequired() || $unit->status === 'cancelled' || $unit->payments()->exists()) {
@@ -738,6 +755,7 @@ class RentalOrderController extends Controller
         // $request wajib di-use: pencatat riwayat memakai $request->user()->id.
         DB::transaction(function () use ($unit, $data, $request) {
             $unit = $this->lockUnitForTransport($unit);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'transport');
             if (! $unit->transportRequired() || $unit->status === 'cancelled' || $unit->transport_approved_at || $unit->transport_quote === null || (int) $unit->transport_quote_version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['transport' => 'Penawaran berubah atau tidak lagi tersedia. Periksa kembali.']);
             }
@@ -758,6 +776,7 @@ class RentalOrderController extends Controller
         $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'note' => ['required', 'string', 'max:500']]);
         DB::transaction(function () use ($request, $unit, $data) {
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'transport');
             if (! $unit->transportRequired() || $unit->status === 'cancelled' || $unit->transport_approved_at || $unit->transport_quote === null || (int) $unit->transport_quote_version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['transport' => 'Penawaran berubah atau tidak lagi tersedia. Muat ulang halaman.']);
             }
@@ -791,6 +810,7 @@ class RentalOrderController extends Controller
         DB::transaction(function () use ($request, $unit, $data, &$sedangDikerjakan) {
             RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'cancel');
 
             if (! in_array($unit->status, ['pending', 'confirmed'], true)) {
                 throw ValidationException::withMessages(['cancel' => 'Unit ini sudah tidak aktif, jadi tidak bisa dibatalkan lagi.']);
@@ -959,6 +979,7 @@ class RentalOrderController extends Controller
             }
 
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($scheduleRequest->rental_order_unit_id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'jadwal');
 
             // Tanggal tidak boleh berpindah setelah papan diserahkan, walau
             // pengajuannya dibuat saat unit masih dikerjakan.
@@ -1055,6 +1076,7 @@ class RentalOrderController extends Controller
         ]);
         DB::transaction(function () use ($request, $unit, $data) {
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'unit');
             if ($unit->status !== 'confirmed' || $unit->progress !== 'waiting') throw ValidationException::withMessages(['unit' => 'Data unit hanya dapat diubah sebelum pengerjaan dimulai.']);
             if ($unit->verifiedNet() > 0) throw ValidationException::withMessages(['unit' => 'Data unit tidak dapat diubah setelah ada pembayaran terverifikasi. Hubungi admin.']);
             if ($unit->delivery_method === 'delivery' && empty($data['delivery_address'])) throw ValidationException::withMessages(['delivery_address' => 'Alamat pengantaran wajib diisi.']);
@@ -1120,6 +1142,7 @@ class RentalOrderController extends Controller
         DB::transaction(function () use ($unit, $data, $request) {
             RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'unit');
             if ($unit->status === 'cancelled') throw ValidationException::withMessages(['unit' => 'Unit sudah dibatalkan.']);
             // Papan yang sudah keluar jangan dihapus dari pelacakan: pembatalan
             // melepas reservasi sekaligus mengeluarkan unit dari antrean
@@ -1154,6 +1177,7 @@ class RentalOrderController extends Controller
         DB::transaction(function () use ($unit, $request, $data) {
             $product = RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'unit');
             if ($unit->status !== 'cancelled' || ! in_array($unit->status_before_cancel, ['pending', 'confirmed'], true)) {
                 throw ValidationException::withMessages(['unit' => 'Unit ini tidak dapat dilanjutkan otomatis.']);
             }

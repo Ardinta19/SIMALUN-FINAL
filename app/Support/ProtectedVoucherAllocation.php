@@ -6,9 +6,10 @@ use DomainException;
 
 /**
  * Alokasi ulang murni, tanpa database: jangan menurunkan tagihan di bawah
- * pembayaran manual teralokasi dan jangan mencabut potongan unit yang telah
- * memiliki alokasi. Ini belum memperhitungkan sesi gateway dan belum membuat
- * integrasi Xendit aman untuk diaktifkan.
+ * alokasi terikat dan jangan mencabut potongan unit yang telah memiliki
+ * alokasi. Fungsi hanya memakai angka yang diberikan pemanggil; kelengkapan
+ * histori dan snapshot bukan tanggung jawabnya. Ini tidak membuat integrasi
+ * Xendit aman untuk diaktifkan.
  */
 final class ProtectedVoucherAllocation
 {

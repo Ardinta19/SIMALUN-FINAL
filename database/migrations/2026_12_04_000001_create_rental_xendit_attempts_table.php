@@ -1,6 +1,8 @@
 <?php
 
+use App\Support\XenditTableMissing;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -44,8 +46,15 @@ return new class extends Migration
     {
         // Jangan membuang histori percobaan pembayaran lewat rollback biasa.
         // Penghentian penulis dan backup tetap diperlukan untuk menghindari race.
-        if (Schema::hasTable('rental_xendit_attempts') && DB::table('rental_xendit_attempts')->exists()) {
-            throw new RuntimeException('Rollback upaya Xendit ditolak karena terdapat riwayat.');
+        try {
+            if (DB::table('rental_xendit_attempts')->exists()) {
+                throw new RuntimeException('Rollback upaya Xendit ditolak karena terdapat riwayat.');
+            }
+        } catch (QueryException $error) {
+            if (XenditTableMissing::matches($error, DB::connection()->getDriverName(), 'rental_xendit_attempts')) {
+                return;
+            }
+            throw $error;
         }
 
         Schema::dropIfExists('rental_xendit_attempts');

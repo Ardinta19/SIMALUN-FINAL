@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Penyimpanan upaya sesi, bukan catatan bahwa uang telah diterima.
- * Belum dipakai route, penghitungan tagihan, atau pemroses pembayaran.
+ * Histori dapat menahan kapasitas pada sebagian jalur konservatif. Route dan
+ * worker uji tetap tertutup secara default dan belum siap untuk dana nyata.
  */
 class RentalXenditAttempt extends Model
 {
-    // Transisi dan atribut harus diisi oleh layanan tepercaya yang belum ada;
+    // Transisi dan atribut hanya boleh diisi layanan tepercaya;
     // jangan pernah melakukan mass assignment dari input browser.
     protected $guarded = ['*'];
 

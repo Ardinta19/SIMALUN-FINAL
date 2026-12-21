@@ -22,6 +22,9 @@
                 </details>
     </div>
     <div class="adm-actions">
+        @if(\App\Support\XenditTestFeature::enabled())
+            <a class="btn secondary" href="{{ route('admin.xendit.review') }}">Peninjauan Xendit test</a>
+        @endif
         <span class="adm-badge {{ $hasQris ? 'adm-badge--confirmed' : 'adm-badge--pending' }}">
             {{ $hasQris ? 'QRIS siap' : 'QRIS belum diatur' }}
         </span>

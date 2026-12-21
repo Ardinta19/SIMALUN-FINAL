@@ -8,6 +8,7 @@ use App\Models\RentalPayment;
 use App\Models\RentalPaymentRefund;
 use App\Services\RentalPaymentDeadline;
 use App\Services\RentalNotifications;
+use App\Services\XenditReservationProtection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -35,12 +36,13 @@ class RentalPaymentController extends Controller
                 if (! $late && $policy->isDue($unit) && ! $unit->payment_review_hold) throw ValidationException::withMessages(['payment' => 'Tenggat pelunasan telah lewat. Tunggu pembaruan status atau hubungi admin.']);
                 $total = $unit->payableAmount();
                 if ($total === null) throw ValidationException::withMessages(['payment' => 'Setujui penawaran ongkos terlebih dahulu.']);
-                $allocated = $unit->allocatedNet();
-                if ($allocated + $data['amount'] > $total) throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan, termasuk bukti yang menunggu verifikasi.']);
+                $allocation = app(XenditReservationProtection::class)->allocation($unit, 'payment');
+                $allocated = $allocation['protected'];
+                if ($allocated + $data['amount'] > $total) throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan, termasuk bukti dan sesi yang memerlukan pemeriksaan.']);
 
                 // DP minimum hanya berlaku untuk pembayaran pertama. Pelunasan
                 // sekaligus selalu boleh; cicilan kedua dan seterusnya bebas.
-                if ($allocated === 0 && ! \App\Support\DepositPolicy::acceptsFirstPayment((int) $data['amount'], (int) $total)) {
+                if ($allocation['manual'] === 0 && ! \App\Support\DepositPolicy::acceptsFirstPayment((int) $data['amount'], (int) $total)) {
                     throw ValidationException::withMessages(['amount' => 'Pembayaran pertama minimal '
                         .\App\Support\DepositPolicy::labelFor((int) $total).' ('
                         .\App\Support\DepositPolicy::PERCENT.'% dari total). Boleh langsung lunas.']);
@@ -60,6 +62,7 @@ class RentalPaymentController extends Controller
         $payment->loadMissing('unit.order');
         $user = $request->user();
         abort_unless($user->role === 'admin' || ($user->role === 'customer' && $payment->unit->order->customer_id === $user->id), 403);
+        abort_if($payment->isXenditSystemPayment(), 404);
         abort_unless(Storage::disk('local')->exists($payment->proof_path), 404);
         return Storage::disk('local')->response($payment->proof_path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
@@ -158,6 +161,9 @@ class RentalPaymentController extends Controller
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($payment->rental_order_unit_id);
             $payment = RentalPayment::lockForUpdate()->findOrFail($payment->id);
             if ($payment->status !== 'pending' || ! in_array($unit->status, ['confirmed', 'cancelled'], true)) throw ValidationException::withMessages(['payment' => 'Pembayaran tidak lagi dapat diverifikasi.']);
+            // Bukti tetap tersimpan jika histori sesi bertentangan; jangan
+            // otomatis menganggap konflik itu uang yang telah dialokasikan.
+            app(XenditReservationProtection::class)->allocation($unit, 'payment');
             $verified = $unit->verifiedNet();
             if ($unit->payableAmount() === null || $verified + $payment->amount > $unit->payableAmount()) throw ValidationException::withMessages(['payment' => 'Nominal melebihi sisa tagihan.']);
             $time = now('Asia/Jakarta');
@@ -183,6 +189,9 @@ class RentalPaymentController extends Controller
         DB::transaction(function () use ($request, $payment, $data) {
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($payment->rental_order_unit_id);
             $payment = RentalPayment::lockForUpdate()->findOrFail($payment->id);
+            if ($payment->isXenditSystemPayment()) {
+                throw ValidationException::withMessages(['payment' => 'Pembayaran Xendit tidak dapat dikoreksi sebagai bukti manual; lakukan rekonsiliasi.']);
+            }
             if ($payment->status !== 'verified' || ! $payment->finance_entry_id || (int) $payment->amount !== (int) $data['expected_amount']) {
                 throw ValidationException::withMessages(['payment' => 'Pembayaran berubah atau tidak dapat dikoreksi. Muat ulang halaman.']);
             }
@@ -191,9 +200,10 @@ class RentalPaymentController extends Controller
                 throw ValidationException::withMessages(['payment' => 'Catatan kas tidak cocok dengan pembayaran ini. Periksa buku kas sebelum mencoba lagi.']);
             }
             $new = (int) $data['amount'];
-            if ($new < $payment->refunds()->sum('amount')) throw ValidationException::withMessages(['payment' => 'Nominal tidak boleh kurang dari jumlah yang telah dikembalikan.']);
             $total = $unit->payableAmount();
-            if ($total === null || $unit->allocatedNet() - $payment->amount + $new > $total) throw ValidationException::withMessages(['payment' => 'Koreksi melebihi tagihan dengan memperhitungkan bukti yang menunggu verifikasi.']);
+            $allocation = app(XenditReservationProtection::class)->allocation($unit, 'payment');
+            if ($new < $payment->refunds()->sum('amount')) throw ValidationException::withMessages(['payment' => 'Nominal tidak boleh kurang dari jumlah yang telah dikembalikan.']);
+            if ($total === null || $allocation['protected'] - $payment->amount + $new > $total) throw ValidationException::withMessages(['payment' => 'Koreksi melebihi tagihan dengan memperhitungkan bukti dan sesi yang memerlukan pemeriksaan.']);
             if ($new === (int) $payment->amount) throw ValidationException::withMessages(['payment' => 'Nominal koreksi sama dengan nominal sebelumnya.']);
             $payment->corrections()->create(['old_amount' => $payment->amount, 'new_amount' => $new, 'reason' => $data['reason'], 'recorded_by' => $request->user()->id]);
             $payment->update(['amount' => $new]);
@@ -231,6 +241,7 @@ class RentalPaymentController extends Controller
         $request->validate(['confirmed' => ['accepted']]);
         DB::transaction(function () use ($unit) {
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
+            app(XenditReservationProtection::class)->requireNoAttempts($unit, 'payment');
             if ($unit->status !== 'confirmed' || ! $unit->payment_review_hold || $unit->payableAmount() === null) throw ValidationException::withMessages(['payment' => 'Peninjauan belum dapat diselesaikan atau ongkos belum disetujui.']);
             $unit->update(['payment_review_hold' => false, 'payment_review_resolved' => true]);
         }, 3);

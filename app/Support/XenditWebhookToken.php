@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Pemeriksaan token webhook Xendit; belum terhubung ke endpoint apa pun.
+ * Pemeriksaan token webhook Xendit; endpoint HTTP masih tertutup secara default.
  *
  * Pemanggil wajib mengambil semua nilai header x-callback-token tanpa
  * menggabungkan atau menormalkan isinya, dan tidak boleh mencatat nilai token.

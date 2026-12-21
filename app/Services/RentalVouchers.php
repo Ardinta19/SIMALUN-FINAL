@@ -241,7 +241,7 @@ class RentalVouchers
                 'rental' => $rental,
                 'transport' => $transport,
                 'addon' => (int) $unit->addon_amount,
-                'allocated' => $unit->allocatedNet(),
+                'allocated' => app(XenditReservationProtection::class)->allocation($unit, 'transport')['protected'],
                 'old_rental' => (int) $unit->discount_amount,
                 'old_transport' => (int) $unit->transport_discount_amount,
             ];

@@ -21,6 +21,8 @@ use App\Http\Controllers\RentalOrderController;
 use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\RentalDesignController;
 use App\Http\Controllers\RentalPaymentController;
+use App\Http\Controllers\XenditCheckoutController;
+use App\Http\Controllers\XenditReviewController;
 use App\Http\Controllers\RentalProgressController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\RentalAddonController;
@@ -158,6 +160,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/sewa/jadwal/{scheduleRequest}/tarik', [RentalOrderController::class, 'withdrawSchedule'])->name('rental.schedule.withdraw');
         Route::post('/sewa/unit/{unit}/pesan-ulang', [RentalOrderController::class, 'reorder'])->name('rental.unit.reorder');
         Route::post('/sewa/unit/{unit}/pembayaran', [RentalPaymentController::class, 'store'])->middleware('throttle:10,1,bk-payment:')->name('rental.payment.store');
+        Route::post('/sewa/unit/{unit}/xendit', [XenditCheckoutController::class, 'store'])->middleware('throttle:10,1,bk-payment:')->name('rental.xendit.store');
+        Route::get('/sewa/xendit/{attempt}/lanjut', [XenditCheckoutController::class, 'checkout'])->middleware('throttle:30,1,bk-payment:')->name('rental.xendit.checkout');
         Route::post('/preview-desain/{preview}/respons', [RentalDesignController::class, 'respond'])->name('rental.design.respond');
         Route::get('/checkout', [RentalOrderController::class, 'create'])->name('rental.checkout');
         Route::post('/checkout', [RentalOrderController::class, 'store'])->middleware('throttle:6,1,bk-checkout:')->name('rental.checkout.store');
@@ -191,6 +195,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/xendit-review', [XenditReviewController::class, 'index'])->name('xendit.review');
+        Route::get('/xendit-review/event/{event}', [XenditReviewController::class, 'event'])->name('xendit.event');
         Route::post('/pembayaran-sewa/{payment}/koreksi', [RentalPaymentController::class, 'correct'])->name('rental.payment.correct');
         Route::post('/pembayaran-sewa/{payment}/pengembalian', [RentalPaymentController::class, 'refund'])->name('rental.payment.refund');
         // Verifikasi berkelompok didaftarkan sebelum rute ber-parameter supaya

@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Notifications\RentalUpdate;
+use App\Support\XenditTableMissing;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -87,6 +89,11 @@ class PurgeRentalOrders extends Command
 
         $this->table(['Tabel', 'Isi', 'Baris'], collect(self::LANGKAH)
             ->map(fn (array $baris) => [$baris[0], $baris[1], number_format($jumlah[$baris[0]] ?? 0, 0, ',', '.')])
+            ->push(['rental_xendit_attempts', 'riwayat sesi (tidak boleh dihapus)', number_format($jumlah['rental_xendit_attempts'] ?? 0, 0, ',', '.')])
+            ->push(['rental_xendit_webhook_events', 'event pembayaran (tidak boleh dihapus)', number_format($jumlah['rental_xendit_webhook_events'] ?? 0, 0, ',', '.')])
+            ->push(['rental_xendit_receipts', 'bukti provider (tidak boleh dihapus)', number_format($jumlah['rental_xendit_receipts'] ?? 0, 0, ',', '.')])
+            ->push(['rental_xendit_receipt_captures', 'capture provider (tidak boleh dihapus)', number_format($jumlah['rental_xendit_receipt_captures'] ?? 0, 0, ',', '.')])
+            ->push(['rental_xendit_bookings', 'pembukuan provider (tidak boleh dihapus)', number_format($jumlah['rental_xendit_bookings'] ?? 0, 0, ',', '.')])
             ->push(['finance_entries', $this->option('keep-finance') ? 'catatan kas sewa (dipertahankan)' : 'catatan buku kas dari sewa', number_format($jumlah['finance_entries'] ?? 0, 0, ',', '.')])
             ->push(['notifications', $this->option('with-notifications') ? 'notifikasi pesanan sewa' : 'notifikasi pesanan (dipertahankan)', number_format($jumlah['notifications'] ?? 0, 0, ',', '.')])
             ->all());
@@ -98,6 +105,14 @@ class PurgeRentalOrders extends Command
             return self::SUCCESS;
         }
 
+        if ($jumlah['rental_xendit_attempts'] > 0 || $jumlah['rental_xendit_webhook_events'] > 0
+            || $jumlah['rental_xendit_receipts'] > 0 || $jumlah['rental_xendit_receipt_captures'] > 0
+            || $jumlah['rental_xendit_bookings'] > 0) {
+            $this->error('Purge ditolak: riwayat pembayaran Xendit harus dipertahankan dan diperiksa.');
+
+            return self::FAILURE;
+        }
+
         if (! $this->option('force')
             && ! $this->confirm('Hapus SEMUA pesanan sewa di atas? Tindakan ini tidak bisa dibatalkan.')) {
             $this->warn('Dibatalkan. Tidak ada yang dihapus.');
@@ -106,6 +121,15 @@ class PurgeRentalOrders extends Command
         }
 
         $terhapus = DB::transaction(function () use ($jumlah) {
+            // Periksa lagi di transaksi sebelum mengubah voucher atau menghapus
+            // data. Ini bukan pengganti prosedur menghentikan seluruh penulis.
+            if ($this->hasLockedXenditHistory('rental_xendit_attempts')
+                || $this->hasLockedXenditHistory('rental_xendit_webhook_events')
+                || $this->hasLockedXenditHistory('rental_xendit_receipts')
+                || $this->hasLockedXenditHistory('rental_xendit_receipt_captures')
+                || $this->hasLockedXenditHistory('rental_xendit_bookings')) {
+                throw new \RuntimeException('Purge ditolak karena terdapat riwayat pembayaran Xendit.');
+            }
             $riwayat = [];
             // Kembalikan hanya kuota dari pemakaian sewa yang akan dihapus.
             // Pemakaian voucher modul lain tetap diperhitungkan.
@@ -162,11 +186,42 @@ class PurgeRentalOrders extends Command
         foreach (self::LANGKAH as [$tabel]) {
             $jumlah[$tabel] = (int) DB::table($tabel)->count();
         }
+        $jumlah['rental_xendit_attempts'] = $this->countXenditHistory('rental_xendit_attempts');
+        $jumlah['rental_xendit_webhook_events'] = $this->countXenditHistory('rental_xendit_webhook_events');
+        $jumlah['rental_xendit_receipts'] = $this->countXenditHistory('rental_xendit_receipts');
+        $jumlah['rental_xendit_receipt_captures'] = $this->countXenditHistory('rental_xendit_receipt_captures');
+        $jumlah['rental_xendit_bookings'] = $this->countXenditHistory('rental_xendit_bookings');
         $jumlah['notifications'] = (int) DB::table('notifications')->where('type', RentalUpdate::class)->count();
         $jumlah['finance_entries'] = (int) DB::table('finance_entries')
             ->whereIn('source_type', ['rental_payment', 'rental_refund'])
             ->count();
 
         return $jumlah;
+    }
+
+    private function countXenditHistory(string $table): int
+    {
+        try {
+            return (int) DB::table($table)->count();
+        } catch (QueryException $error) {
+            if (XenditTableMissing::matches($error, DB::connection()->getDriverName(), $table)) {
+                return 0;
+            }
+
+            throw $error;
+        }
+    }
+
+    private function hasLockedXenditHistory(string $table): bool
+    {
+        try {
+            return DB::table($table)->orderBy('id')->lockForUpdate()->first(['id']) !== null;
+        } catch (QueryException $error) {
+            if (XenditTableMissing::matches($error, DB::connection()->getDriverName(), $table)) {
+                return false;
+            }
+
+            throw $error;
+        }
     }
 }

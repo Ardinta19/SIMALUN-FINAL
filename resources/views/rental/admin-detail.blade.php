@@ -274,7 +274,11 @@
                         </div>
 
                         <div class="adm-row adm-mt-2">
-                            <a class="btn secondary adm-btn--sm" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a>
+                            @if($payment->isXenditSystemPayment())
+                                <span class="muted">Pembayaran Xendit (tidak ada berkas bukti manual).</span>
+                            @else
+                                <a class="btn secondary adm-btn--sm" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a>
+                            @endif
                         </div>
 
                         @foreach($payment->refunds as $refund)
@@ -284,7 +288,7 @@
                             <p class="muted adm-block-gap--sm">Koreksi Rp {{ number_format($correction->old_amount, 0, ',', '.') }} → Rp {{ number_format($correction->new_amount, 0, ',', '.') }} · {{ $correction->reason }}</p>
                         @endforeach
 
-                        @if($payment->status === 'verified' && $payment->finance_entry_id)
+                        @if($payment->status === 'verified' && $payment->finance_entry_id && ! $payment->isXenditSystemPayment())
                             <details class="adm-mt-3">
                                 <summary class="bk-disclosure">Koreksi nominal pembayaran</summary>
                                 <p class="adm-help">Gunakan hanya jika nominal pembayaran terverifikasi salah. Catatan kas terkait dan sisa tagihan akan berubah; tanggal kas tetap tanggal verifikasi semula. Alasan dapat dilihat pelanggan.</p>

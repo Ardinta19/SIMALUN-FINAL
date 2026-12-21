@@ -18,6 +18,17 @@ class ExpireRentalPayments
                         RentalProduct::lockForUpdate()->findOrFail($candidate->rental_product_id);
                         $unit = RentalOrderUnit::lockForUpdate()->findOrFail($candidate->id);
                         $policy = app(RentalPaymentDeadline::class);
+                        $needsDecision = ($unit->status === 'confirmed' && $policy->isDue($unit)
+                                && ! in_array($unit->progress, ['handed_over', 'returned'], true))
+                            || ($unit->status === 'cancelled' && $unit->cancel_code === 'payment_timeout'
+                                && ! $unit->deposit_forfeited_at && ! $policy->withinGrace($unit));
+                        if ($needsDecision && app(XenditReservationProtection::class)->hasAttempts($unit)) {
+                            if (! $unit->payment_review_hold) {
+                                $unit->update(['payment_review_hold' => true, 'payment_review_resolved' => false]);
+                                app(RentalNotifications::class)->adminsForUnit($unit, 'Riwayat sesi memerlukan pemeriksaan', 'Tenggat unit '.$unit->product_name.' ditahan karena riwayat sesi pembayaran memerlukan pemeriksaan admin.');
+                            }
+                            return null;
+                        }
                         // Toleransi verifikasi berakhir H+1 pukul 12.00 WIB; sesudahnya
                         // DP hangus dan unit tidak dapat dilanjutkan lagi.
                         if ($unit->status === 'cancelled' && $unit->cancel_code === 'payment_timeout' && ! $unit->deposit_forfeited_at && ! $policy->withinGrace($unit)) {

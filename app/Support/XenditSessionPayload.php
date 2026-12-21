@@ -14,6 +14,8 @@ use InvalidArgumentException;
  */
 final class XenditSessionPayload
 {
+    public const MAX_AMOUNT = 100000000;
+
     /**
      * @return array<string, int|string>
      */
@@ -24,7 +26,7 @@ final class XenditSessionPayload
         if (! preg_match('/\A[A-Za-z0-9_-]{1,64}\z/D', $reference)) {
             throw new InvalidArgumentException('Referensi pembayaran tidak valid.');
         }
-        if ($amount < 1 || $amount > 100000000) {
+        if ($amount < 1 || $amount > self::MAX_AMOUNT) {
             throw new InvalidArgumentException('Nominal pembayaran tidak valid.');
         }
 

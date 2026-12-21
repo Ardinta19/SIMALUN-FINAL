@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RentalOrderUnit;
 use App\Services\RentalNotifications;
+use App\Services\XenditReservationProtection;
 use App\Support\RentalLabels;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class RentalProgressController extends Controller
                 throw ValidationException::withMessages(['progress' => 'Pratinjau terbaru harus disetujui pelanggan, atau admin melanjutkan dengan catatan setelah tenggat respons desain.']);
             }
             if ($next === 'handed_over') {
+                app(XenditReservationProtection::class)->requireNoAttempts($unit, 'progress');
                 if (! $unit->designApprovedForProduction()) {
                     throw ValidationException::withMessages(['progress' => 'Desain belum disetujui atau belum diputuskan admin; serah terima ditahan.']);
                 }
