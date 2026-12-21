@@ -121,4 +121,21 @@ class PublicAppreciationTest extends TestCase
     {
         $this->get(route('rental.likes.public', Str::random(64)))->assertNotFound();
     }
+
+    public function test_tautan_lama_tidak_bisa_menambah_suka_setelah_dicabut_dan_dibuat_ulang(): void
+    {
+        DB::table('rental_order_like_shares')->where('rental_order_id', $this->order->id)->delete();
+        $newToken = Str::random(64);
+        DB::table('rental_order_like_shares')->insert([
+            'rental_order_id' => $this->order->id,
+            'token' => $newToken,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->post(route('rental.order.like', $this->token), ['liked' => '1'])->assertNotFound();
+        $this->assertSame(0, OrderAppreciation::count((int) $this->order->id));
+        $this->post(route('rental.order.like', $newToken), ['liked' => '1'])->assertRedirect();
+        $this->assertSame(1, OrderAppreciation::count((int) $this->order->id));
+    }
 }

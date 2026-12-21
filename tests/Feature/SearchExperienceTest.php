@@ -6,7 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class SearchExperienceTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     private function kategori(string $nama = 'Ucapan'): RentalCategory
     {
@@ -119,6 +119,31 @@ class SearchExperienceTest extends TestCase
         $this->assertNotNull($cocok, 'Pola pencarian tidak ditemukan dalam binding kueri pesanan.');
         $this->assertStringNotContainsString(trim($input), $cocok->sql);
         $this->assertStringContainsString('?', $cocok->sql);
+    }
+
+    public function test_pola_sql_di_saran_katalog_dan_admin_tetap_menjadi_binding(): void
+    {
+        $this->papan('Papan Uji', $this->kategori());
+        $customer = User::factory()->customer()->create();
+        RentalOrder::create([
+            'reference' => 'BK-PRIVAT-002', 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay(),
+        ]);
+        $admin = User::factory()->admin()->create();
+        $input = "' OR 1=1 -- ";
+        $nilai = '%'.trim($input).'%';
+        $kueri = [];
+        DB::listen(function ($query) use (&$kueri) { $kueri[] = $query; });
+
+        foreach (['katalog' => 'rental_products', 'admin' => 'rental_orders'] as $scope => $table) {
+            $kueri = [];
+            $this->actingAs($admin)->getJson(route('search.suggest', ['scope' => $scope, 'q' => $input]))
+                ->assertOk()->assertJsonPath('total', 0)->assertDontSee('BK-PRIVAT-002');
+            $cocok = collect($kueri)->first(fn ($query) => str_contains(strtolower($query->sql), $table)
+                && in_array($nilai, $query->bindings, true));
+            $this->assertNotNull($cocok, "Pola pencarian {$scope} harus menjadi binding.");
+            $this->assertStringNotContainsString(trim($input), $cocok->sql);
+            $this->assertStringContainsString('?', $cocok->sql);
+        }
     }
 
     public function test_salah_ketik_dikoreksi_dan_ditulis_terus_terang(): void

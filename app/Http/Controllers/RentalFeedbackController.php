@@ -113,8 +113,20 @@ class RentalFeedbackController extends Controller
 
         $userId = $request->user()?->id;
         $visitorKey = $userId === null ? $this->visitorKey($request) : null;
+        $orderId = (int) $share->rental_order_id;
 
-        OrderAppreciation::toggle((int) $share->rental_order_id, $request->boolean('liked'), $userId, $visitorKey);
+        DB::transaction(function () use ($orderId, $token, $request, $userId, $visitorKey) {
+            // Sama seperti share(): kunci pesanan lebih dulu. Hasil pencarian
+            // awal belum cukup: pemilik bisa mencabut atau mengganti tautan
+            // sebelum transaksi ini mendapat giliran.
+            RentalOrder::whereKey($orderId)->lockForUpdate()->firstOrFail();
+            $current = DB::table('rental_order_like_shares')
+                ->where('rental_order_id', $orderId)->where('token', $token)
+                ->lockForUpdate()->first();
+            abort_unless($current, 404);
+
+            OrderAppreciation::toggle($orderId, $request->boolean('liked'), $userId, $visitorKey);
+        }, 3);
 
         return back();
     }
