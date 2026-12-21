@@ -22,11 +22,14 @@ class RentalDemoPaymentTest extends TestCase
 
     public function test_halaman_hp_tanpa_login_mengikuti_nominal_qr_tetapi_tagihan_dari_database(): void
     {
-        [, $order, $unit] = $this->fixture();
+        [$customer, $order, $unit] = $this->fixture();
         $this->app['env'] = 'local';
+        $backPage = route('rental.orders.unit', [$order, $unit]);
+        $backUrl = $backPage.'#payment-'.$unit->id;
         $url = route('rental.payment.demo', [
             'reference' => $order->reference, 'nominal' => 30000, 'unit' => $unit->id,
             'tagihan' => 1, 'dp' => 1, 'sisa' => 1,
+            'return' => 'https://example.test/bukan-tujuan',
         ]);
 
         $this->get($url)->assertOk()
@@ -40,12 +43,18 @@ class RentalDemoPaymentTest extends TestCase
             ->assertSee('Rp 30.000')->assertSee('Rp 100.000')
             ->assertSee('Dipilih')->assertSee('Kirim konfirmasi demo')
             ->assertSee('Bukti pembayaran (opsional)')
+            ->assertSee('Kembali ke detail unit')->assertSee($backUrl)
+            ->assertSee('masuk sebagai pelanggan pemilik pesanan')
             ->assertSee('name="_token"', false)
             ->assertSee('type="hidden" name="amount" value="30000"', false)
             ->assertSee('type="hidden" name="unit" value="'.$unit->id.'"', false)
             ->assertDontSee('type="number"', false)
+            ->assertDontSee('https://example.test/bukan-tujuan')
             ->assertDontSee('Salin nominal demo');
         $this->assertDatabaseCount('rental_payments', 0);
+        $this->get($backPage)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->customer()->create())->get($backPage)->assertForbidden();
+        $this->actingAs($customer)->get($backPage)->assertOk();
     }
 
     public function test_konfirmasi_tanpa_bukti_pending_dengan_notifikasi_dan_tanpa_tautan_berkas_palsu(): void
@@ -76,6 +85,8 @@ class RentalDemoPaymentTest extends TestCase
         // Periksa redirect segera, sebelum permintaan lain menghabiskan flash.
         $this->get($sent->headers->get('Location'))->assertOk()
             ->assertSee('Pembayaran demo terkirim dan menunggu verifikasi admin. Belum lunas.')
+            ->assertSee('Kembali ke detail unit')
+            ->assertSee(route('rental.orders.unit', [$order, $unit]).'#payment-'.$unit->id)
             ->assertViewHas('sisa', 70000)
             ->assertDontSee('<form class="demo-form"', false);
 
@@ -211,7 +222,8 @@ class RentalDemoPaymentTest extends TestCase
         foreach ([$other->id, 'rusak', ['1']] as $id) {
             $this->get(route('rental.payment.demo', [
                 'reference' => $order->reference, 'nominal' => 30000, 'unit' => $id,
-            ]))->assertOk()->assertViewHas('canConfirm', false)->assertDontSee('<form', false);
+            ]))->assertOk()->assertViewHas('canConfirm', false)->assertDontSee('<form', false)
+                ->assertSee('Kembali ke daftar pesanan')->assertSee(route('rental.orders.index'));
         }
         $this->get(route('rental.payment.demo', ['reference' => 'tidak-ada', 'nominal' => 30000]))
             ->assertOk()->assertViewHas('canConfirm', false)->assertViewHas('tagihan', fn ($value) => $value === null);

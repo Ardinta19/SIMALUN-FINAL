@@ -141,9 +141,9 @@ class RentalPaymentSettingController extends Controller
         // tagihan/dp/sisa di QR lama boleh kedaluwarsa atau diedit. Halaman
         // maupun pencatatan selalu menghitung angka itu dari database.
         $unavailable = match (true) {
-            $unit === null => 'Unit pada tautan ini tidak ditemukan atau pesanan memiliki beberapa unit. Muat ulang halaman unit di laptop lalu pindai QR yang baru.',
-            $nominal === null => 'Nominal pada QR tidak valid. Pilih nominal di halaman unit lalu pindai ulang QR.',
-            $tagihan === null => 'Setujui penawaran ongkos di halaman unit terlebih dahulu, lalu pindai ulang QR.',
+            $unit === null => 'Unit pada tautan ini tidak ditemukan atau pesanan memiliki beberapa unit. Buka daftar pesanan dan pilih unit yang benar, lalu buka konfirmasi lagi.',
+            $nominal === null => 'Nominal pada tautan tidak valid. Pilih nominal di halaman unit lalu buka konfirmasi lagi.',
+            $tagihan === null => 'Setujui penawaran ongkos di halaman unit terlebih dahulu, lalu buka konfirmasi lagi.',
             ! $state->canSubmit => 'Unit ini tidak dapat menerima konfirmasi saat ini. Periksa status dan tenggat di halaman unit atau hubungi admin.',
             ! $state->hasOutstanding() => 'Tagihan sudah tertutup oleh pembayaran atau kiriman yang menunggu pemeriksaan. Jangan kirim ulang; periksa status di halaman unit.',
             default => null,
@@ -156,6 +156,12 @@ class RentalPaymentSettingController extends Controller
             'dp' => $tagihan === null ? null : DepositPolicy::minimum($tagihan),
             'sisa' => $state?->outstanding(),
             'unitId' => $unit?->id,
+            // Jangan mempercayai Referer atau parameter return dari URL. Unit
+            // sudah dicocokkan dengan referensi; halaman tujuan tetap memeriksa
+            // login dan kepemilikan seperti biasa.
+            'returnUrl' => $unit
+                ? route('rental.orders.unit', ['order' => $unit->rental_order_id, 'unit' => $unit->id]).'#payment-'.$unit->id
+                : route('rental.orders.index'),
             'unavailable' => $unavailable,
             'canConfirm' => $unavailable === null,
         ])->header('Cache-Control', 'private, no-store');
@@ -275,7 +281,7 @@ class RentalPaymentSettingController extends Controller
         $units = $query->orderBy('id')->limit(2)->get();
         if ($units->count() === 1) return $units->first();
 
-        throw ValidationException::withMessages(['payment' => 'Tautan belum menunjuk satu unit dengan pasti. Muat ulang halaman unit di laptop lalu pindai QR yang baru.']);
+        throw ValidationException::withMessages(['payment' => 'Tautan belum menunjuk satu unit dengan pasti. Buka daftar pesanan, pilih unit yang benar, lalu buka konfirmasi lagi.']);
     }
 
     public function qris(Request $request)

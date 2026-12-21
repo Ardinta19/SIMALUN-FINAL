@@ -174,3 +174,14 @@ test('tautan server memiliki fallback nominal awal dan petunjuk bila JavaScript 
     assert.match(view, /<noscript><p class="notice">Tanpa JavaScript, tautan memakai nominal sisa tagihan awal/);
     assert.match(view, /Buka konfirmasi demo di perangkat ini/);
 });
+
+test('tombol kembali berupa tautan aman yang tersedia juga sesudah form diganti pesan sukses', () => {
+    const section = landing.match(/<p><a class="demo-back"[\s\S]*?<\/a><\/p>/)?.[0];
+    assert.ok(section);
+    assert.match(section, /href="\{\{ \$returnUrl \}\}"/);
+    assert.match(section, /Kembali ke detail unit/);
+    assert.match(section, /Kembali ke daftar pesanan/);
+    assert.ok(landing.indexOf(section) > landing.indexOf('</form>'));
+    assert.doesNotMatch(section, /javascript:|history\.back|document\.referrer/);
+    assert.match(landing, /@guest<p class="demo-note">Untuk melihat pesanan, masuk sebagai pelanggan pemilik pesanan\.<\/p>@endguest/);
+});

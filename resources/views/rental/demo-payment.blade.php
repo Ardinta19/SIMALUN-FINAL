@@ -31,7 +31,8 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 .demo-form label{display:block;font-weight:700;margin:14px 0 6px}
 .demo-form input[type="file"]{width:100%;font:inherit}
 .demo-submit{border:0;border-radius:12px;background:var(--theme-brand,#85092d);color:#fff;font:inherit;font-weight:800;padding:12px 20px;cursor:pointer;min-height:44px;width:100%}
-.demo-submit:focus-visible,.demo-form input:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+.demo-back{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid var(--wine);border-radius:12px;color:var(--wine);font-weight:700;text-decoration:none}
+.demo-submit:focus-visible,.demo-back:focus-visible,.demo-form input:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
 .demo-submit:disabled{opacity:.55;cursor:not-allowed}
 .demo-card .demo-alert,.demo-card .demo-success{border:2px solid var(--wine);border-radius:14px;background:var(--paper);padding:14px 16px;margin:20px 0;text-align:left}
 .demo-alert ul{margin:8px 0;padding-left:1.2em}
@@ -103,6 +104,8 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 @endif
 @endif
 <p class="demo-note">Jangan transfer uang sungguhan. Halaman ini hanya untuk uji lokal dan tidak terhubung ke bank, dompet digital, atau Xendit.</p>
+<p><a class="demo-back" href="{{ $returnUrl }}">← {{ $unitId ? 'Kembali ke detail unit' : 'Kembali ke daftar pesanan' }}</a></p>
+@guest<p class="demo-note">Untuk melihat pesanan, masuk sebagai pelanggan pemilik pesanan.</p>@endguest
 </section>
 </main>
 @include('layouts.component._form_controls')
