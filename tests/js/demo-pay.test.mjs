@@ -7,7 +7,7 @@ const source = readFileSync('public/js/berkah-demo-pay.js', 'utf8');
 
 function setup() {
     const dom = new JSDOM(`<!doctype html>
-        <div data-demo-pay data-demo-reference="BK-261221-001" data-demo-payable="90000" data-demo-remaining="90000">
+        <div data-demo-pay data-demo-base="https://demo.example.test/" data-demo-reference="BK-261221-001" data-demo-payable="90000" data-demo-dp="27000" data-demo-remaining="90000">
             <p class="bk-demo-pay__actions">
                 <button type="button" data-demo-amount="27000" aria-pressed="false">DP minimum</button>
                 <button type="button" data-demo-amount="90000" aria-pressed="true">Pelunasan sisa</button>
@@ -43,32 +43,42 @@ test('isi QR demo menyebut referensi pesanan dan nominal berformat rupiah', () =
     assert.equal(api.formatRupiah(1000000), '1.000.000');
 });
 
+test('isi QR demo kini tautan halaman pembayaran demo dengan nominal terpilih', () => {
+    const { window } = setup();
+    const api = window.BerkahDemoPay;
+    const url = api.buildUrl({
+        base: 'https://demo.example.test/',
+        reference: 'BK-261221-002', amount: 27000, payable: 90000, dp: 27000, remaining: 90000,
+    });
+
+    assert.equal(url, 'https://demo.example.test/pembayaran-demo/BK-261221-002?nominal=27000&tagihan=90000&dp=27000&sisa=90000');
+});
+
 test('QR awal mengikuti sisa tagihan, lalu berubah mengikuti DP dan nominal ketikan', () => {
     const { dom, window, renders } = setup();
     const qrBox = window.document.querySelector('[data-demo-qr]');
     const input = window.document.getElementById('payment-amount');
 
-    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 90\.000/);
-    assert.match(qrBox.dataset.qrText, /BK-261221-001/);
+    assert.equal(qrBox.dataset.qrText, 'https://demo.example.test/pembayaran-demo/BK-261221-001?nominal=90000&tagihan=90000&dp=27000&sisa=90000');
     assert.equal(renders.length, 1);
 
     window.document.querySelector('[data-demo-amount="27000"]').dispatchEvent(
         new window.MouseEvent('click', { bubbles: true }),
     );
     assert.equal(input.value, '27000');
-    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 27\.000/);
+    assert.match(qrBox.dataset.qrText, /nominal=27000/);
     assert.equal(window.document.querySelector('[data-demo-amount-label]').textContent, 'Rp 27.000');
 
     input.value = '50000';
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
-    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 50\.000/);
+    assert.match(qrBox.dataset.qrText, /nominal=50000/);
 
     // Nominal kosong tidak menggambar QR baru; QR terakhir tetap utuh.
     const before = renders.length;
     input.value = '';
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
     assert.equal(renders.length, before);
-    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 50\.000/);
+    assert.match(qrBox.dataset.qrText, /nominal=50000/);
 
     dom.window.close();
 });

@@ -43,6 +43,11 @@ Route::get('/sitemap.xml', [RentalCatalogController::class, 'sitemap'])->name('s
 // robots.txt disusun per permintaan supaya direktif `Sitemap:` memakai
 // domain yang sedang berjalan, bukan tebakan dari berkas statis.
 Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
+// Lembar pembayaran demo dari hasil pindaian QR: hanya tampilan baca-saja
+// (referensi + nominal), tanpa login dan tanpa aksi uang. Controller tetap
+// menolak di luar local/testing supaya alamat ini tidak pernah terbuka di
+// server sungguhan; nominalnya hanya keterangan demo, bukan tagihan resmi.
+Route::get('/pembayaran-demo/{reference}', [RentalPaymentSettingController::class, 'demoPayment'])->middleware('throttle:60,1,bk-demo-pay:')->name('rental.payment.demo');
 // Prefix throttle memisahkan kuota antar fitur: misalnya polling tidak boleh
 // menghabiskan batas checkout atau login. Rute tulis keranjang berbagi kuota.
 // Saran saat mengetik di kotak pencarian katalog dan pesanan pelanggan.

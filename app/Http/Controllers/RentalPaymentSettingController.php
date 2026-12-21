@@ -98,6 +98,35 @@ class RentalPaymentSettingController extends Controller
 
         return back()->with('success', 'QRIS demo lokal dipasang. Ini hanya untuk uji lokal, bukan pembayaran sungguhan.');
     }
+    /**
+     * Halaman baca-saja dari hasil pindaian QR demo, khusus local/testing.
+     *
+     * QR demo berisi tautan ke sini (bukan teks biasa) supaya kamera HP
+     * membuka lembar pembayaran yang tampilannya penuh: merchant demo,
+     * referensi pesanan, nominal pada QR, DP minimum, dan pelunasan sisa.
+     * Halaman ini tidak menerima pembayaran dan tidak mengubah data apa pun;
+     * nominal dari tautan hanya keterangan demo. Pencatatan uang tetap lewat
+     * formulir Kirim bukti pada halaman unit dan verifikasi admin.
+     */
+    public function demoPayment(Request $request, string $reference)
+    {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
+        $amount = static fn (string $key): ?int => ($value = (int) $request->query($key)) > 0
+            ? min($value, 100000000)
+            : null;
+
+        $tagihan = $amount('tagihan');
+        $nominal = $amount('nominal') ?? $amount('sisa') ?? $tagihan;
+
+        return view('rental.demo-payment', [
+            'reference' => mb_substr(trim($reference), 0, 64),
+            'nominal' => $nominal,
+            'tagihan' => $tagihan,
+            'dp' => $amount('dp'),
+            'sisa' => $amount('sisa'),
+        ]);
+    }
     public function qris(Request $request)
     {
         abort_unless(in_array($request->user()->role, ['admin', 'customer'], true), 403);

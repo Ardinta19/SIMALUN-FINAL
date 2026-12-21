@@ -29,7 +29,26 @@
         'Kode ini hanya menampilkan petunjuk demo. Pembayaran demo dicatat lewat formulir Kirim bukti pada halaman unit dan diverifikasi admin. Jangan transfer uang sungguhan.',
     ].join('\n');
 
-    const api = { buildText, formatRupiah, parseAmount };
+    /*
+     * Isi QR sekarang tautan, bukan teks: kamera HP menawarkan membuka
+     * tautan itu sebagai halaman berpenampilan penuh (bukan blok teks).
+     * Tautannya menunjuk alamat situs yang sedang aktif (`APP_URL` server),
+     * jadi agar bisa dibuka dari jaringan mana pun alamat itu harus alamat
+     * publik/tunnel yang sedang berjalan — bukan localhost. Halaman tujuan
+     * hanya menampilkan referensi dan nominal, tanpa login dan tanpa aksi.
+     */
+    const buildUrl = ({ base, reference, amount, payable, dp, remaining }) => {
+        const root = String(base || '').replace(/\/+$/, '');
+        const params = new URLSearchParams();
+        if (parseAmount(amount)) params.set('nominal', String(parseAmount(amount)));
+        if (parseAmount(payable)) params.set('tagihan', String(parseAmount(payable)));
+        if (parseAmount(dp)) params.set('dp', String(parseAmount(dp)));
+        if (parseAmount(remaining)) params.set('sisa', String(parseAmount(remaining)));
+
+        return `${root}/pembayaran-demo/${encodeURIComponent(reference || '-')}${params.toString() ? `?${params}` : ''}`;
+    };
+
+    const api = { buildText, buildUrl, formatRupiah, parseAmount };
 
     if (typeof window !== 'undefined') {
         window.BerkahDemoPay = api;
@@ -74,7 +93,16 @@
             renderedFor = amount;
             qrBox.innerHTML = '';
             new window.QRCode(qrBox, {
-                text: buildText({ reference, amount }),
+                text: root.dataset.demoBase
+                    ? buildUrl({
+                        base: root.dataset.demoBase,
+                        reference,
+                        amount,
+                        payable: parseAmount(root.dataset.demoPayable),
+                        dp: parseAmount(root.dataset.demoDp),
+                        remaining: parseAmount(root.dataset.demoRemaining),
+                    })
+                    : buildText({ reference, amount }),
                 width: 256,
                 height: 256,
                 colorDark: '#2a1219',
