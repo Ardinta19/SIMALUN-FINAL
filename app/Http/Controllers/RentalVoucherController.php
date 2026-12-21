@@ -60,18 +60,20 @@ class RentalVoucherController extends Controller
      */
     public function destroy(Voucher $voucher)
     {
-        if ($voucher->rentalUsages()->exists()) {
-            throw ValidationException::withMessages([
-                'voucher' => 'Voucher ini sudah dipakai pesanan, jadi catatan pemakaiannya tidak boleh hilang. Nonaktifkan saja agar tidak bisa dipakai lagi.',
-            ]);
-        }
-
         DB::transaction(function () use ($voucher) {
+            // Checkout juga mengunci voucher sebelum mencatat pemakaian.
+            // Baca pemakaian setelah kunci dengan locking read agar hasilnya
+            // bukan snapshot lama pada MySQL REPEATABLE READ.
             $locked = Voucher::lockForUpdate()->findOrFail($voucher->id);
+            if ($locked->rentalUsages()->lockForUpdate()->first(['id']) !== null) {
+                throw ValidationException::withMessages([
+                    'voucher' => 'Voucher ini sudah dipakai pesanan, jadi catatan pemakaiannya tidak boleh hilang. Nonaktifkan saja agar tidak bisa dipakai lagi.',
+                ]);
+            }
             $before = $this->snapshot($locked);
             $locked->delete();
             Audit::log('rental.voucher.delete', null, before: $before, summary: 'Voucher dihapus: '.$before['code']);
-        });
+        }, 3);
 
         return back()->with('success', 'Voucher '.$voucher->code.' dihapus.');
     }

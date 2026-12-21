@@ -307,7 +307,7 @@ class RentalOrderController extends Controller
                 if ($voucherCode !== '') {
                     $voucher = Voucher::where('code', $voucherCode)->lockForUpdate()->first();
                     if (! $voucher) throw ValidationException::withMessages(['voucher_code' => 'Kode voucher tidak dikenal.']);
-                    $problem = $vouchers->problem($voucher, $request->user(), $rentalBase);
+                    $problem = $vouchers->problem($voucher, $request->user(), $rentalBase, lockUsage: true);
                     if ($problem !== null) throw ValidationException::withMessages(['voucher_code' => $problem]);
                     $discount = $vouchers->discountFor($voucher, $rentalBase);
                 }

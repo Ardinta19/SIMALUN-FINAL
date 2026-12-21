@@ -47,8 +47,11 @@ class RentalVouchers
      * Periksa apakah voucher boleh dipakai pelanggan ini untuk basis belanja
      * tertentu. Mengembalikan pesan galat, atau null bila layak.
      */
-    public function problem(Voucher $voucher, User $customer, int $base): ?string
+    public function problem(Voucher $voucher, User $customer, int $base, bool $lockUsage = false): ?string
     {
+        if ($lockUsage && DB::transactionLevel() < 1) {
+            throw new \LogicException('Pemeriksaan pemakaian terkunci memerlukan transaksi dan kunci voucher.');
+        }
         if (! $voucher->is_active) {
             return 'Voucher sedang tidak aktif.';
         }
@@ -65,7 +68,17 @@ class RentalVouchers
             return 'Kuota voucher sudah habis.';
         }
 
-        $perCustomer = $voucher->remainingUsesFor($customer->id);
+        // Di checkout voucher sudah terkunci, tetapi transaksi mungkin sudah
+        // memiliki snapshot lama. Gunakan current/locking read untuk riwayat
+        // pelanggan; pemeriksaan estimasi di luar transaksi tetap read-only.
+        if ($lockUsage && $voucher->per_customer_limit !== null) {
+            $limit = (int) $voucher->per_customer_limit;
+            $used = $voucher->rentalUsages()->where('customer_id', $customer->id)
+                ->limit($limit)->lockForUpdate()->get(['id'])->count();
+            $perCustomer = max(0, $limit - $used);
+        } else {
+            $perCustomer = $voucher->remainingUsesFor($customer->id);
+        }
         if ($perCustomer !== null && $perCustomer < 1) {
             return $voucher->per_customer_limit === 1
                 ? 'Kamu sudah memakai voucher ini. Setiap pelanggan hanya dapat memakainya sekali.'

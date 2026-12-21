@@ -124,6 +124,27 @@ class RentalVoucherTest extends TestCase
         ]);
     }
 
+    public function test_riwayat_voucher_yang_sudah_dipakai_tetap_ada_saat_admin_mencoba_menghapus(): void
+    {
+        $product = $this->product();
+        $customer = $this->customer();
+        $voucher = $this->voucher();
+        $this->actingAs($customer)->post(route('cart.store', $product), ['quantity' => 1]);
+        $this->post(route('rental.checkout.store'), [
+            'units' => $this->checkoutPayload((array) session('rental_cart')),
+            'terms' => '1', 'voucher_code' => 'WISUDA10',
+        ])->assertSessionHasNoErrors();
+        $order = RentalOrder::firstOrFail();
+
+        $this->actingAs($this->admin())->from(route('admin.rental.vouchers.index'))
+            ->delete(route('admin.rental.vouchers.destroy', $voucher))->assertSessionHasErrors('voucher');
+        $this->assertDatabaseHas('vouchers', ['id' => $voucher->id]);
+        $this->assertDatabaseHas('rental_voucher_usages', [
+            'voucher_id' => $voucher->id, 'rental_order_id' => $order->id, 'customer_id' => $customer->id,
+        ]);
+        $this->assertSame($voucher->id, (int) $order->fresh()->voucher_id);
+    }
+
     public function test_checkout_tanpa_voucher_tetap_menghasilkan_tagihan_penuh(): void
     {
         $product = $this->product();
