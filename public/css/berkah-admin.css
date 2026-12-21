@@ -315,13 +315,12 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
 .adm-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .26); border-radius: 99px; }
 .adm-sidebar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .4); }
 
-/* Kepala lengket: merek selalu terlihat walau menu digulir. Latarnya gradien
-   ke transparan supaya tidak terbaca sebagai kotak terpisah dari kaca. */
+/* Kepala lengket harus menutupi teks menu yang bergulir di belakangnya. */
 .adm-sidebar__head {
     position: sticky; top: -14px; z-index: 3;
     display: flex; align-items: center; gap: 8px;
     margin: -14px -12px 0; padding: 14px 12px 12px;
-    background: linear-gradient(180deg, #4a041c 0%, rgba(74, 4, 28, .92) 62%, rgba(74, 4, 28, 0) 100%);
+    background: #4a041c;
 }
 .adm-sidebar__head .adm-brand { flex: 1 1 auto; min-width: 0; }
 
@@ -438,7 +437,7 @@ html[data-theme="dark"] .adm-app :is(.adm-btn--ghost, .adm-btn--quiet):hover {
     position: sticky; bottom: 0; z-index: 3;
     display: flex; align-items: center; gap: 10px;
     margin: 6px -12px 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(0deg, #300211 0%, rgba(48, 2, 17, .94) 66%, rgba(48, 2, 17, 0) 100%);
+    background: #300211;
     border-top: 1px solid rgba(255, 255, 255, .1);
 }
 .adm-avatar {
@@ -1955,10 +1954,8 @@ body.adm-layer-open { overflow: hidden; }
     .adm-crumbs__sep { display: none; }
     .adm-crumbs strong { font-size: var(--adm-fs-xs); }
     .adm-topbar { min-height: 58px; padding: 8px 12px; gap: 10px; }
-    /* Kartu yang menggulir di bawah topbar sempat tembus pandang dan membuat
-       judulnya terbaca samar di belakang remah roti; di ponsel topbar dibuat
-       hampir pekat. */
-    .adm-topbar { background: color-mix(in srgb, var(--adm-surface) 97%, transparent); }
+    /* Topbar menutupi konten yang lewat di bawahnya pada kedua tema. */
+    .adm-topbar { background: var(--adm-surface); }
     .adm-iconbtn { width: 36px; height: 36px; border-radius: var(--adm-r-sm); }
     .adm-iconbtn svg { width: 17px; height: 17px; }
     .adm-topbar__menu { width: 38px; height: 38px; }
@@ -2953,7 +2950,9 @@ html[data-theme="dark"] .adm-app {
         -webkit-overflow-scrolling: touch;
     }
     .adm-chipbar > * { flex: none; }
-    .adm-chipbar__label { position: sticky; left: 0; background: var(--adm-cream); padding-right: 6px; }
+    /* Label mengikuti urutan chip; sticky di tengah daftar menimpa teks
+       chip yang lain saat digeser. */
+    .adm-chipbar__label { position: static; flex: 0 0 auto; white-space: nowrap; }
     /* Wadah bergulir memotong cincin fokus 3 px di tepi atas/bawah; cincin
        dipindah ke dalam chip supaya pilihan yang sedang difokuskan tetap
        terlihat saat digeser dengan papan ketik. */
