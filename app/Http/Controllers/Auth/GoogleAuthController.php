@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\LocalGoogleCallback;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,11 +36,16 @@ class GoogleAuthController extends Controller
      */
     public function redirect()
     {
-        request()->session()->forget('google_link_pending');
+        $request = request();
+        $request->session()->forget(['google_link_pending', 'google_local_callback']);
+        $callback = $this->localCallback($request);
+        $provider = Socialite::driver('google');
+        if ($callback !== null) {
+            $request->session()->put('google_local_callback', $callback);
+            $provider->redirectUrl($callback);
+        }
 
-        return Socialite::driver('google')
-            ->scopes(['openid', 'profile', 'email'])
-            ->redirect();
+        return $provider->scopes(['openid', 'profile', 'email'])->redirect();
     }
 
     /**
@@ -47,8 +53,18 @@ class GoogleAuthController extends Controller
      */
     public function callback()
     {
+        $request = request();
+        $callback = $this->localCallback($request);
         try {
-            $googleUser = Socialite::driver('google')->user();
+            if ($callback !== null) {
+                $expected = $request->session()->pull('google_local_callback');
+                if (! is_string($expected) || ! hash_equals($expected, $callback)) {
+                    throw new InvalidStateException;
+                }
+            }
+            $provider = Socialite::driver('google');
+            if ($callback !== null) $provider->redirectUrl($callback);
+            $googleUser = $provider->user();
         } catch (InvalidStateException) {
             // Jangan melewati pemeriksaan state: sesi dan callback harus cocok.
             return redirect()->route('login')->withErrors([
@@ -134,6 +150,23 @@ class GoogleAuthController extends Controller
         request()->session()->regenerate();
 
         return $this->redirectByRole($user->role);
+    }
+
+    /** Dua asal yang dikonfigurasi secara eksplisit, hanya bila opt-in lokal. */
+    private function localCallback(Request $request): ?string
+    {
+        if (! app()->environment(['local', 'testing']) || ! config('services.google.local_dual_origin', false)) {
+            return null;
+        }
+
+        $callback = LocalGoogleCallback::resolve(
+            $request,
+            (string) config('app.url'),
+            (string) config('services.google.local_loopback_callback'),
+        );
+        abort_if($callback === null, 404);
+
+        return $callback;
     }
 
     /** Halaman ini hanya tersedia sesudah callback Google yang sah. */

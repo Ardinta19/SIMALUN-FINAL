@@ -25,6 +25,8 @@
              yang memeriksa alamat tertentu menyetel `config(['app.url' => …])`
              atau `forceRootUrl()` sendiri. -->
         <env name="APP_URL" value="http://localhost" force="true"/>
+        <!-- Mode callback ganda hanya aktif pada tes yang secara eksplisit mengaturnya. -->
+        <env name="GOOGLE_LOCAL_DUAL_ORIGIN" value="false" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <!--

@@ -39,6 +39,9 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+        // Opt-in untuk salinan lokal dengan tunnel HTTPS dan loopback HTTP.
+        'local_dual_origin' => env('GOOGLE_LOCAL_DUAL_ORIGIN', false),
+        'local_loopback_callback' => env('GOOGLE_LOCAL_LOOPBACK_CALLBACK', 'http://127.0.0.1:8000/auth/google/callback'),
     ],
 
 ];
