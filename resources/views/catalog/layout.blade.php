@@ -158,6 +158,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <script src="{{ $asset('js/berkah-cart-live.js') }}" defer></script>
 {{-- Harga di kartu katalog dan halaman detail mengikuti jumlah unit. --}}
 <script src="{{ $asset('js/berkah-price.js') }}" defer></script>
+{{-- QR demo lokal mengikuti nominal pada lembar bayar demo (halaman unit);
+     kedua skrip berhenti sendiri bila elemennya tidak ada. --}}
+<script src="{{ $asset('vendor/qrcodejs/qrcode.min.js') }}" defer></script>
+<script src="{{ $asset('js/berkah-demo-pay.js') }}" defer></script>
 @include('layouts.component._form_controls')
 @include('layouts.component._ui_kit')
 {{-- Pembaruan tanpa muat ulang halaman: lonceng, pita kabar, dan potongan

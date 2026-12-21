@@ -52,7 +52,7 @@ dialog.bk-filter-sheet{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px
 .bk-filter-sheet .bk-dialog-head button{width:40px;height:40px;border:1px solid var(--bk-line);border-radius:999px;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--bk-wine)}
 .bk-filter-sheet [data-filter-form]{margin-top:2px}
 .bk-filter-sheet [data-filter-form]>.row:first-of-type{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
-.bk-filter-sheet .row label{font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin:16px 0 7px}
+.bk-filter-sheet .row label{font-size:var(--bk-fs-2xs);font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin:16px 0 7px}
 .bk-filter-sheet #catalog-search{padding-left:44px}
 .bk-filter-search__icon{position:absolute;left:14px;top:55px;transform:translateY(-50%);display:inline-flex;color:#9a7280;pointer-events:none;z-index:1}
 .bk-filter-sheet .bk-search__scope{font-size:.78rem}
@@ -562,6 +562,34 @@ html:not(.bk-enhanced) .bk-header-space{height:auto!important;min-height:0;paddi
     font-size: var(--bk-fs-xs);
     font-weight: 800;
     letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.bk-demo-pay__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bk-space-2);
+}
+
+.bk-demo-pay__amount-opt.is-active,
+.bk-demo-pay__amount-opt[aria-pressed="true"] {
+    outline: 2px solid var(--bk-wine);
+    outline-offset: 2px;
+}
+
+/* QR hasil gambar ulang tetap di atas bidang putih tenang supaya mudah
+   dipindai, termasuk gambar statis cadangan saat JavaScript tidak berjalan. */
+.bk-demo-pay__qr {
+    padding: var(--bk-space-3);
+    background: #ffffff;
+}
+
+.bk-demo-pay__qr canvas,
+.bk-demo-pay__qr img {
+    display: block;
+    width: min(256px, 100%);
+    height: auto;
+    margin: var(--bk-space-4) auto;
 }
 
 .bk-demo-pay ol {

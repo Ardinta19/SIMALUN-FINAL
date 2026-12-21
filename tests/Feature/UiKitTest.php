@@ -1073,7 +1073,7 @@ class UiKitTest extends TestCase
     {
         // Tautan aksi tidak boleh tampil sebagai tautan bawaan peramban.
         $expectations = [
-            'catalog/index.blade.php' => ['class="btn secondary" href="{{ route(\'welcome\') }}">Hapus filter'],
+            'catalog/index.blade.php' => ['class="btn secondary" href="{{ route(\'welcome\') }}">@include(\'layouts.component._icon\', [\'name\' => \'refresh\', \'size\' => 20]) Hapus filter'],
             'catalog/show.blade.php' => ['class="btn secondary" href="{{ route(\'catalog.show\', $product) }}">Hapus tanggal'],
             'rental/admin.blade.php' => ['class="btn secondary"'],
             'rental/schedule.blade.php' => ['class="btn secondary"'],

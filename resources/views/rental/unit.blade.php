@@ -136,18 +136,28 @@
 <details class="unit-section" id="payment-{{ $unit->id }}" @if(($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable) || $errors->hasAny(['amount', 'proof', 'payment'])) open @endif><summary>Pembayaran</summary><p>Batas pelunasan: {{ $unit->plannedPaymentDeadline()->format('d/m/Y H:i') }} WIB. Bukti yang dikirim tepat waktu dapat menahan pembatalan sambil menunggu verifikasi. Bila tenggat terlewati, bukti masih dapat dikirim sampai {{ $bayar->graceDeadlineBatas->format('d/m/Y H:i') }} WIB untuk melanjutkan unit.</p>@if($bayar->canSubmit && $bayar->payable !== null && $bayar->netPaid + $bayar->pendingAmount < $bayar->payable)
 @php
     $qrisDemo = $paymentSettings?->isDemoQris() ?? false;
+    $qrisPayable = $bayar->payable;
     $qrisSisa = $bayar->payable !== null ? max(0, $bayar->payable - $bayar->netPaid - $bayar->pendingAmount) : null;
+    $qrisDpMinimum = $bayar->payable !== null ? \App\Support\DepositPolicy::minimum($bayar->payable) : null;
+    $orderReference = $order->reference;
 @endphp
 <h3>{{ $qrisDemo ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
 @if($paymentSettings?->qris_path && $qrisDemo)
-<div class="bk-demo-pay">
-<p><span class="bk-demo-pay__badge">DEMO LOKAL</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
+<div class="bk-demo-pay" data-demo-pay data-demo-reference="{{ $orderReference }}" data-demo-payable="{{ $qrisPayable }}" data-demo-remaining="{{ $qrisSisa }}">
+<p><span class="bk-demo-pay__badge">Demo lokal</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
 <p>Merchant demo: Berkah Kreatif · Pesanan {{ $order->reference }}</p>
-<img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS demo lokal Berkah Kreatif, bukan pembayaran sungguhan" loading="lazy" decoding="async" width="320" height="320">
-@if($qrisSisa !== null)<p>Sisa tagihan demo: <strong>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong></p>@endif
+@if($qrisSisa !== null)
+<p>Pilih nominal demo. QR di bawah selalu mengikuti nominal yang dipilih atau yang kamu ketik pada langkah 2, jadi order dan nominal yang berbeda menghasilkan QR yang berbeda.</p>
+<p class="bk-demo-pay__actions">
+<button type="button" class="btn secondary bk-demo-pay__amount-opt" data-demo-amount="{{ $qrisDpMinimum }}" aria-pressed="false">DP minimum · Rp {{ number_format($qrisDpMinimum, 0, ',', '.') }}</button>
+<button type="button" class="btn secondary bk-demo-pay__amount-opt" data-demo-amount="{{ $qrisSisa }}" aria-pressed="true">Pelunasan sisa · Rp {{ number_format($qrisSisa, 0, ',', '.') }}</button>
+</p>
+@endif
+<div class="bk-demo-pay__qr" data-demo-qr><img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS demo lokal Berkah Kreatif, bukan pembayaran sungguhan" loading="lazy" decoding="async" width="320" height="320"></div>
+@if($qrisSisa !== null)<p>Nominal demo pada QR: <strong data-demo-amount-label>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong> · Sisa tagihan demo: <strong>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong></p>@endif
 <ol>
-<li>Pindai QR demo hanya untuk melihat tampilannya. Aplikasi pembayaran tidak akan memindahkan uang sungguhan dari kode ini.</li>
-<li>Isi nominal demo pada langkah 2 di bawah, lalu unggah bukti demo yang jelas untuk keperluan uji.</li>
+<li>Pindai QR demo hanya untuk melihat tampilannya dan memeriksa referensi pesanan serta nominalnya. Aplikasi pembayaran tidak akan memindahkan uang sungguhan dari kode ini.</li>
+<li>Samakan nominal pada langkah 2 di bawah dengan nominal yang tampil pada QR, lalu unggah bukti demo yang jelas untuk keperluan uji.</li>
 <li>Admin memeriksa bukti tersebut. Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.</li>
 </ol>
 <p class="muted">Jangan transfer uang sungguhan. QR ini tidak terhubung ke bank, e-wallet, atau Xendit.</p>

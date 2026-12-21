@@ -92,13 +92,21 @@ class RentalPaymentSettingsTest extends TestCase
 
         // Halaman unit pelanggan menampilkan lembar bayar demo yang jujur,
         // sambil tetap menyisakan langkah nominal + bukti untuk diverifikasi.
-        $this->actingAs($customer)->get(route('rental.orders.unit', [$order, $unit]))
-            ->assertOk()
+        $response = $this->actingAs($customer)->get(route('rental.orders.unit', [$order, $unit]));
+        $response->assertOk()
             ->assertSee('QRIS Demo — Bukan pembayaran sungguhan')
-            ->assertSee('DEMO LOKAL')
+            ->assertSee('Demo lokal')
             ->assertSee('Merchant demo: Berkah Kreatif')
             ->assertSee('Pembayaran demo (QRIS demo lokal)')
             ->assertSee('tidak akan memindahkan uang sungguhan')
-            ->assertSee('Kirim bukti pembayaran');
+            ->assertSee('Kirim bukti pembayaran')
+            ->assertSee('data-demo-pay', false)
+            ->assertSee('data-demo-qr', false)
+            ->assertSee('data-demo-amount-label', false)
+            ->assertSee('DP minimum · Rp 100')
+            ->assertSee('Pelunasan sisa · Rp 100');
+        // Referensi order ikut terbawa ke lembar demo sehingga QR yang
+        // digambar skrip untuk order ini berbeda dari order lain.
+        $this->assertStringContainsString('data-demo-reference="'.$order->reference.'"', $response->getContent());
     }
 }

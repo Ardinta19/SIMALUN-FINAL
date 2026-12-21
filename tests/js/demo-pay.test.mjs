@@ -1,0 +1,74 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const source = readFileSync('public/js/berkah-demo-pay.js', 'utf8');
+
+function setup() {
+    const dom = new JSDOM(`<!doctype html>
+        <div data-demo-pay data-demo-reference="BK-261221-001" data-demo-payable="90000" data-demo-remaining="90000">
+            <p class="bk-demo-pay__actions">
+                <button type="button" data-demo-amount="27000" aria-pressed="false">DP minimum</button>
+                <button type="button" data-demo-amount="90000" aria-pressed="true">Pelunasan sisa</button>
+            </p>
+            <div data-demo-qr><img alt="cadangan statis"></div>
+            <p>Nominal demo pada QR: <strong data-demo-amount-label>Rp 90.000</strong></p>
+        </div>
+        <input id="payment-amount" type="number" value="">`, {
+        url: 'https://example.test/unit', runScripts: 'outside-only',
+    });
+    const { window } = dom;
+    const renders = [];
+    window.QRCode = class FakeQRCode {
+        constructor(element, options) {
+            renders.push(options);
+            element.dataset.qrText = options.text;
+            element.innerHTML = '<canvas></canvas>';
+        }
+    };
+    window.QRCode.CorrectLevel = { M: 'M' };
+    window.eval(source);
+    return { dom, window, renders };
+}
+
+test('isi QR demo menyebut referensi pesanan dan nominal berformat rupiah', () => {
+    const { window } = setup();
+    const api = window.BerkahDemoPay;
+    const text = api.buildText({ reference: 'BK-261221-002', amount: 27000 });
+
+    assert.match(text, /SIBERKAH DEMO - BUKAN PEMBAYARAN SUNGGUHAN/);
+    assert.match(text, /Referensi pesanan demo: BK-261221-002/);
+    assert.match(text, /Nominal demo: Rp 27\.000/);
+    assert.equal(api.formatRupiah(1000000), '1.000.000');
+});
+
+test('QR awal mengikuti sisa tagihan, lalu berubah mengikuti DP dan nominal ketikan', () => {
+    const { dom, window, renders } = setup();
+    const qrBox = window.document.querySelector('[data-demo-qr]');
+    const input = window.document.getElementById('payment-amount');
+
+    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 90\.000/);
+    assert.match(qrBox.dataset.qrText, /BK-261221-001/);
+    assert.equal(renders.length, 1);
+
+    window.document.querySelector('[data-demo-amount="27000"]').dispatchEvent(
+        new window.MouseEvent('click', { bubbles: true }),
+    );
+    assert.equal(input.value, '27000');
+    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 27\.000/);
+    assert.equal(window.document.querySelector('[data-demo-amount-label]').textContent, 'Rp 27.000');
+
+    input.value = '50000';
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 50\.000/);
+
+    // Nominal kosong tidak menggambar QR baru; QR terakhir tetap utuh.
+    const before = renders.length;
+    input.value = '';
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(renders.length, before);
+    assert.match(qrBox.dataset.qrText, /Nominal demo: Rp 50\.000/);
+
+    dom.window.close();
+});

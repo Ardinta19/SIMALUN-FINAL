@@ -48,5 +48,21 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Gerbang Xendit test dipaku tertutup di sini: salinan uji lokal
+             boleh menyalakan sakelarnya di `.env` untuk sesi tunnel sungguhan,
+             tetapi nilai itu tidak boleh bocor ke suite. Tes yang memang
+             memeriksa jalur aktif menyalakan konfigurasi sendiri lewat
+             `config([...])`. Tanpa paku ini, hasil suite bergantung pada
+             `.env` mesin yang menjalankannya. -->
+        <env name="XENDIT_TEST_CUSTOMER_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_RESERVATION_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_DISPATCH_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_WEBHOOK_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_WORKER_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_BOOKING_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_BOOKING_WORKER_ENABLED" value="false" force="true"/>
+        <env name="XENDIT_TEST_BUSINESS_ID" value="" force="true"/>
+        <env name="XENDIT_TEST_SECRET_KEY" value="" force="true"/>
+        <env name="XENDIT_TEST_CALLBACK_TOKEN" value="" force="true"/>
     </php>
 </phpunit>
