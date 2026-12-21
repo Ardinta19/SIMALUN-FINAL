@@ -6,7 +6,7 @@ use App\Models\RentalCategory;
 use App\Models\RentalOrder;
 use App\Models\RentalProduct;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use App\Models\RentalPaymentSetting;
@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 class RentalPaymentSettingsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     public function test_admin_can_set_payment_instructions_visible_to_owner_with_wib_deadline(): void
     {
@@ -86,8 +86,18 @@ class RentalPaymentSettingsTest extends TestCase
         $this->actingAs($admin)->post($demoUrl)->assertSessionHasNoErrors();
 
         $setting = RentalPaymentSetting::findOrFail(1);
-        $this->assertSame('rental-qris/qris-demo-siberkah.png', $setting->qris_path);
+        $firstPath = $setting->qris_path;
+        $this->assertSame(RentalPaymentSetting::DEMO_QRIS_BASENAME, basename($firstPath));
         $this->assertTrue($setting->isDemoQris());
+        Storage::disk('local')->assertExists($firstPath);
+
+        // Pemasangan ulang tidak boleh memakai berkas yang sama: pemulihan
+        // transaksi lain harus dapat membersihkan berkasnya sendiri saja.
+        $this->post($demoUrl)->assertSessionHasNoErrors();
+        $setting = RentalPaymentSetting::findOrFail(1);
+        $this->assertNotSame($firstPath, $setting->qris_path);
+        $this->assertTrue($setting->isDemoQris());
+        Storage::disk('local')->assertMissing($firstPath);
         Storage::disk('local')->assertExists($setting->qris_path);
 
         // Halaman unit pelanggan menampilkan lembar bayar demo yang jujur,

@@ -76,8 +76,10 @@ class RentalPaymentSettingController extends Controller
         $sumber = public_path('images/'.RentalPaymentSetting::DEMO_QRIS_BASENAME);
         abort_unless(is_file($sumber), 404);
 
-        $path = 'rental-qris/'.RentalPaymentSetting::DEMO_QRIS_BASENAME;
-        $previousPath = RentalPaymentSetting::find(1)?->qris_path;
+        // Setiap pemasangan mempunyai berkas sendiri. Jika dua admin memasang
+        // atau mengganti QR bersamaan, rollback/pembersihan satu permintaan
+        // tidak boleh menghapus berkas yang dipakai permintaan lain.
+        $path = 'rental-qris/'.Str::uuid().'/'.RentalPaymentSetting::DEMO_QRIS_BASENAME;
 
         $isi = file_get_contents($sumber);
         if ($isi === false || ! Storage::disk('local')->put($path, $isi)) {
@@ -96,9 +98,7 @@ class RentalPaymentSettingController extends Controller
                 return $oldPath;
             }, 3);
         } catch (\Throwable $e) {
-            if ($previousPath !== $path) {
-                Storage::disk('local')->delete($path);
-            }
+            Storage::disk('local')->delete($path);
             throw $e;
         }
 
