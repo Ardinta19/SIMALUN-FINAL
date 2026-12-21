@@ -157,6 +157,9 @@
 @endphp
 <h3>{{ $qrisDemo ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
 @if($paymentSettings?->qris_path && $qrisDemo)
+@if(config('rental_demo.secure_links') && app()->environment(['local', 'testing']))
+@include('rental.unit._secure_demo_payment')
+@else
 <div class="bk-demo-pay" data-demo-pay data-demo-base="{{ $appBase }}" data-demo-reference="{{ $orderReference }}" data-demo-unit="{{ $unit->id }}" data-demo-payable="{{ $qrisPayable }}" data-demo-dp="{{ $qrisDpMinimum }}" data-demo-remaining="{{ $qrisSisa }}">
 <p><span class="bk-demo-pay__badge">Demo lokal</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
 <p>Merchant demo: Berkah Kreatif · Pesanan {{ $order->reference }}</p>
@@ -179,6 +182,7 @@
 </ol>
 <p class="muted">Jangan transfer uang sungguhan. QR ini tidak terhubung ke bank, e-wallet, atau Xendit. Tautannya mengikuti alamat situs yang sedang aktif, jadi tautan dapat dibuka dari jaringan mana pun hanya selama alamat publik atau tunnel itu sedang berjalan.</p>
 </div>
+@endif
 @elseif($paymentSettings?->qris_path)<p>Pindai QRIS berikut melalui aplikasi pembayaran kamu. Pastikan nama penerima benar. Simpan bukti untuk dikirim pada unit ini.</p><img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS Berkah Kreatif" loading="lazy" decoding="async" width="320" height="320">@else<p class="notice">QRIS belum tersedia. Hubungi admin sebelum melakukan pembayaran.</p>@endif
 @php
     // Nomor khusus pembayaran didahulukan; bila admin belum mengisinya, nomor

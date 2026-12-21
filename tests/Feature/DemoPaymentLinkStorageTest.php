@@ -321,6 +321,22 @@ class DemoPaymentLinkStorageTest extends TestCase
         $this->post(route('rental.payment.demo.confirm', $unit->order->reference), ['unit' => $unit->id, 'amount' => 30000])->assertNotFound();
     }
 
+    public function test_tampilan_unit_hanya_menampilkan_form_izin_saat_prototipe_diaktifkan(): void
+    {
+        [$customer, $unit] = $this->fixture();
+        \App\Models\RentalPaymentSetting::create(['id' => 1, 'qris_path' => 'rental-qris/'.\App\Models\RentalPaymentSetting::DEMO_QRIS_BASENAME]);
+        $url = route('rental.orders.unit', [$unit->order, $unit]);
+        config(['rental_demo.secure_links' => true]);
+        $this->actingAs($customer)->get($url)->assertOk()
+            ->assertSee('data-secure-demo-form', false)
+            ->assertSee(route('rental.demo.secure.issue', $unit, false), false)
+            ->assertSee('Buat tautan dan QR demo')
+            ->assertDontSee('data-demo-pay data-demo-base', false);
+        config(['rental_demo.secure_links' => false]);
+        $this->get($url)->assertOk()->assertDontSee('data-secure-demo-form', false)
+            ->assertSee('data-demo-pay data-demo-base', false);
+    }
+
     private function fixture(): array
     {
         $customer = User::factory()->customer()->create();
