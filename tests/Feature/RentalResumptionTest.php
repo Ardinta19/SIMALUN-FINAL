@@ -26,11 +26,16 @@ class RentalResumptionTest extends TestCase
             $order = RentalOrder::create(['reference' => (string) Str::uuid(), 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay()]);
             $unit = $order->units()->create(['rental_product_id' => $product->id, 'product_name' => 'Papan', 'unit_price' => 100, 'price_unit' => 'day', 'rental_amount' => 100, 'starts_on' => '2026-12-04', 'event_on' => '2026-12-04', 'ends_on' => '2026-12-04', 'recipient_name' => 'Penerima', 'greeting' => 'Selamat', 'delivery_method' => 'pickup', 'return_method' => 'dropoff', 'status' => 'confirmed']);
             $this->actingAs($admin)->post(route('admin.rental.cancel', $unit), ['reason' => 'Uji', 'responsibility' => 'other'])->assertSessionHasNoErrors();
-            $customer->update(['is_active' => false]);
+            $customer->is_active = false;
+            $customer->save();
+            $this->assertFalse($customer->fresh()->is_active);
             $this->post(route('admin.rental.resume', $unit), ['reason' => 'Uji'])->assertSessionHasErrors('unit');
             $this->assertSame('cancelled', $unit->fresh()->status);
-            $customer->update(['is_active' => true]);
+            $customer->is_active = true;
+            $customer->save();
+            $this->assertTrue($customer->fresh()->is_active);
             $customer->delete();
+            $this->assertSoftDeleted($customer);
             $this->post(route('admin.rental.resume', $unit), ['reason' => 'Uji'])->assertSessionHasErrors('unit');
             $this->assertSame('cancelled', $unit->fresh()->status);
             $this->assertSame(['cancel'], $unit->cancellationEvents()->pluck('action')->all());
