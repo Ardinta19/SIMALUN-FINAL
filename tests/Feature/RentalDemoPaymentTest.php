@@ -38,7 +38,7 @@ class RentalDemoPaymentTest extends TestCase
             ->assertViewHas('canConfirm', true)
             ->assertSee('QRIS Demo — Bukan pembayaran sungguhan')
             ->assertSee('Rp 30.000')->assertSee('Rp 100.000')
-            ->assertSee('Dipilih dari QR')->assertSee('Kirim konfirmasi demo')
+            ->assertSee('Dipilih')->assertSee('Kirim konfirmasi demo')
             ->assertSee('Bukti pembayaran (opsional)')
             ->assertSee('name="_token"', false)
             ->assertSee('type="hidden" name="amount" value="30000"', false)

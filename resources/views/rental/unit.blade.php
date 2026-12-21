@@ -149,18 +149,20 @@
 <p><span class="bk-demo-pay__badge">Demo lokal</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
 <p>Merchant demo: Berkah Kreatif · Pesanan {{ $order->reference }}</p>
 @if($qrisSisa !== null)
-<p>Pilih nominal demo. QR di bawah selalu mengikuti nominal yang dipilih atau yang kamu ketik pada langkah 2, jadi pesanan dan nominal yang berbeda menghasilkan QR yang berbeda.</p>
+<p>Pilih nominal demo. Tautan dan QR mengikuti pilihanmu atau nominal yang kamu ketik pada langkah 2.</p>
 <p class="bk-demo-pay__actions">
 <button type="button" class="btn secondary bk-demo-pay__amount-opt" data-demo-amount="{{ $qrisDpMinimum }}" aria-pressed="false">DP minimum · Rp {{ number_format($qrisDpMinimum, 0, ',', '.') }}</button>
 <button type="button" class="btn secondary bk-demo-pay__amount-opt" data-demo-amount="{{ $qrisSisa }}" aria-pressed="true">Pelunasan sisa · Rp {{ number_format($qrisSisa, 0, ',', '.') }}</button>
 </p>
+<p><a class="btn" data-demo-direct href="{{ route('rental.payment.demo', ['reference' => $orderReference, 'nominal' => $qrisSisa, 'unit' => $unit->id]) }}">Buka konfirmasi demo di perangkat ini</a></p>
+<noscript><p class="notice">Tanpa JavaScript, tautan memakai nominal sisa tagihan awal. Untuk mengubah nominal, aktifkan JavaScript atau gunakan formulir bukti pada langkah 2.</p></noscript>
 @endif
 <div class="bk-demo-pay__qr" data-demo-qr><img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS demo lokal Berkah Kreatif, bukan pembayaran sungguhan" loading="lazy" decoding="async" width="320" height="320"></div>
-@if($qrisSisa !== null)<p>Nominal demo pada QR: <strong data-demo-amount-label>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong> · Sisa tagihan demo: <strong>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong></p>@endif
+@if($qrisSisa !== null)<p>Nominal demo terpilih: <strong data-demo-amount-label>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong> · Sisa tagihan demo: <strong>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong></p><p class="muted">Jika isian nominal dikosongkan atau tidak valid, pilihan terakhir tetap digunakan. Periksa nominal di atas sebelum membuka konfirmasi.</p>@endif
 @if(in_array($appHost, ['127.0.0.1', 'localhost', '::1'], true))<p class="notice">Tautan QR saat ini menunjuk alamat komputer ini, jadi hanya bisa dibuka di komputer ini — bukan di HP. Agar bisa dipindai dan dibuka dari HP atau jaringan lain, alamat situs harus alamat publik atau tunnel yang sedang aktif.</p>@endif
 <ol>
-<li>Pindai QR demo dengan kamera HP: tautannya membuka lembar pembayaran demo ini di HP, lengkap dengan referensi pesanan dan nominalnya. Aplikasi pembayaran tidak akan memindahkan uang sungguhan dari kode ini.</li>
-<li>Di halaman HP itu nominalnya terkunci mengikuti QR: kirim konfirmasi demo di sana (bukti boleh dikosongkan), atau samakan nominal pada langkah 2 di bawah dan unggah bukti demo yang jelas untuk keperluan uji.</li>
+<li>Jika membuka halaman di HP, tekan <strong>Buka konfirmasi demo di perangkat ini</strong>. Jika membuka di laptop, kamu juga bisa memindai QR dengan kamera HP. Keduanya membuka konfirmasi demo, bukan aplikasi pembayaran; QR ini tidak akan memindahkan uang sungguhan.</li>
+<li>Di halaman konfirmasi nominal mengikuti pilihan: kirim konfirmasi demo di sana (bukti boleh dikosongkan), atau gunakan formulir bukti pada langkah 2 di bawah.</li>
 <li>Admin memeriksa konfirmasi atau bukti tersebut. Tagihan baru lunas bila pembayaran terverifikasi menutup seluruh tagihan.</li>
 </ol>
 <p class="muted">Jangan transfer uang sungguhan. QR ini tidak terhubung ke bank, e-wallet, atau Xendit. Tautannya mengikuti alamat situs yang sedang aktif, jadi tautan dapat dibuka dari jaringan mana pun hanya selama alamat publik atau tunnel itu sedang berjalan.</p>

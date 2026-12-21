@@ -104,6 +104,8 @@ class RentalPaymentSettingsTest extends TestCase
             ->assertSee('data-demo-base', false)
             ->assertSee('data-demo-qr', false)
             ->assertSee('data-demo-amount-label', false)
+            ->assertSee('Buka konfirmasi demo di perangkat ini')
+            ->assertSee(route('rental.payment.demo', ['reference' => $order->reference, 'nominal' => 100, 'unit' => $unit->id]))
             ->assertSee('DP minimum · Rp 100')
             ->assertSee('Pelunasan sisa · Rp 100');
         // Referensi order ikut terbawa ke lembar demo sehingga QR yang

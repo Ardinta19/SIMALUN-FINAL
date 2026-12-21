@@ -51,16 +51,16 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 <p>Referensi pesanan demo: <strong>{{ $reference }}</strong></p>
 <div class="demo-qr" data-demo-qr aria-label="QR tautan demo yang sedang dibuka"></div>
 @if($nominal !== null)
-<p>Nominal demo pada QR</p>
+<p>Nominal demo terpilih</p>
 <p class="demo-nominal">Rp {{ number_format($nominal, 0, ',', '.') }}</p>
 @endif
 @if($dp !== null || $sisa !== null)
 <div class="demo-grid">
 @if($dp !== null)
-<div class="demo-choice {{ $nominal === $dp ? 'is-chosen' : '' }}"><span>DP minimum</span><strong>Rp {{ number_format($dp, 0, ',', '.') }}</strong>@if($nominal === $dp)<span class="demo-tag">Dipilih dari QR</span>@endif</div>
+<div class="demo-choice {{ $nominal === $dp ? 'is-chosen' : '' }}"><span>DP minimum</span><strong>Rp {{ number_format($dp, 0, ',', '.') }}</strong>@if($nominal === $dp)<span class="demo-tag">Dipilih</span>@endif</div>
 @endif
 @if($sisa !== null)
-<div class="demo-choice {{ $nominal === $sisa ? 'is-chosen' : '' }}"><span>Pelunasan sisa</span><strong>Rp {{ number_format($sisa, 0, ',', '.') }}</strong>@if($nominal === $sisa)<span class="demo-tag">Dipilih dari QR</span>@endif</div>
+<div class="demo-choice {{ $nominal === $sisa ? 'is-chosen' : '' }}"><span>Pelunasan sisa</span><strong>Rp {{ number_format($sisa, 0, ',', '.') }}</strong>@if($nominal === $sisa)<span class="demo-tag">Dipilih</span>@endif</div>
 @endif
 </div>
 @endif
@@ -69,7 +69,7 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
 <p class="demo-note">Tagihan dan sisa mengikuti data terbaru, termasuk kiriman yang masih menunggu pemeriksaan.</p>
 @endif
 <ol class="demo-steps">
-<li>Nominal di atas mengikuti pilihan QR. Untuk memilih nominal lain, kembali ke halaman unit dan pindai QR baru.</li>
+<li>Nominal di atas mengikuti pilihan pada halaman unit. Untuk memilih nominal lain, kembali ke halaman unit dan buka lagi konfirmasi atau pindai QR baru.</li>
 <li>Konfirmasi demo dikirim lewat formulir di halaman ini. Bukti boleh dikosongkan; unggah bila ada.</li>
 <li>Konfirmasi menunggu verifikasi admin. Tagihan baru lunas bila pembayaran terverifikasi menutup seluruh tagihan.</li>
 </ol>

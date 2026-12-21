@@ -68,17 +68,14 @@
     document.querySelectorAll('[data-demo-pay]').forEach((root) => {
         const qrBox = root.querySelector('[data-demo-qr]');
         const label = root.querySelector('[data-demo-amount-label]');
+        const direct = root.querySelector('[data-demo-direct]');
         const amountInput = document.getElementById('payment-amount');
         const reference = root.dataset.demoReference || '';
         const remaining = parseAmount(root.dataset.demoRemaining)
             || parseAmount(root.dataset.demoPayable)
             || 0;
-        let current = remaining;
+        let current = parseAmount(amountInput && amountInput.value) || remaining;
         let renderedFor = null;
-
-        if (!qrBox) {
-            return;
-        }
 
         const render = () => {
             const amount = parseAmount(current) || remaining;
@@ -91,23 +88,26 @@
                 button.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
 
-            if (typeof window.QRCode === 'undefined' || renderedFor === amount) {
+            // Tautan langsung dan QR memakai payload yang sama. Perbarui
+            // tautan lebih dulu agar tetap bekerja bila pustaka QR gagal.
+            const url = root.dataset.demoBase ? buildUrl({
+                base: root.dataset.demoBase,
+                reference,
+                unit: parseAmount(root.dataset.demoUnit),
+                amount,
+                payable: parseAmount(root.dataset.demoPayable),
+                dp: parseAmount(root.dataset.demoDp),
+                remaining: parseAmount(root.dataset.demoRemaining),
+            }) : null;
+            if (direct && url) direct.href = url;
+
+            if (!qrBox || typeof window.QRCode === 'undefined' || renderedFor === amount) {
                 return;
             }
             renderedFor = amount;
             qrBox.innerHTML = '';
             new window.QRCode(qrBox, {
-                text: root.dataset.demoBase
-                    ? buildUrl({
-                        base: root.dataset.demoBase,
-                        reference,
-                        unit: parseAmount(root.dataset.demoUnit),
-                        amount,
-                        payable: parseAmount(root.dataset.demoPayable),
-                        dp: parseAmount(root.dataset.demoDp),
-                        remaining: parseAmount(root.dataset.demoRemaining),
-                    })
-                    : buildText({ reference, amount }),
+                text: url || buildText({ reference, amount }),
                 width: 256,
                 height: 256,
                 colorDark: '#2a1219',
@@ -141,6 +141,11 @@
             });
         }
 
+        window.addEventListener('pageshow', () => {
+            const restored = parseAmount(amountInput && amountInput.value);
+            if (restored !== null) current = restored;
+            render();
+        });
         render();
     });
 })();
