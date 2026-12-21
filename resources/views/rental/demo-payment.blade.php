@@ -5,40 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pembayaran demo · Berkah Kreatif</title>
 <meta name="description" content="Lembar pembayaran demo Berkah Kreatif: referensi pesanan dan nominal demo. Bukan pembayaran sungguhan.">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+@include('layouts.component._page_shell')
 <style>
-:root{--wine:#85092d;--ink:#321d24;--line:#eadbd6;--paper:#fffaf6}
+:root{--wine:#85092d;--ink:#321d24;--line:#eadbd6;--paper:#fffaf6;--demo-qr-bg:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:#fbf6ef;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif}
-main{max-width:560px;margin:0 auto;padding:24px 16px 48px}
-.demo-card{background:#fff;border:2px dashed var(--wine);border-radius:20px;padding:24px 20px;text-align:center}
-.demo-badge{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--wine);color:#fff;font-size:.875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+body{margin:0;background:var(--theme-bg,#fbf6ef);color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif}
+main{max-width:560px;margin:0 auto;padding:24px 16px 80px}
+.demo-card{background:var(--theme-surface,#fff);border:2px dashed var(--wine);border-radius:20px;padding:24px 20px;text-align:center;overflow-wrap:anywhere}
+.demo-badge{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--theme-brand,#85092d);color:#fff;font-size:.875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .demo-card h1{font-size:1.5rem;line-height:1.3;margin:16px 0 8px}
 .demo-card p{line-height:1.6;margin:8px 0}
-.demo-nominal{font-size:2rem;font-weight:800;color:var(--wine);margin:16px 0 4px}
-.demo-qr{background:#fff;padding:8px}
+.demo-card .demo-nominal{font-size:2rem;font-weight:800;color:var(--wine);margin:16px 0 4px}
+.demo-qr{background:var(--demo-qr-bg);padding:8px;max-width:252px;margin:16px auto}
 .demo-qr canvas,.demo-qr img{display:block;width:min(220px,100%);height:auto;margin:8px auto}
 .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;text-align:left}
 .demo-choice{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--paper)}
 .demo-choice.is-chosen{border:2px solid var(--wine)}
 .demo-choice strong{display:block;font-size:1.125rem;margin-top:4px}
-.demo-choice .demo-tag{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:999px;background:var(--wine);color:#fff;font-size:.875rem;font-weight:700}
+.demo-choice .demo-tag{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:999px;background:var(--theme-brand,#85092d);color:#fff;font-size:.875rem;font-weight:700}
 .demo-steps{text-align:left;margin:20px 0;padding-left:1.4em;line-height:1.6}
 .demo-steps li+li{margin-top:8px}
-.demo-copy{border:0;border-radius:12px;background:var(--wine);color:#fff;font:inherit;font-weight:800;padding:12px 20px;cursor:pointer;min-height:44px}
-.demo-copy:focus-visible{outline:3px solid #bc5b75;outline-offset:2px}
-.demo-note{color:#806975;font-size:.875rem}
-@media (max-width:480px){.demo-grid{grid-template-columns:1fr}.demo-nominal{font-size:1.75rem}}
+.demo-form{text-align:left;margin-top:20px}
+.demo-form label{display:block;font-weight:700;margin:14px 0 6px}
+.demo-form input[type="file"]{width:100%;font:inherit}
+.demo-submit{border:0;border-radius:12px;background:var(--theme-brand,#85092d);color:#fff;font:inherit;font-weight:800;padding:12px 20px;cursor:pointer;min-height:44px;width:100%}
+.demo-submit:focus-visible,.demo-form input:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+.demo-submit:disabled{opacity:.55;cursor:not-allowed}
+.demo-card .demo-alert,.demo-card .demo-success{border:2px solid var(--wine);border-radius:14px;background:var(--paper);padding:14px 16px;margin:20px 0;text-align:left}
+.demo-alert ul{margin:8px 0;padding-left:1.2em}
+.demo-success{font-weight:700}
+.demo-note{color:var(--theme-ink-mid,#806975);font-size:.875rem}
+@media (max-width:480px){.demo-grid{grid-template-columns:1fr}.demo-card .demo-nominal{font-size:1.75rem}}
 </style>
+@include('layouts.component._theme_head')
 </head>
 <body>
-<main>
+@include('layouts.component._skip_link')
+<main id="main-content" tabindex="-1">
 <section class="demo-card" aria-label="Pembayaran demo">
 <p><span class="demo-badge">Demo lokal</span></p>
 <h1>QRIS Demo — Bukan pembayaran sungguhan</h1>
 <p>Merchant demo: Berkah Kreatif</p>
 <p>Referensi pesanan demo: <strong>{{ $reference }}</strong></p>
-<div class="demo-qr" data-demo-qr></div>
+<div class="demo-qr" data-demo-qr aria-label="QR tautan demo yang sedang dibuka"></div>
 @if($nominal !== null)
 <p>Nominal demo pada QR</p>
 <p class="demo-nominal">Rp {{ number_format($nominal, 0, ',', '.') }}</p>
@@ -55,21 +66,70 @@ main{max-width:560px;margin:0 auto;padding:24px 16px 48px}
 @endif
 @if($tagihan !== null)
 <p>Total tagihan demo: <strong>Rp {{ number_format($tagihan, 0, ',', '.') }}</strong></p>
+<p class="demo-note">Tagihan dan sisa mengikuti data terbaru, termasuk kiriman yang masih menunggu pemeriksaan.</p>
 @endif
 <ol class="demo-steps">
-<li>Nominal di atas adalah nominal demo yang terpilih saat QR dipindai. Samakan dengan nominal pada formulir Kirim bukti di halaman unit.</li>
-<li>Pembayaran demo dicatat lewat formulir tersebut, lalu admin memeriksa buktinya.</li>
-<li>Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.</li>
+<li>Nominal di atas mengikuti pilihan QR. Untuk memilih nominal lain, kembali ke halaman unit dan pindai QR baru.</li>
+<li>Konfirmasi demo dikirim lewat formulir di halaman ini. Bukti boleh dikosongkan; unggah bila ada.</li>
+<li>Konfirmasi menunggu verifikasi admin. Tagihan baru lunas bila pembayaran terverifikasi menutup seluruh tagihan.</li>
 </ol>
-@if($nominal !== null)
-<p><button type="button" class="demo-copy" data-demo-copy="{{ $nominal }}">Salin nominal demo</button></p>
+@if(session('success'))
+<p class="demo-success" role="status">{{ session('success') }}</p>
+@else
+@if($errors->any())
+<div class="demo-alert" role="alert" id="demo-errors">
+<strong>Konfirmasi demo belum terkirim.</strong>
+<ul>
+@foreach($errors->all() as $error)
+<li>{{ $error }}</li>
+@endforeach
+</ul>
+<p>Pilih ulang berkas bukti bila kamu mengunggahnya, lalu kirim kembali.</p>
+</div>
 @endif
-<p class="demo-note">Jangan transfer uang sungguhan. Halaman ini hanya tampilan demo dan tidak terhubung ke bank, dompet digital, atau Xendit.</p>
+@if(! $canConfirm)
+<p class="demo-alert" role="status">{{ $unavailable }}</p>
+@else
+<form class="demo-form" data-demo-confirm method="post" action="{{ route('rental.payment.demo.confirm', $reference) }}" enctype="multipart/form-data">
+@csrf
+<input type="hidden" name="amount" value="{{ $nominal }}">
+<input type="hidden" name="unit" value="{{ $unitId }}">
+<label for="demo-proof">Bukti pembayaran (opsional)</label>
+<p class="demo-note" id="demo-proof-help">JPG, PNG, atau WebP; maksimal 5 MB. Boleh dikosongkan untuk demo ini.</p>
+<input id="demo-proof" type="file" name="proof" accept="image/jpeg,image/png,image/webp" aria-describedby="demo-proof-help{{ $errors->has('proof') ? ' demo-errors' : '' }}" @error('proof') aria-invalid="true" @enderror>
+<p><button type="submit" class="demo-submit">Kirim konfirmasi demo</button></p>
+<p class="demo-note">Sesudah dikirim, pembayaran demo menunggu verifikasi admin — belum lunas. Jangan kirim ulang lewat formulir di laptop untuk pembayaran yang sama.</p>
+</form>
+@endif
+@endif
+<p class="demo-note">Jangan transfer uang sungguhan. Halaman ini hanya untuk uji lokal dan tidak terhubung ke bank, dompet digital, atau Xendit.</p>
 </section>
 </main>
+@include('layouts.component._form_controls')
+@include('layouts.component._ui_kit')
 <script src="{{ asset('vendor/qrcodejs/qrcode.min.js') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const form = document.querySelector('[data-demo-confirm]');
+    const button = form?.querySelector('button[type="submit"]');
+    if (form && button) {
+        // Cegah ketukan ganda selama permintaan berjalan. Validasi server dan
+        // penguncian unit tetap menjadi penjaga alokasi pembayaran.
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.submitting = 'true';
+            button.disabled = true;
+            button.textContent = 'Mengirim konfirmasi…';
+        });
+        window.addEventListener('pageshow', () => {
+            delete form.dataset.submitting;
+            button.disabled = false;
+            button.textContent = 'Kirim konfirmasi demo';
+        });
+    }
     const box = document.querySelector('[data-demo-qr]');
     if (box && window.QRCode) {
         new window.QRCode(box, {
@@ -81,17 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
             correctLevel: window.QRCode.CorrectLevel.M,
         });
     }
-    document.querySelectorAll('[data-demo-copy]').forEach((button) => {
-        button.addEventListener('click', async () => {
-            const nominal = button.dataset.demoCopy;
-            try {
-                await navigator.clipboard.writeText(nominal);
-                button.textContent = 'Nominal tersalin';
-            } catch (error) {
-                button.textContent = 'Nominal: ' + nominal;
-            }
-        });
-    });
 });
 </script>
 </body>

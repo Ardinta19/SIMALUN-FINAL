@@ -276,6 +276,8 @@
                         <div class="adm-row adm-mt-2">
                             @if($payment->isXenditSystemPayment())
                                 <span class="muted">Pembayaran Xendit (tidak ada berkas bukti manual).</span>
+                            @elseif($payment->isDemoPhoneNoProof())
+                                <span class="muted">Konfirmasi demo dari HP (tanpa berkas bukti).</span>
                             @else
                                 <a class="btn secondary adm-btn--sm" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a>
                             @endif

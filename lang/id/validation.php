@@ -263,6 +263,7 @@ return [
         'confirmed' => 'persetujuan',
         'request_key' => 'kunci permintaan',
         'proof' => 'bukti pembayaran',
+        'unit' => 'unit pesanan',
         'greeting' => 'ucapan',
         'design_notes' => 'catatan desain',
         'delivery_address' => 'alamat pengantaran',

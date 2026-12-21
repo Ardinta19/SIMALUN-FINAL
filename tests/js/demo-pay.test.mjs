@@ -7,7 +7,7 @@ const source = readFileSync('public/js/berkah-demo-pay.js', 'utf8');
 
 function setup() {
     const dom = new JSDOM(`<!doctype html>
-        <div data-demo-pay data-demo-base="https://demo.example.test/" data-demo-reference="BK-261221-001" data-demo-payable="90000" data-demo-dp="27000" data-demo-remaining="90000">
+        <div data-demo-pay data-demo-base="https://demo.example.test/" data-demo-reference="BK-261221-001" data-demo-unit="77" data-demo-payable="90000" data-demo-dp="27000" data-demo-remaining="90000">
             <p class="bk-demo-pay__actions">
                 <button type="button" data-demo-amount="27000" aria-pressed="false">DP minimum</button>
                 <button type="button" data-demo-amount="90000" aria-pressed="true">Pelunasan sisa</button>
@@ -48,10 +48,10 @@ test('isi QR demo kini tautan halaman pembayaran demo dengan nominal terpilih', 
     const api = window.BerkahDemoPay;
     const url = api.buildUrl({
         base: 'https://demo.example.test/',
-        reference: 'BK-261221-002', amount: 27000, payable: 90000, dp: 27000, remaining: 90000,
+        reference: 'BK-261221-002', unit: 78, amount: 27000, payable: 90000, dp: 27000, remaining: 90000,
     });
 
-    assert.equal(url, 'https://demo.example.test/pembayaran-demo/BK-261221-002?nominal=27000&tagihan=90000&dp=27000&sisa=90000');
+    assert.equal(url, 'https://demo.example.test/pembayaran-demo/BK-261221-002?nominal=27000&tagihan=90000&dp=27000&sisa=90000&unit=78');
 });
 
 test('QR awal mengikuti sisa tagihan, lalu berubah mengikuti DP dan nominal ketikan', () => {
@@ -59,7 +59,7 @@ test('QR awal mengikuti sisa tagihan, lalu berubah mengikuti DP dan nominal keti
     const qrBox = window.document.querySelector('[data-demo-qr]');
     const input = window.document.getElementById('payment-amount');
 
-    assert.equal(qrBox.dataset.qrText, 'https://demo.example.test/pembayaran-demo/BK-261221-001?nominal=90000&tagihan=90000&dp=27000&sisa=90000');
+    assert.equal(qrBox.dataset.qrText, 'https://demo.example.test/pembayaran-demo/BK-261221-001?nominal=90000&tagihan=90000&dp=27000&sisa=90000&unit=77');
     assert.equal(renders.length, 1);
 
     window.document.querySelector('[data-demo-amount="27000"]').dispatchEvent(
@@ -80,5 +80,67 @@ test('QR awal mengikuti sisa tagihan, lalu berubah mengikuti DP dan nominal keti
     assert.equal(renders.length, before);
     assert.match(qrBox.dataset.qrText, /nominal=50000/);
 
+    dom.window.close();
+});
+
+test('URL QR lama tanpa unit tetap terbentuk, QR baru membedakan dua unit dalam satu pesanan', () => {
+    const { dom, window } = setup();
+    const data = { base: 'https://demo.example.test', reference: 'BK-satu', amount: 30000 };
+    const old = window.BerkahDemoPay.buildUrl(data);
+    assert.equal(old, 'https://demo.example.test/pembayaran-demo/BK-satu?nominal=30000');
+    const first = new URL(window.BerkahDemoPay.buildUrl({ ...data, unit: 1 }));
+    const second = new URL(window.BerkahDemoPay.buildUrl({ ...data, unit: 2 }));
+    assert.equal(first.searchParams.get('unit'), '1');
+    assert.equal(second.searchParams.get('unit'), '2');
+    assert.notEqual(first.href, second.href);
+    dom.window.close();
+});
+
+const landing = readFileSync('resources/views/rental/demo-payment.blade.php', 'utf8');
+const landingScript = [...landing.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n');
+
+test('formulir HP mencegah ketukan ganda saat mengirim dan pulih ketika kembali dari riwayat', () => {
+    const dom = new JSDOM(`<!doctype html><form data-demo-confirm>
+        <input type="hidden" name="amount" value="30000">
+        <button type="submit">Kirim konfirmasi demo</button>
+    </form>`, { url: 'https://demo.example.test/pembayaran-demo/BK-satu?nominal=30000', runScripts: 'outside-only' });
+    const { window } = dom;
+    window.eval(landingScript);
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    const form = window.document.querySelector('form');
+    const button = form.querySelector('button');
+    const first = new window.Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(first);
+    assert.equal(first.defaultPrevented, false);
+    assert.equal(button.disabled, true);
+    assert.equal(button.textContent, 'Mengirim konfirmasi…');
+    assert.equal(form.elements.amount.value, '30000');
+
+    const second = new window.Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(second);
+    assert.equal(second.defaultPrevented, true);
+
+    window.dispatchEvent(new window.Event('pageshow'));
+    assert.equal(button.disabled, false);
+    assert.equal(button.textContent, 'Kirim konfirmasi demo');
+    assert.notEqual(form.dataset.submitting, 'true');
+    dom.window.close();
+});
+
+test('halaman sukses tanpa formulir tetap bisa menggambar QR dan bukti tidak diwajibkan', () => {
+    const dom = new JSDOM('<!doctype html><div data-demo-qr></div>', {
+        url: 'https://demo.example.test/pembayaran-demo/BK-satu?nominal=30000&unit=1', runScripts: 'outside-only',
+    });
+    const { window } = dom;
+    let encoded;
+    window.QRCode = class { constructor(box, options) { encoded = options.text; } };
+    window.QRCode.CorrectLevel = { M: 'M' };
+    window.eval(landingScript);
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    assert.equal(encoded, window.location.href);
+    const fileInput = landing.match(/<input id="demo-proof"[^>]*>/)?.[0];
+    assert.ok(fileInput);
+    assert.doesNotMatch(fileInput, /\brequired\b/);
+    assert.doesNotMatch(landing, /data-demo-copy|clipboard\.writeText/);
     dom.window.close();
 });

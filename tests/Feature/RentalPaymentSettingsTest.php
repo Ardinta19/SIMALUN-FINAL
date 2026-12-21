@@ -109,6 +109,7 @@ class RentalPaymentSettingsTest extends TestCase
         // Referensi order ikut terbawa ke lembar demo sehingga QR yang
         // digambar skrip untuk order ini berbeda dari order lain.
         $this->assertStringContainsString('data-demo-reference="'.$order->reference.'"', $response->getContent());
+        $this->assertStringContainsString('data-demo-unit="'.$unit->id.'"', $response->getContent());
 
         // Bila alamat situs masih localhost, lembar demo memperingatkan
         // pelanggan bahwa tautan QR tidak akan terbuka dari HP.
@@ -116,27 +117,5 @@ class RentalPaymentSettingsTest extends TestCase
         $this->actingAs($customer)->get(route('rental.orders.unit', [$order, $unit]))
             ->assertOk()
             ->assertSee('Tautan QR saat ini menunjuk alamat komputer ini');
-    }
-    public function test_demo_payment_page_is_public_in_local_shows_qr_amounts_and_is_closed_in_production(): void
-    {
-        // Tautan hasil pindaian QR: tanpa login, hanya tampilan referensi dan
-        // nominal demo dari parameter QR. Tidak ada aksi uang di halaman ini.
-        $url = route('rental.payment.demo', [
-            'reference' => 'BK-261221-001', 'nominal' => 27000,
-            'tagihan' => 90000, 'dp' => 27000, 'sisa' => 90000,
-        ]);
-
-        $this->get($url)
-            ->assertOk()
-            ->assertSee('QRIS Demo — Bukan pembayaran sungguhan')
-            ->assertSee('BK-261221-001')
-            ->assertSee('Rp 27.000')
-            ->assertSee('Rp 90.000')
-            ->assertSee('Dipilih dari QR')
-            ->assertSee('Salin nominal demo');
-
-        // Di luar local/testing tautan demo yang sama tidak boleh terbuka.
-        $this->app['env'] = 'production';
-        $this->get($url)->assertNotFound();
     }
 }

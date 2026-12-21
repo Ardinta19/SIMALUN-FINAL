@@ -62,7 +62,7 @@ class RentalPaymentController extends Controller
         $payment->loadMissing('unit.order');
         $user = $request->user();
         abort_unless($user->role === 'admin' || ($user->role === 'customer' && $payment->unit->order->customer_id === $user->id), 403);
-        abort_if($payment->isXenditSystemPayment(), 404);
+        abort_if($payment->isXenditSystemPayment() || $payment->isDemoPhoneNoProof(), 404);
         abort_unless(Storage::disk('local')->exists($payment->proof_path), 404);
         return Storage::disk('local')->response($payment->proof_path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }

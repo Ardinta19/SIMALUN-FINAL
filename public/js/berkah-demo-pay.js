@@ -5,9 +5,9 @@
  * (DP minimum, pelunasan penuh, atau nominal lain) pada formulir di bawah
  * lembar ini. Skrip ini menggambar ulang QR demo setiap kali nominal berubah
  * sehingga isi QR selalu menyebut referensi pesanan + nominal yang sedang
- * dipilih. Isinya tetap teks petunjuk demo: tidak ada pembayaran sungguhan,
- * tidak ada verifikasi otomatis, dan uang hanya "lunas" sesudah admin
- * memverifikasi bukti pada formulir Kirim bukti.
+ * dipilih. Isinya tetap bukan pembayaran sungguhan: tidak ada verifikasi
+ * otomatis, dan uang hanya "lunas" sesudah admin memverifikasi konfirmasi
+ * dari halaman demo atau bukti pada formulir Kirim bukti.
  */
 (() => {
     const formatRupiah = (value) => {
@@ -26,7 +26,7 @@
         'Merchant demo: Berkah Kreatif',
         `Referensi pesanan demo: ${reference || '-'}`,
         `Nominal demo: Rp ${formatRupiah(amount)}`,
-        'Kode ini hanya menampilkan petunjuk demo. Pembayaran demo dicatat lewat formulir Kirim bukti pada halaman unit dan diverifikasi admin. Jangan transfer uang sungguhan.',
+        'Kode ini hanya menampilkan petunjuk demo. Pembayaran demo dicatat lewat konfirmasi pada halaman demo atau formulir Kirim bukti pada halaman unit, lalu diverifikasi admin. Jangan transfer uang sungguhan.',
     ].join('\n');
 
     /*
@@ -35,15 +35,19 @@
      * Tautannya menunjuk alamat situs yang sedang aktif (`APP_URL` server),
      * jadi agar bisa dibuka dari jaringan mana pun alamat itu harus alamat
      * publik/tunnel yang sedang berjalan — bukan localhost. Halaman tujuan
-     * hanya menampilkan referensi dan nominal, tanpa login dan tanpa aksi.
+     * menampilkan referensi dan nominal tanpa login, lalu pelanggan dapat
+     * mengirim konfirmasi demo dari sana; hasilnya tetap menunggu
+     * verifikasi admin. Parameter unit membawa unit yang dimaksud agar
+     * konfirmasi dari HP tercatat ke unit yang benar.
      */
-    const buildUrl = ({ base, reference, amount, payable, dp, remaining }) => {
+    const buildUrl = ({ base, reference, unit, amount, payable, dp, remaining }) => {
         const root = String(base || '').replace(/\/+$/, '');
         const params = new URLSearchParams();
         if (parseAmount(amount)) params.set('nominal', String(parseAmount(amount)));
         if (parseAmount(payable)) params.set('tagihan', String(parseAmount(payable)));
         if (parseAmount(dp)) params.set('dp', String(parseAmount(dp)));
         if (parseAmount(remaining)) params.set('sisa', String(parseAmount(remaining)));
+        if (parseAmount(unit)) params.set('unit', String(parseAmount(unit)));
 
         return `${root}/pembayaran-demo/${encodeURIComponent(reference || '-')}${params.toString() ? `?${params}` : ''}`;
     };
@@ -97,6 +101,7 @@
                     ? buildUrl({
                         base: root.dataset.demoBase,
                         reference,
+                        unit: parseAmount(root.dataset.demoUnit),
                         amount,
                         payable: parseAmount(root.dataset.demoPayable),
                         dp: parseAmount(root.dataset.demoDp),

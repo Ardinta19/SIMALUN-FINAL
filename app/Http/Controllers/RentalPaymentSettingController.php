@@ -2,11 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RentalOrder;
+use App\Models\RentalOrderUnit;
+use App\Models\RentalPayment;
 use App\Models\RentalPaymentSetting;
+use App\Services\RentalNotifications;
+use App\Services\RentalPaymentDeadline;
+use App\Services\XenditReservationProtection;
 use App\Support\Audit;
+use App\Support\DepositPolicy;
+use App\Support\UnitPaymentState;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RentalPaymentSettingController extends Controller
@@ -54,9 +63,10 @@ class RentalPaymentSettingController extends Controller
      * Pasang QR demo lokal sebagai QRIS aktif, khusus local/testing.
      *
      * QR-nya hanya berisi teks petunjuk demo ("bukan pembayaran sungguhan"),
-     * jadi tidak ada uang sungguhan yang bergerak dan tidak ada bukti yang
-     * terverifikasi otomatis. Pelanggan tetap mengirim nominal + bukti pada
-     * langkah 2 dan admin memverifikasinya seperti pembayaran manual biasa.
+     * jadi tidak ada uang sungguhan yang bergerak atau terverifikasi otomatis.
+     * Lembar unit menggambar QR dinamis ke halaman konfirmasi HP; pelanggan
+     * dapat mengirim dari sana atau memakai bukti manual pada langkah 2.
+     * Kedua jalur tetap menunggu pemeriksaan admin.
      * Di luar local/testing rute ini menjawab 404.
      */
     public function demoQris(Request $request)
@@ -99,34 +109,175 @@ class RentalPaymentSettingController extends Controller
         return back()->with('success', 'QRIS demo lokal dipasang. Ini hanya untuk uji lokal, bukan pembayaran sungguhan.');
     }
     /**
-     * Halaman baca-saja dari hasil pindaian QR demo, khusus local/testing.
+     * Lembar pembayaran demo dari hasil pindaian QR, khusus local/testing.
      *
      * QR demo berisi tautan ke sini (bukan teks biasa) supaya kamera HP
      * membuka lembar pembayaran yang tampilannya penuh: merchant demo,
      * referensi pesanan, nominal pada QR, DP minimum, dan pelunasan sisa.
-     * Halaman ini tidak menerima pembayaran dan tidak mengubah data apa pun;
-     * nominal dari tautan hanya keterangan demo. Pencatatan uang tetap lewat
-     * formulir Kirim bukti pada halaman unit dan verifikasi admin.
+     * Di HP pelanggan dapat mengirim konfirmasi demo untuk nominal yang
+     * terkunci dari QR — bukti boleh dikosongkan — dan kiriman itu tercatat
+     * sebagai pembayaran pending yang baru lunas sesudah admin
+     * memverifikasinya. Nominal dari tautan tidak dipercaya begitu saja:
+     * pengiriman konfirmasi memeriksa ulang tagihan unit yang sebenarnya.
      */
     public function demoPayment(Request $request, string $reference)
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
 
-        $amount = static fn (string $key): ?int => ($value = (int) $request->query($key)) > 0
-            ? min($value, 100000000)
+        $reference = trim($reference);
+        abort_if(mb_strlen($reference) > 64, 404);
+        $nominal = filter_var($request->query('nominal'), FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 100000000],
+        ]);
+        $nominal = $nominal === false ? null : $nominal;
+        // Parameter unit yang rusak tidak boleh dianggap QR lama tanpa unit.
+        $unitId = $request->query->has('unit')
+            ? (int) filter_var($request->query('unit'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
             : null;
+        $unit = $this->demoDisplayUnit($reference, $unitId);
+        $state = $unit ? UnitPaymentState::for($unit) : null;
+        $tagihan = $state?->payable;
 
-        $tagihan = $amount('tagihan');
-        $nominal = $amount('nominal') ?? $amount('sisa') ?? $tagihan;
+        // tagihan/dp/sisa di QR lama boleh kedaluwarsa atau diedit. Halaman
+        // maupun pencatatan selalu menghitung angka itu dari database.
+        $unavailable = match (true) {
+            $unit === null => 'Unit pada tautan ini tidak ditemukan atau pesanan memiliki beberapa unit. Muat ulang halaman unit di laptop lalu pindai QR yang baru.',
+            $nominal === null => 'Nominal pada QR tidak valid. Pilih nominal di halaman unit lalu pindai ulang QR.',
+            $tagihan === null => 'Setujui penawaran ongkos di halaman unit terlebih dahulu, lalu pindai ulang QR.',
+            ! $state->canSubmit => 'Unit ini tidak dapat menerima konfirmasi saat ini. Periksa status dan tenggat di halaman unit atau hubungi admin.',
+            ! $state->hasOutstanding() => 'Tagihan sudah tertutup oleh pembayaran atau kiriman yang menunggu pemeriksaan. Jangan kirim ulang; periksa status di halaman unit.',
+            default => null,
+        };
 
-        return view('rental.demo-payment', [
-            'reference' => mb_substr(trim($reference), 0, 64),
+        return response()->view('rental.demo-payment', [
+            'reference' => $reference,
             'nominal' => $nominal,
             'tagihan' => $tagihan,
-            'dp' => $amount('dp'),
-            'sisa' => $amount('sisa'),
-        ]);
+            'dp' => $tagihan === null ? null : DepositPolicy::minimum($tagihan),
+            'sisa' => $state?->outstanding(),
+            'unitId' => $unit?->id,
+            'unavailable' => $unavailable,
+            'canConfirm' => $unavailable === null,
+        ])->header('Cache-Control', 'private, no-store');
     }
+
+    /**
+     * Catat konfirmasi demo dari HP sebagai pembayaran pending, khusus
+     * local/testing dan tanpa login. Ini pintu demo saja: di luar
+     * local/testing rute ini menjawab 404 dan tidak ada uang sungguhan yang
+     * bergerak. Nominal mengikuti QR (tanpa pilihan ulang di HP), bukti
+     * boleh dikosongkan, dan hasilnya tetap menunggu verifikasi admin —
+     * tidak pernah lunas otomatis dari pindaian.
+     */
+    public function demoPaymentConfirm(Request $request, string $reference)
+    {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
+        $reference = trim($reference);
+        abort_if(mb_strlen($reference) > 64, 404);
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'unit' => ['nullable', 'integer', 'min:1'],
+            'proof' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $submittedAt = now();
+        $storedPath = null;
+        if ($request->hasFile('proof')) {
+            $storedPath = $request->file('proof')->store('rental-payment-proofs', 'local');
+            if (! $storedPath) throw ValidationException::withMessages(['proof' => 'Bukti tidak dapat disimpan. Silakan coba lagi.']);
+        }
+
+        try {
+            $unit = DB::transaction(function () use ($data, $reference, $storedPath, $submittedAt) {
+                $unit = $this->demoConfirmableUnit($reference, isset($data['unit']) ? (int) $data['unit'] : null);
+                $policy = app(RentalPaymentDeadline::class);
+                $late = $policy->eligibleForLatePayment($unit);
+                if ($unit->status !== 'confirmed' && ! $late) {
+                    throw ValidationException::withMessages(['payment' => $unit->status === 'cancelled' && $unit->cancel_code === 'payment_timeout'
+                        ? 'Masa toleransi pembayaran telah berakhir; konfirmasi demo tidak dapat dikirim lagi.'
+                        : 'Unit ini tidak dapat menerima konfirmasi pembayaran demo saat ini.']);
+                }
+                if (! $late && $policy->isDue($unit) && ! $unit->payment_review_hold) throw ValidationException::withMessages(['payment' => 'Tenggat pelunasan telah lewat. Tunggu pembaruan status atau hubungi admin.']);
+                $total = $unit->payableAmount();
+                if ($total === null) throw ValidationException::withMessages(['payment' => 'Setujui penawaran ongkos terlebih dahulu.']);
+                $allocation = app(XenditReservationProtection::class)->allocation($unit, 'payment');
+                if ($allocation['protected'] + (int) $data['amount'] > $total) throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan, termasuk bukti dan sesi yang memerlukan pemeriksaan.']);
+                if ($allocation['manual'] === 0 && ! DepositPolicy::acceptsFirstPayment((int) $data['amount'], (int) $total)) {
+                    throw ValidationException::withMessages(['amount' => 'Pembayaran pertama minimal '
+                        .DepositPolicy::labelFor((int) $total).' ('.DepositPolicy::PERCENT.'% dari total). Boleh langsung lunas.']);
+                }
+
+                $proofPath = $storedPath ?? RentalPayment::DEMO_PHONE_NO_PROOF_PREFIX.$unit->id.'-'.Str::uuid();
+                $unit->payments()->create([
+                    'amount' => (int) $data['amount'],
+                    'proof_path' => $proofPath,
+                    'status' => 'pending',
+                    'submitted_at' => $submittedAt,
+                ]);
+                app(RentalNotifications::class)->adminsForUnit(
+                    $unit,
+                    'Konfirmasi demo dari HP',
+                    'Konfirmasi pembayaran demo unit '.$unit->product_name
+                        .($storedPath ? ' dengan bukti' : ' tanpa berkas').' menunggu pemeriksaan.'
+                );
+
+                return $unit;
+            }, 3);
+        } catch (\Throwable $e) {
+            if ($storedPath) Storage::disk('local')->delete($storedPath);
+            throw $e;
+        }
+
+        // GET setelah redirect menghitung ulang angka terkini; jangan membawa
+        // snapshot tagihan lama sebagai sumber kebenaran halaman sukses.
+        return redirect()->route('rental.payment.demo', [
+            'reference' => $reference,
+            'nominal' => (int) $data['amount'],
+            'unit' => $unit->id,
+        ])->with('success', 'Pembayaran demo terkirim dan menunggu verifikasi admin. Belum lunas.');
+    }
+
+    /**
+     * QR lama tanpa unit hanya aman untuk pesanan dengan tepat satu unit.
+     * Jangan memilih berdasarkan status: sesudah unit pertama dibayar, QR
+     * lama yang sama bisa salah dialihkan ke unit kedua yang masih tertagih.
+     */
+    private function demoDisplayUnit(string $reference, ?int $unitId): ?RentalOrderUnit
+    {
+        $order = RentalOrder::where('reference', $reference)->first();
+        if (! $order) return null;
+        $query = $order->units()->with('payments.refunds');
+        if ($unitId !== null) return $query->whereKey($unitId)->first();
+        $units = $query->orderBy('id')->limit(2)->get();
+
+        return $units->count() === 1 ? $units->first() : null;
+    }
+
+    /** Unit untuk pencatatan, dikunci dalam transaksi yang sama dengan pemeriksaan nominal. */
+    private function demoConfirmableUnit(string $reference, ?int $unitId): RentalOrderUnit
+    {
+        $order = RentalOrder::where('reference', $reference)->first();
+        if (! $order) {
+            throw ValidationException::withMessages(['payment' => 'Pesanan demo tidak ditemukan untuk referensi ini. Gunakan formulir Kirim bukti di halaman unit.']);
+        }
+
+        $query = $order->units()->lockForUpdate();
+        if ($unitId !== null) {
+            $unit = $query->whereKey($unitId)->first();
+            if (! $unit) {
+                throw ValidationException::withMessages(['payment' => 'Unit demo tidak ditemukan untuk referensi ini. Gunakan formulir Kirim bukti di halaman unit.']);
+            }
+
+            return $unit;
+        }
+
+        $units = $query->orderBy('id')->limit(2)->get();
+        if ($units->count() === 1) return $units->first();
+
+        throw ValidationException::withMessages(['payment' => 'Tautan belum menunjuk satu unit dengan pasti. Muat ulang halaman unit di laptop lalu pindai QR yang baru.']);
+    }
+
     public function qris(Request $request)
     {
         abort_unless(in_array($request->user()->role, ['admin', 'customer'], true), 403);

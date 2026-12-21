@@ -33,6 +33,8 @@ test('fitur independen tidak berbagi kuota tetapi setiap fitur tetap dibatasi', 
         ['post', '/sewa/{order}/rating', 10], ['post', '/sewa/{order}/bagikan-suka', 10],
         ['post', '/sewa/unit/{unit}/jadwal', 10], ['post', '/sewa/unit/{unit}/pembayaran', 10],
         ['post', '/checkout', 6], ['post', '/voucher-sewa/cek', 20],
+        ['get', '/pembayaran-demo/{reference}', 60],
+        ['post', '/pembayaran-demo/{reference}/konfirmasi', 10],
     ];
     const prefixes = new Set();
     for (const [method, path, max] of cases) {

@@ -145,7 +145,7 @@
 @endphp
 <h3>{{ $qrisDemo ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
 @if($paymentSettings?->qris_path && $qrisDemo)
-<div class="bk-demo-pay" data-demo-pay data-demo-base="{{ $appBase }}" data-demo-reference="{{ $orderReference }}" data-demo-payable="{{ $qrisPayable }}" data-demo-dp="{{ $qrisDpMinimum }}" data-demo-remaining="{{ $qrisSisa }}">
+<div class="bk-demo-pay" data-demo-pay data-demo-base="{{ $appBase }}" data-demo-reference="{{ $orderReference }}" data-demo-unit="{{ $unit->id }}" data-demo-payable="{{ $qrisPayable }}" data-demo-dp="{{ $qrisDpMinimum }}" data-demo-remaining="{{ $qrisSisa }}">
 <p><span class="bk-demo-pay__badge">Demo lokal</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
 <p>Merchant demo: Berkah Kreatif · Pesanan {{ $order->reference }}</p>
 @if($qrisSisa !== null)
@@ -160,8 +160,8 @@
 @if(in_array($appHost, ['127.0.0.1', 'localhost', '::1'], true))<p class="notice">Tautan QR saat ini menunjuk alamat komputer ini, jadi hanya bisa dibuka di komputer ini — bukan di HP. Agar bisa dipindai dan dibuka dari HP atau jaringan lain, alamat situs harus alamat publik atau tunnel yang sedang aktif.</p>@endif
 <ol>
 <li>Pindai QR demo dengan kamera HP: tautannya membuka lembar pembayaran demo ini di HP, lengkap dengan referensi pesanan dan nominalnya. Aplikasi pembayaran tidak akan memindahkan uang sungguhan dari kode ini.</li>
-<li>Samakan nominal pada langkah 2 di bawah dengan nominal yang tampil pada QR, lalu unggah bukti demo yang jelas untuk keperluan uji.</li>
-<li>Admin memeriksa bukti tersebut. Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.</li>
+<li>Di halaman HP itu nominalnya terkunci mengikuti QR: kirim konfirmasi demo di sana (bukti boleh dikosongkan), atau samakan nominal pada langkah 2 di bawah dan unggah bukti demo yang jelas untuk keperluan uji.</li>
+<li>Admin memeriksa konfirmasi atau bukti tersebut. Tagihan baru lunas bila pembayaran terverifikasi menutup seluruh tagihan.</li>
 </ol>
 <p class="muted">Jangan transfer uang sungguhan. QR ini tidak terhubung ke bank, e-wallet, atau Xendit. Tautannya mengikuti alamat situs yang sedang aktif, jadi tautan dapat dibuka dari jaringan mana pun hanya selama alamat publik atau tunnel itu sedang berjalan.</p>
 </div>
@@ -173,7 +173,7 @@
 @endphp
 @if($unitWa)<p><a class="btn secondary" href="https://wa.me/{{ $unitWa }}?text={{ rawurlencode('Halo Berkah Kreatif, saya ingin menanyakan metode pembayaran lain untuk pesanan '.$order->reference.'.') }}" target="_blank" rel="noopener noreferrer">Tanya metode lain via WhatsApp</a></p>@else<p class="muted">Kontak WhatsApp untuk metode lain belum diatur oleh admin.</p>@endif
 @if($paymentSettings?->instructions)<p>Petunjuk tambahan:</p><p style="white-space:pre-wrap">{{ $paymentSettings->instructions }}</p>@endif
-<p><strong>2. Kirim bukti pembayaran di bawah ini.</strong> Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.</p>
+<p><strong>2. Kirim bukti pembayaran di bawah ini.</strong> Pembayaran baru dinyatakan lunas setelah admin memverifikasi bukti.@if($qrisDemo) Jika sudah mengirim konfirmasi dari HP, jangan kirim lagi untuk pembayaran yang sama. Muat ulang halaman ini untuk melihat statusnya.@endif</p>
 @elseif($unit->status === 'pending')<p class="muted">Tunggu konfirmasi admin sebelum melakukan pembayaran.</p>@elseif($bayar->payable === null)<p class="muted">Setujui ongkos terlebih dahulu sebelum mengirim pembayaran.</p>@endif<p>Tagihan: {{ $unit->payableAmount() === null ? 'Menunggu ongkos unit ini disetujui' : 'Rp '.number_format($unit->payableAmount(), 0, ',', '.') }} · Terverifikasi bersih: Rp {{ number_format($bayar->netPaid, 0, ',', '.') }} · Bukti menunggu: Rp {{ number_format($bayar->pendingAmount, 0, ',', '.') }}</p>
 @if($unit->addons->isNotEmpty())
 @php
@@ -185,7 +185,7 @@
 <p>Potongan voucher{{ $order->voucher_code ? ' '.$order->voucher_code : '' }}: −Rp {{ number_format($unit->totalDiscount(), 0, ',', '.') }} · Harga sewa setelah potongan Rp {{ number_format($unit->rentalAfterDiscount(), 0, ',', '.') }}@if($unit->transport_discount_amount > 0) · Ongkos setelah potongan Rp {{ number_format($unit->transportAfterDiscount(), 0, ',', '.') }}@endif</p>
 @endif
 @if($bayar->payable !== null)<p>Status pembayaran: @if($bayar->payable === 0) Tidak ada tagihan @elseif($bayar->netPaid >= $bayar->payable) Lunas terverifikasi @else Belum lunas · Sisa terverifikasi Rp {{ number_format(max(0, $bayar->payable - $bayar->netPaid), 0, ',', '.') }} @endif</p>@endif
-@forelse($unit->payments as $payment)<div class="card body bk-row-card"><p>Rp {{ number_format($payment->amount, 0, ',', '.') }} · {{ \App\Support\RentalLabels::paymentStatus($payment->status) }}</p>@if($payment->isXenditSystemPayment())<p class="muted">Pembayaran Xendit</p>@else<a class="btn secondary" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a>@endif @foreach($payment->corrections as $correction)<p>Koreksi nominal: Rp {{ number_format($correction->old_amount, 0, ',', '.') }} → Rp {{ number_format($correction->new_amount, 0, ',', '.') }} · {{ $correction->reason }}</p>@endforeach
+@forelse($unit->payments as $payment)<div class="card body bk-row-card"><p>Rp {{ number_format($payment->amount, 0, ',', '.') }} · {{ \App\Support\RentalLabels::paymentStatus($payment->status) }}</p>@if($payment->isXenditSystemPayment())<p class="muted">Pembayaran Xendit</p>@elseif($payment->isDemoPhoneNoProof())<p class="muted">Konfirmasi demo dari HP (tanpa berkas)</p>@else<a class="btn secondary" href="{{ route('rental.payment.proof', $payment) }}">Lihat bukti</a>@endif @foreach($payment->corrections as $correction)<p>Koreksi nominal: Rp {{ number_format($correction->old_amount, 0, ',', '.') }} → Rp {{ number_format($correction->new_amount, 0, ',', '.') }} · {{ $correction->reason }}</p>@endforeach
 @foreach($payment->refunds as $refund)<p>Pengembalian Rp {{ number_format($refund->amount, 0, ',', '.') }} · {{ $refund->refunded_at->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB · {{ $refund->reason }}</p>@endforeach
 @if($payment->admin_note)<p>Alasan: {{ $payment->admin_note }}</p>@endif</div>@empty<p class="muted">Belum ada pembayaran.</p>@endforelse
 @if($xenditEnabled)

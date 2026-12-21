@@ -43,11 +43,14 @@ Route::get('/sitemap.xml', [RentalCatalogController::class, 'sitemap'])->name('s
 // robots.txt disusun per permintaan supaya direktif `Sitemap:` memakai
 // domain yang sedang berjalan, bukan tebakan dari berkas statis.
 Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
-// Lembar pembayaran demo dari hasil pindaian QR: hanya tampilan baca-saja
-// (referensi + nominal), tanpa login dan tanpa aksi uang. Controller tetap
-// menolak di luar local/testing supaya alamat ini tidak pernah terbuka di
-// server sungguhan; nominalnya hanya keterangan demo, bukan tagihan resmi.
+// Lembar pembayaran demo dari hasil pindaian QR (referensi + nominal),
+// tanpa login. Halaman HP dapat mengirim konfirmasi demo yang tercatat
+// sebagai pembayaran pending untuk diverifikasi admin — bukti boleh
+// dikosongkan, nominal mengikuti QR, dan tidak ada yang lunas otomatis.
+// Controller tetap menolak di luar local/testing supaya alamat ini tidak
+// pernah terbuka di server sungguhan.
 Route::get('/pembayaran-demo/{reference}', [RentalPaymentSettingController::class, 'demoPayment'])->middleware('throttle:60,1,bk-demo-pay:')->name('rental.payment.demo');
+Route::post('/pembayaran-demo/{reference}/konfirmasi', [RentalPaymentSettingController::class, 'demoPaymentConfirm'])->middleware('throttle:10,1,bk-demo-confirm:')->name('rental.payment.demo.confirm');
 // Prefix throttle memisahkan kuota antar fitur: misalnya polling tidak boleh
 // menghabiskan batas checkout atau login. Rute tulis keranjang berbagi kuota.
 // Saran saat mengetik di kotak pencarian katalog dan pesanan pelanggan.
