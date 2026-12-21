@@ -147,7 +147,7 @@
 <p><span class="bk-demo-pay__badge">Demo lokal</span> <strong>QRIS Demo — Bukan pembayaran sungguhan</strong></p>
 <p>Merchant demo: Berkah Kreatif · Pesanan {{ $order->reference }}</p>
 @if($qrisSisa !== null)
-<p>Pilih nominal demo. QR di bawah selalu mengikuti nominal yang dipilih atau yang kamu ketik pada langkah 2, jadi order dan nominal yang berbeda menghasilkan QR yang berbeda.</p>
+<p>Pilih nominal demo. QR di bawah selalu mengikuti nominal yang dipilih atau yang kamu ketik pada langkah 2, jadi pesanan dan nominal yang berbeda menghasilkan QR yang berbeda.</p>
 <p class="bk-demo-pay__actions">
 <button type="button" class="btn secondary bk-demo-pay__amount-opt" data-demo-amount="{{ $qrisDpMinimum }}" aria-pressed="false">DP minimum · Rp {{ number_format($qrisDpMinimum, 0, ',', '.') }}</button>
 <button type="button" class="btn secondary bk-demo-pay__amount-opt" data-demo-amount="{{ $qrisSisa }}" aria-pressed="true">Pelunasan sisa · Rp {{ number_format($qrisSisa, 0, ',', '.') }}</button>
