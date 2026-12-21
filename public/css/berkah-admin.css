@@ -4994,3 +4994,16 @@ html[data-theme="dark"] .adm-app .adm-guide__links a.is-active {
         to { opacity: 1; transform: none; }
     }
 }
+
+/* Pada perangkat sentuh murni, tahan overscroll hanya di panel vertikal yang
+   sedang terbuka: menarik daftar sampai ujung tidak diteruskan sebagai refresh
+   halaman di belakangnya. Gulir di dalam panel tetap native; halaman utama,
+   strip mendatar, dan roda mouse/trackpad tidak diubah. Dukungan tetap mengikuti
+   kemampuan overscroll-behavior pada browser. */
+@media (hover: none) and (pointer: coarse) {
+    .adm-sidebar[data-open="true"],
+    .adm-drawer[data-open="true"] .adm-drawer__body,
+    .adm-suggest__panel:not([hidden]) {
+        overscroll-behavior-y: contain;
+    }
+}

@@ -95,7 +95,7 @@ function motionSetup({ failObserver = false } = {}) {
     window.ScrollTrigger = { update() {}, refresh() {} };
     window.gsap = { registerPlugin() {}, defaults() {}, from() {}, to(el, opts) { tweens.push({ el, opts }); }, set(el, opts) { tweens.push({ el, opts }); }, ticker: { add() {}, remove() {}, lagSmoothing() {} } };
     window.Lenis = class {
-        constructor() { this.calls = []; this.destroyed = false; instances.push(this); }
+        constructor(options) { this.options = options; this.calls = []; this.destroyed = false; instances.push(this); }
         on() {} raf() {} start() {} stop() {} destroy() { this.destroyed = true; }
         scrollTo(el) { this.calls.push(el.id); }
     };
@@ -206,5 +206,22 @@ test('splash mempertahankan inert asli dan tidak mencuri fokus yang sudah berpin
     assert.equal(back.inert, true);
     assert.equal(page.inert, false);
     assert.equal(doc.activeElement, other);
+    dom.window.close();
+});
+
+test('sentuhan tetap native, panel bersarang diizinkan, dan listener pemulih pasif tidak membatalkan gestur', () => {
+    const { dom, window, instances } = motionSetup();
+    const options = instances[0].options;
+    assert.equal(options.syncTouch, false);
+    assert.equal(options.smoothWheel, true);
+    const panel = window.document.createElement('div');
+    panel.className = 'adm-drawer__body';
+    panel.innerHTML = '<span>Isi</span>';
+    window.document.body.append(panel);
+    assert.equal(options.prevent(panel.querySelector('span')), true);
+    assert.equal(options.prevent(window.document.querySelector('#target')), false);
+    const event = new window.Event('touchstart', { bubbles: true, cancelable: true });
+    panel.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false);
     dom.window.close();
 });
