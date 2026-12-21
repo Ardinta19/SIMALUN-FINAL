@@ -31,17 +31,27 @@ class AppServiceProvider extends ServiceProvider
         // pemanggilan yang sama yang dilakukan `$middleware->trustProxies()`.
         TrustProxiesMiddleware::at(config('app.trusted_proxies', TrustedProxies::DEFAULT));
 
-        // Pemasangan di produksi hampir selalu di belakang proxy HTTPS, dan
-        // salinan uji lokal bisa berada di belakang tunnel HTTPS sementara.
-        // Keduanya sama: koneksi ke aplikasi sendiri HTTP, tetapi alamat
-        // publiknya HTTPS. Kalau skema asli tidak diteruskan proxy/tunnel,
-        // `route()` dan `asset()` menghasilkan `http://…` — di peramban HTTPS
-        // asetnya diblokir sebagai mixed content, dan di `<loc>` peta situs
-        // perayap menolaknya sebagai "URL tidak dapat dirayapi". Maka skema
-        // dipaksa https bila APP_URL memang sudah https, apa pun
-        // lingkungannya; pengembangan lokal dengan APP_URL http tidak berubah.
-        if (str_starts_with(strtolower((string) config('app.url')), 'https://')) {
+        // Tunnel HTTPS dapat meneruskan koneksi HTTP ke aplikasi. Pertahankan
+        // pemaksaan HTTPS untuk alamat publik ketika APP_URL HTTPS, termasuk
+        // pembuatan URL di CLI. Namun pada salinan local/testing, permintaan
+        // langsung ke loopback harus tetap dapat memakai HTTP: server bawaan
+        // tidak melayani HTTPS sehingga CSS, tautan, dan gambar akan gagal.
+        // Jangan terapkan pengecualian loopback ini di production.
+        if (self::shouldForceHttps(
+            (string) config('app.url'),
+            app()->environment(['local', 'testing']),
+            (string) request()->getHost(),
+            app()->runningInConsole(),
+        )) {
             URL::forceScheme('https');
         }
+    }
+
+    public static function shouldForceHttps(string $appUrl, bool $local, string $host, bool $console): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+        $loopback = $local && ! $console && in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+
+        return str_starts_with(strtolower($appUrl), 'https://') && ! $loopback;
     }
 }

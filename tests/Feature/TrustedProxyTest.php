@@ -66,12 +66,22 @@ class TrustedProxyTest extends TestCase
         $this->assertStringContainsString("TrustedProxies::parse(env('TRUSTED_PROXIES'))", $config);
     }
 
+    public function test_skema_tunnel_dan_loopback_dibedakan_di_lingkungan_lokal(): void
+    {
+        $url = 'https://tunnel.example';
+        foreach (['127.0.0.1', 'localhost', '::1', '[::1]'] as $host) {
+            $this->assertFalse(AppServiceProvider::shouldForceHttps($url, true, $host, false), $host);
+        }
+        $this->assertTrue(AppServiceProvider::shouldForceHttps($url, true, 'tunnel.example', false));
+        $this->assertTrue(AppServiceProvider::shouldForceHttps($url, false, '127.0.0.1', false));
+        $this->assertTrue(AppServiceProvider::shouldForceHttps($url, true, 'localhost', true));
+        $this->assertFalse(AppServiceProvider::shouldForceHttps('http://localhost', true, 'tunnel.example', false));
+    }
+
     /**
-     * Di belakang tunnel HTTPS lokal, koneksi ke aplikasi tetap HTTP sehingga
-     * tanpa pemaksaan skema semua `asset()`/`route()` menjadi `http://…` dan
-     * peramban HTTPS memblokir CSS/JS sebagai mixed content. Karena itu
-     * syaratnya hanya awalan APP_URL, bukan lingkungan production — suites
-     * berjalan sebagai testing, jadi tes ini sekaligus menjaga keduanya.
+     * CLI tetap menghasilkan URL HTTPS ketika APP_URL HTTPS; tunnel publik
+     * lokal juga memakai HTTPS (lihat matriks di atas). HTTP loopback hanya
+     * dikecualikan untuk permintaan web local/testing, bukan production.
      */
     public function test_skema_https_dipaksa_bila_app_url_https_juga_di_luar_produksi(): void
     {

@@ -94,7 +94,7 @@
         <h2>QRIS demo lokal</h2>
         <span class="adm-chip">Khusus local/testing</span>
     </div>
-    <p>Pasang QR demo supaya halaman unit pelanggan tampil lengkap untuk uji lokal: ada QR, merchant demo, sisa tagihan, dan langkah bukti. QR ini hanya berisi teks petunjuk demo — bukan QRIS sungguhan, tidak terhubung ke bank/e-wallet/Xendit, dan tidak memindahkan uang.</p>
+    <p>Pasang QR demo supaya halaman unit pelanggan menampilkan tautan konfirmasi sesuai pesanan, unit, dan nominal yang dipilih. QR ini bukan QRIS sungguhan, tidak terhubung ke bank, dompet digital, atau Xendit, dan tidak memindahkan uang.</p>
     @if($isDemoQris)
         <p class="adm-note adm-note--warn adm-flat">QRIS demo lokal sedang terpasang. Pelanggan melihatnya sebagai pembayaran demo, bukan QRIS usaha sungguhan.</p>
     @endif
@@ -102,7 +102,7 @@
         @csrf
         <button class="btn secondary" type="submit">Pasang QRIS demo lokal</button>
     </form>
-    <p class="adm-help">Tombol ini hanya muncul di APP_ENV local/testing dan rute-nya menolak di luar itu. Pelanggan tetap mengirim nominal + bukti pembayaran, lalu admin memverifikasinya seperti biasa; pembayaran tidak pernah lunas otomatis hanya karena QR demo tampil atau dipindai. Untuk memakai QRIS sungguhan, unggah gambar QRIS usaha lewat form di atas.</p>
+    <p class="adm-help">Tombol ini hanya muncul di lingkungan local/testing dan rutenya menolak di luar itu. Konfirmasi dari HP boleh tanpa bukti dan tetap menunggu verifikasi admin; pemindaian saja tidak melunasi tagihan. QRIS usaha yang diunggah di atas adalah gambar yang sama untuk semua pesanan, bukan QR dinamis per pesanan, dan pembayaran tetap diperiksa manual.</p>
 </section>
 @endif
 @endsection
