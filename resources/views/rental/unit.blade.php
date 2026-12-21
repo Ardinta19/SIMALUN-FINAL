@@ -141,6 +141,7 @@
     $qrisDpMinimum = $bayar->payable !== null ? \App\Support\DepositPolicy::minimum($bayar->payable) : null;
     $orderReference = $order->reference;
     $appBase = url('/');
+    $appHost = parse_url($appBase, PHP_URL_HOST);
 @endphp
 <h3>{{ $qrisDemo ? '1. Pembayaran demo (QRIS demo lokal)' : '1. Bayar melalui QRIS' }}</h3>
 @if($paymentSettings?->qris_path && $qrisDemo)
@@ -156,6 +157,7 @@
 @endif
 <div class="bk-demo-pay__qr" data-demo-qr><img class="bk-qris" src="{{ route('rental.payment.qris') }}" alt="QRIS demo lokal Berkah Kreatif, bukan pembayaran sungguhan" loading="lazy" decoding="async" width="320" height="320"></div>
 @if($qrisSisa !== null)<p>Nominal demo pada QR: <strong data-demo-amount-label>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong> · Sisa tagihan demo: <strong>Rp {{ number_format($qrisSisa, 0, ',', '.') }}</strong></p>@endif
+@if(in_array($appHost, ['127.0.0.1', 'localhost', '::1'], true))<p class="notice">Tautan QR saat ini menunjuk alamat komputer ini, jadi hanya bisa dibuka di komputer ini — bukan di HP. Agar bisa dipindai dan dibuka dari HP atau jaringan lain, alamat situs harus alamat publik atau tunnel yang sedang aktif.</p>@endif
 <ol>
 <li>Pindai QR demo dengan kamera HP: tautannya membuka lembar pembayaran demo ini di HP, lengkap dengan referensi pesanan dan nominalnya. Aplikasi pembayaran tidak akan memindahkan uang sungguhan dari kode ini.</li>
 <li>Samakan nominal pada langkah 2 di bawah dengan nominal yang tampil pada QR, lalu unggah bukti demo yang jelas untuk keperluan uji.</li>

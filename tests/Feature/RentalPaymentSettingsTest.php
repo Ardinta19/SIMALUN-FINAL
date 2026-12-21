@@ -109,6 +109,13 @@ class RentalPaymentSettingsTest extends TestCase
         // Referensi order ikut terbawa ke lembar demo sehingga QR yang
         // digambar skrip untuk order ini berbeda dari order lain.
         $this->assertStringContainsString('data-demo-reference="'.$order->reference.'"', $response->getContent());
+
+        // Bila alamat situs masih localhost, lembar demo memperingatkan
+        // pelanggan bahwa tautan QR tidak akan terbuka dari HP.
+        app('url')->forceRootUrl('http://127.0.0.1:8000');
+        $this->actingAs($customer)->get(route('rental.orders.unit', [$order, $unit]))
+            ->assertOk()
+            ->assertSee('Tautan QR saat ini menunjuk alamat komputer ini');
     }
     public function test_demo_payment_page_is_public_in_local_shows_qr_amounts_and_is_closed_in_production(): void
     {
