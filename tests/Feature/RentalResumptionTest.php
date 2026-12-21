@@ -15,6 +15,31 @@ class RentalResumptionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unit_yang_pemiliknya_dihapus_atau_nonaktif_tidak_dapat_dilanjutkan(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-01 10:00:00', 'Asia/Jakarta'));
+        try {
+            $admin = User::factory()->admin()->create();
+            $customer = User::factory()->customer()->create();
+            $category = RentalCategory::create(['name' => 'Wisuda']);
+            $product = RentalProduct::create(['rental_category_id' => $category->id, 'name' => 'Papan', 'base_price' => 100, 'price_unit' => 'day', 'stock' => 1]);
+            $order = RentalOrder::create(['reference' => (string) Str::uuid(), 'customer_id' => $customer->id, 'confirmation_deadline' => now()->addDay()]);
+            $unit = $order->units()->create(['rental_product_id' => $product->id, 'product_name' => 'Papan', 'unit_price' => 100, 'price_unit' => 'day', 'rental_amount' => 100, 'starts_on' => '2026-12-04', 'event_on' => '2026-12-04', 'ends_on' => '2026-12-04', 'recipient_name' => 'Penerima', 'greeting' => 'Selamat', 'delivery_method' => 'pickup', 'return_method' => 'dropoff', 'status' => 'confirmed']);
+            $this->actingAs($admin)->post(route('admin.rental.cancel', $unit), ['reason' => 'Uji', 'responsibility' => 'other'])->assertSessionHasNoErrors();
+            $customer->update(['is_active' => false]);
+            $this->post(route('admin.rental.resume', $unit), ['reason' => 'Uji'])->assertSessionHasErrors('unit');
+            $this->assertSame('cancelled', $unit->fresh()->status);
+            $customer->update(['is_active' => true]);
+            $customer->delete();
+            $this->post(route('admin.rental.resume', $unit), ['reason' => 'Uji'])->assertSessionHasErrors('unit');
+            $this->assertSame('cancelled', $unit->fresh()->status);
+            $this->assertSame(['cancel'], $unit->cancellationEvents()->pluck('action')->all());
+            $customer->restore();
+            $this->post(route('admin.rental.resume', $unit), ['reason' => 'Uji'])->assertSessionHasNoErrors();
+            $this->assertSame('confirmed', $unit->fresh()->status);
+        } finally { Carbon::setTestNow(); }
+    }
+
     public function test_resumption_rechecks_stock_and_keeps_cancellation_history(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-12-01 10:00:00', 'Asia/Jakarta'));

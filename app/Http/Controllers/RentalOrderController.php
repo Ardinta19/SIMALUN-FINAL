@@ -1175,6 +1175,14 @@ class RentalOrderController extends Controller
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
         DB::transaction(function () use ($unit, $request, $data) {
+            // Penghapusan profil mengunci user sebelum memeriksa unit. Pakai
+            // kunci yang sama lebih dulu agar resume dan hapus tidak saling
+            // melewati pemeriksaan ketika berjalan bersamaan.
+            $customerId = RentalOrder::whereKey($unit->rental_order_id)->value('customer_id');
+            $customer = User::withTrashed()->whereKey($customerId)->lockForUpdate()->first();
+            if (! $customer || $customer->trashed() || ! $customer->is_active || $customer->role !== 'customer') {
+                throw ValidationException::withMessages(['unit' => 'Unit tidak dapat dilanjutkan karena akun pelanggan tidak aktif. Pulihkan akun terlebih dahulu.']);
+            }
             $product = RentalProduct::lockForUpdate()->findOrFail($unit->rental_product_id);
             $unit = RentalOrderUnit::lockForUpdate()->findOrFail($unit->id);
             app(XenditReservationProtection::class)->requireNoAttempts($unit, 'unit');
