@@ -59,6 +59,15 @@ class PublicAppreciationTest extends TestCase
         $jawaban->assertDontSee('Masuk sebagai pelanggan untuk memberi suka');
     }
 
+    public function test_cookie_tamu_berbentuk_array_diabaikan_tanpa_galat(): void
+    {
+        // Cookie tidak dienkripsi di sini agar bentuk non-skalar benar-benar
+        // mencapai controller, bukan ditolak oleh middleware enkripsi lebih dulu.
+        $this->withoutMiddleware(\Illuminate\Cookie\Middleware\EncryptCookies::class)
+            ->withCookie('bk_visitor', ['rusak' => 'nilai'])
+            ->get(route('rental.likes.public', $this->token))->assertOk();
+    }
+
     public function test_pemilik_melihat_penjelasan_bahwa_tamu_dapat_memberi_suka(): void
     {
         $this->actingAs($this->order->customer)

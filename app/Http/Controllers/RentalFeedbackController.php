@@ -141,9 +141,11 @@ class RentalFeedbackController extends Controller
      */
     private function visitorKey(Request $request): string
     {
-        $key = (string) $request->cookie('bk_visitor');
+        $key = $request->cookie('bk_visitor');
 
-        if (preg_match('/^[a-f0-9]{32}$/', $key) === 1) {
+        // Cookie berbentuk larik dari permintaan rusak tidak boleh dipaksa
+        // menjadi string: abaikan dan terbitkan identitas tamu baru.
+        if (is_string($key) && preg_match('/^[a-f0-9]{32}$/', $key) === 1) {
             return $key;
         }
 
