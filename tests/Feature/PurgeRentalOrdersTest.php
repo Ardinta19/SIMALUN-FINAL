@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Notifications\RentalUpdate;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\RefreshSqliteDatabaseSafely;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -26,7 +26,7 @@ use Tests\TestCase;
  */
 class PurgeRentalOrdersTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshSqliteDatabaseSafely;
 
     private function pesanan(): RentalOrder
     {
@@ -112,6 +112,31 @@ class PurgeRentalOrdersTest extends TestCase
         // Justru ini bedanya dengan migrate:fresh: katalog tidak ikut hilang.
         $this->assertDatabaseCount('rental_products', 1);
         $this->assertDatabaseCount('rental_categories', 1);
+    }
+
+    public function test_purge_menghitung_dan_menghapus_izin_demo_sebelum_pembayaran_dan_unit(): void
+    {
+        $order = $this->pesanan();
+        $unit = $order->units()->firstOrFail();
+        $payment = $unit->payments()->create([
+            'amount' => 30000, 'proof_path' => 'demo-hp/tanpa-berkas-test',
+            'status' => 'pending', 'submitted_at' => now(),
+        ]);
+        DB::table('rental_demo_payment_links')->insert([
+            'unit_id' => $unit->id, 'issued_by' => $order->customer_id,
+            'token_digest' => hash('sha256', 'tes-purge'), 'amount' => 30000,
+            'expires_at' => now()->addMinutes(10), 'payment_id' => $payment->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->artisan('rental:purge-orders', ['--dry-run' => true])
+            ->expectsOutputToContain('tautan izin pembayaran demo')->assertSuccessful();
+        $this->assertDatabaseCount('rental_demo_payment_links', 1);
+        $this->assertDatabaseCount('rental_payments', 1);
+        $this->artisan('rental:purge-orders', ['--force' => true])->assertSuccessful();
+        $this->assertDatabaseCount('rental_demo_payment_links', 0);
+        $this->assertDatabaseCount('rental_payments', 0);
+        $this->assertDatabaseCount('rental_order_units', 0);
+        $this->assertDatabaseCount('rental_products', 1);
     }
 
     public function test_keep_finance_mempertahankan_catatan_buku_kas(): void

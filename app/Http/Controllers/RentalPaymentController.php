@@ -7,6 +7,7 @@ use App\Models\RentalOrderUnit;
 use App\Models\RentalPayment;
 use App\Models\RentalPaymentRefund;
 use App\Services\RentalPaymentDeadline;
+use App\Services\DemoPaymentPendingGuard;
 use App\Services\RentalNotifications;
 use App\Services\XenditReservationProtection;
 use Illuminate\Http\Request;
@@ -37,6 +38,7 @@ class RentalPaymentController extends Controller
                 $total = $unit->payableAmount();
                 if ($total === null) throw ValidationException::withMessages(['payment' => 'Setujui penawaran ongkos terlebih dahulu.']);
                 $allocation = app(XenditReservationProtection::class)->allocation($unit, 'payment');
+                app(DemoPaymentPendingGuard::class)->requireNoPendingDemo($unit);
                 $allocated = $allocation['protected'];
                 if ($allocated + $data['amount'] > $total) throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan, termasuk bukti dan sesi yang memerlukan pemeriksaan.']);
 

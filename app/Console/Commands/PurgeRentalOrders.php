@@ -7,6 +7,7 @@ use App\Support\XenditTableMissing;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Kosongkan riwayat pesanan sewa untuk memulai UAT dari nol.
@@ -43,6 +44,9 @@ class PurgeRentalOrders extends Command
      * Keterangan dipakai pada laporan supaya admin tahu apa yang hilang.
      */
     private const LANGKAH = [
+        // Anak dari unit dan pembayaran; hapus sebelum keduanya. Instalasi
+        // lama boleh belum memiliki tabel demo ini.
+        ['rental_demo_payment_links', 'tautan izin pembayaran demo'],
         ['rental_payment_corrections', 'koreksi nominal pembayaran'],
         ['rental_payment_refunds', 'pengembalian dana'],
         ['rental_payments', 'bukti pembayaran'],
@@ -144,7 +148,9 @@ class PurgeRentalOrders extends Command
                     ->update(['used_count' => (int) $voucher->used_count - (int) $usage->total]);
             }
             foreach (self::LANGKAH as [$tabel, $keterangan]) {
-                $riwayat[$tabel] = DB::table($tabel)->delete();
+                // Hanya tabel demo yang opsional pada instalasi pramigrasi.
+                $riwayat[$tabel] = $tabel === 'rental_demo_payment_links' && ! Schema::hasTable($tabel)
+                    ? 0 : DB::table($tabel)->delete();
             }
 
             if (! $this->option('keep-finance')) {
@@ -184,7 +190,8 @@ class PurgeRentalOrders extends Command
     {
         $jumlah = [];
         foreach (self::LANGKAH as [$tabel]) {
-            $jumlah[$tabel] = (int) DB::table($tabel)->count();
+            $jumlah[$tabel] = $tabel === 'rental_demo_payment_links' && ! Schema::hasTable($tabel)
+                ? 0 : (int) DB::table($tabel)->count();
         }
         $jumlah['rental_xendit_attempts'] = $this->countXenditHistory('rental_xendit_attempts');
         $jumlah['rental_xendit_webhook_events'] = $this->countXenditHistory('rental_xendit_webhook_events');
