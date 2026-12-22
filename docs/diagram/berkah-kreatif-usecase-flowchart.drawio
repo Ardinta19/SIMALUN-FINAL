@@ -834,7 +834,7 @@
         <mxCell id="start" value="Mulai: unit dikonfirmasi, pembayaran belum lunas" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
           <mxGeometry x="445" y="130" width="400" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="due" value="Lewat H-1 23.59 WIB?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+        <mxCell id="due" value="Sudah H 00.00 WIB?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
           <mxGeometry x="520" y="235" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="normal" value="Gunakan alur pembayaran normal selama syarat terpenuhi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
@@ -852,7 +852,7 @@
         <mxCell id="expired" value="Unit dibatalkan karena tenggat pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="445" y="710" width="400" height="75" as="geometry" />
         </mxCell>
-        <mxCell id="grace" value="Sebelum H+1 12.00 WIB dan belum hangus?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+        <mxCell id="grace" value="Sampai H+1 12.00 WIB dan belum hangus?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
           <mxGeometry x="520" y="835" width="250" height="120" as="geometry" />
         </mxCell>
         <mxCell id="past" value="Batas lewat: kelanjutan ditolak; DP ditandai hangus oleh scheduler sesuai kondisi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
