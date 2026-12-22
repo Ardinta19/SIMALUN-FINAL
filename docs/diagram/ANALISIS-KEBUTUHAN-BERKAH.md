@@ -65,12 +65,14 @@
 
 ## Diagram dan cara membuka
 
-Buka `berkah-kreatif-usecase-flowchart.drawio` di diagrams.net / draw.io melalui **File → Open From → Device**. File XML tidak dikompresi dan terdiri dari lima halaman yang dapat diedit:
+Buka `berkah-kreatif-usecase-flowchart.drawio` di diagrams.net / draw.io melalui **File → Open From → Device**. File XML tidak dikompresi dan terdiri dari tujuh halaman yang dapat diedit:
 
-1. Use case pengunjung dan pelanggan.
-2. Use case admin.
-3. Flowchart pemesanan dan konfirmasi unit.
-4. Flowchart pembayaran dan verifikasi.
-5. Flowchart buku kas admin.
+1. Use case pengunjung.
+2. Use case pelanggan.
+3. Use case admin: operasional pesanan.
+4. Use case admin: pengelolaan usaha.
+5. Flowchart pemesanan dan konfirmasi unit.
+6. Flowchart pembayaran dan verifikasi.
+7. Flowchart buku kas admin.
 
-Panah pada use case adalah asosiasi, bukan urutan waktu. Flowchart adalah penyederhanaan: setiap unit dapat memiliki status, ongkos, desain dan pembayaran berbeda; tidak semua cabang pembatalan, revisi, refund, koreksi atau penjadwal digambarkan. Status unit (`pending`/`confirmed`/`cancelled`), progres (`waiting`/`production`/`ready`/`handed_over`/`returned`) dan status pembayaran (`pending`/`verified`/`rejected`) adalah konsep berbeda. Pembayaran dan desain tidak harus selalu berlangsung berurutan. Tidak ada angka SLA yang dijanjikan oleh diagram. XML dan referensi antar elemen diperiksa secara struktural; tampilan aktual dan perutean garis **belum diverifikasi visual di draw.io**.
+Panah pada use case adalah asosiasi, bukan urutan waktu. Flowchart adalah penyederhanaan: setiap unit dapat memiliki status, ongkos, desain dan pembayaran berbeda; tidak semua cabang pembatalan, revisi, refund, koreksi atau penjadwal digambarkan. Status unit (`pending`/`confirmed`/`cancelled`), progres (`waiting`/`production`/`ready`/`handed_over`/`returned`) dan status pembayaran (`pending`/`verified`/`rejected`) adalah konsep berbeda. Pembayaran dan desain tidak harus selalu berlangsung berurutan. Tidak ada angka SLA yang dijanjikan oleh diagram. XML dan referensi antar elemen diperiksa secara struktural; tata letak juga diperiksa melalui pratinjau statis buatan, tetapi tampilan aktual di draw.io **belum diverifikasi**.
