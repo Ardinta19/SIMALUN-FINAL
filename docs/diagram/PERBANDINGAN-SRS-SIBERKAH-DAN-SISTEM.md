@@ -23,7 +23,7 @@ Diagram saat ini relevan sebagai **ringkasan implementasi alur sewa yang ditinja
 | Pembayaran | Admin mencatat/verifikasi (FR-09). | QRIS statis/transfer diperiksa manual; tidak ada gateway aktif, sistem tidak mengirim uang (hlm. 13–14, 30). | Pembayaran manual diverifikasi admin; QRIS statis dan **QR konfirmasi demo lokal bukan uang sungguhan**. Xendit test ada sebagai fitur berpagar/tertunda, bukan pembayaran nyata yang aktif. |
 | Desain dan progres | Status produksi dan jadwal (FR-07, FR-10). | Status produksi dan serah/kembali; inspeksi/foto serta sebagian penyesuaian (UC-12/13, OPS-08/09). | Ada pratinjau, respons, progres, penjaga desain dan lunas sebelum serah terima; jangan menyimpulkan inspeksi/foto kondisi, denda, atau jaminan persis SRS-2 tersedia tanpa audit terpisah. Diagram hanya gambaran ringkas. |
 | Kas dan laporan | Rekap termasuk desain terpopuler serta ekspor PDF/Excel (FR-11, hlm. 6). | Ringkasan pendapatan; ekspor PDF/Excel dikecualikan pada versi dokumen (hlm. 18, 30). | Buku kas mencatat pemasukan dari pembayaran sewa yang diverifikasi serta pemasukan/pengeluaran manual non-sewa, filter periode dan **ekspor CSV**. Jangan mengklaim ekspor PDF/Excel atau semua isi laporan FR-11 terpenuhi. `RentalCashBookController`. |
-| Komunikasi | WhatsApp terisi otomatis dan pengingat jadwal melalui WhatsApp (FR-04/13, hlm. 5–6). | Tautan WhatsApp; tidak ada gateway pengiriman otomatis (hlm. 14–15, 30–31). | Ada tautan WhatsApp dan notifikasi aplikasi; `RentalUpdate::via()` menggunakan database. Jangan mengklaim pesan WhatsApp otomatis terkirim. Diagram sekarang **belum memasukkan use case hubungi toko via WhatsApp** secara eksplisit. |
+| Komunikasi | WhatsApp terisi otomatis dan pengingat jadwal melalui WhatsApp (FR-04/13, hlm. 5–6). | Tautan WhatsApp; tidak ada gateway pengiriman otomatis (hlm. 14–15, 30–31). | Ada tautan WhatsApp dan notifikasi aplikasi; `RentalUpdate::via()` menggunakan database. Jangan mengklaim pesan WhatsApp otomatis terkirim. Diagram diperbarui dengan use case hubungi toko via WhatsApp, yang berarti membuka tautan, bukan mengirim otomatis. |
 | Fitur tambahan | Tidak merinci voucher, rating atau desain iteratif. | Menyatakan voucher, loyalti, ulasan di luar lingkup versi itu (hlm. 31). | Ada voucher sewa, pratinjau/revisi desain, rating dan apresiasi. Ini perlu disetujui sebagai perubahan lingkup sebelum SRS direvisi. |
 
 ## Keterlacakan ringkas SRS-2 use case → diagram saat ini
@@ -35,12 +35,12 @@ Status **ada** berarti ada label yang mewakili tujuan secara ringkas, bukan bukt
 | UC-01 Lihat katalog | Ada | Pengunjung dan pelanggan. |
 | UC-02 Cari berdasarkan tanggal | Ada | Diwakili pemeriksaan ketersediaan; 500 ms dan stok per unit fisik belum dibuktikan. |
 | UC-03 Masuk dengan OTP | Tidak sesuai | Diagram masuk umum; kode yang ditinjau memakai kata sandi/Google, bukan OTP. |
-| UC-04 Keluar | Belum digambar | Rute logout ada. |
+| UC-04 Keluar | Ada | Rute logout ada; pelanggan dan admin digambar pada halaman masing-masing. |
 | UC-05 Buat pesanan | Ada | Checkout dan simpan unit; urutan bayar berbeda dari SRS. |
 | UC-06 Isi pilihan dan ucapan | Sebagian | Tercakup dalam checkout, tidak dirinci sesuai tiga kolom SRS. |
 | UC-07 Bayar pesanan | Sebagian | Ada kirim bukti/konfirmasi demo; kode unik dan urutan SRS berbeda. |
 | UC-08 Lacak pesanan | Ada | Lihat pesanan dan progres. |
-| UC-09 Hubungi via WhatsApp | Belum digambar | Tautan ada; tidak otomatis mengirim pesan. |
+| UC-09 Hubungi via WhatsApp | Ada | Tautan ada; tidak otomatis mengirim pesan. |
 | UC-10 Masuk staf | Sebagian | Login ada, tetapi pemisahan peran dan halaman staf SRS tidak digambarkan. |
 | UC-11 Verifikasi pembayaran | Ada | Aktor admin; owner sebagai role tersendiri tidak digambarkan. |
 | UC-12 Serah terima | Sebagian | Ada progres/serah terima; inspeksi dan foto sesuai SRS perlu verifikasi. |
@@ -58,7 +58,7 @@ Status **ada** berarti ada label yang mewakili tujuan secara ringkas, bukan bukt
 | UC-24 Kelola unit sewa | Sebagian | Katalog dan stok varian ada; bukan bukti inventaris setiap unit fisik individual SRS. |
 | UC-25 Lihat agenda harian | Sebagian | Jadwal/lembar harian ada; detail jam dan hak peran SRS belum dibuktikan. |
 | UC-26 Riwayat pesanan | Ada | Tercakup dalam lihat pesanan dan progres. |
-| UC-27 Profil dan hapus akun | Sebagian | Profil dan hapus akun ada; aturan anonimisasi persis SRS belum diverifikasi. Diagram hanya menyebut profil/alamat. |
+| UC-27 Profil dan hapus akun | Sebagian | Profil dan hapus akun ada; aturan anonimisasi persis SRS belum diverifikasi. Diagram menyebut profil/alamat serta hapus akun sesuai syarat. |
 | UC-28 Aktifkan kembali kedaluwarsa | Sebagian | Ada `resume` dengan aturan pembayaran, stok, status dan pelanggan; tidak disimpulkan identik dengan seluruh aturan refund SRS. |
 
 ## Keamanan dan pembuktian
@@ -72,4 +72,4 @@ Risiko terbuka: demo lama lokal/testing dapat diakses publik melalui tunnel dan 
 1. Tentukan apakah dokumen final menggambarkan **sistem saat ini (as-is)** atau target SRS-2 (**to-be**). Jangan menyajikan diagram as-is sebagai bukti memenuhi seluruh 73 kebutuhan SRS-2.
 2. Konfirmasi peran bisnis, urutan konfirmasi/pembayaran, aturan DP dan tenggat dengan pemilik. Jangan mengubah aturan otomatis hanya untuk menyamakan diagram dengan draf.
 3. Jika dokumen formal dibutuhkan, buat matriks lengkap 73 kebutuhan + 28 UC dengan bukti kode, hasil uji, status gap dan keputusan perbedaan. Tabel UC di atas adalah penilaian awal, **bukan sertifikasi seluruh kriteria penerimaan**.
-4. Diagram saat ini perlu penambahan/pemisahan jalur WhatsApp, login/logout, detail proses admin/desain, pembatalan dan batas peran bila digunakan sebagai diagram final; perubahan harus diberi label as-is/to-be.
+4. Diagram kini menyertakan WhatsApp, keluar, desain/progres, tenggat dan pembatalan sebagai ringkasan as-is. Untuk dokumen formal, validasi lagi batas peran dan seluruh cabang terhadap SRS; jangan menafsirkannya sebagai diagram target to-be.

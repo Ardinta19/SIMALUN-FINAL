@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" agent="Berkah Kreatif documentation" version="24.7.17" type="device">
   <diagram id="uc-guest" name="UC - Pengunjung">
-    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="725" math="0" shadow="0">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="820" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="system" value="Sistem penyewaan papan bunga Berkah Kreatif" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#ffffff;strokeColor=#8d9aaa;strokeWidth=1.5;verticalAlign=top;align=center;spacingTop=14;fontSize=17;fontStyle=1;fontColor=#29394f;" vertex="1" parent="1">
-          <mxGeometry x="310" y="110" width="690" height="560" as="geometry" />
+          <mxGeometry x="310" y="110" width="690" height="655" as="geometry" />
         </mxCell>
         <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case0">
           <mxGeometry relative="1" as="geometry" />
@@ -23,14 +23,17 @@
         <mxCell id="edge4" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case4">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="title" value="Use Case — Pengunjung" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+        <mxCell id="edge5" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Use Case AS-IS — Pengunjung" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="990" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Setiap garis menghubungkan aktor dengan satu fungsi. Aksi tetap tunduk pada izin dan kondisi sistem." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS: ringkasan sistem saat ini, bukan klaim seluruh kebutuhan SRS terpenuhi." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="990" height="42" as="geometry" />
         </mxCell>
         <mxCell id="person" value="Pengunjung" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#27384b;strokeWidth=1.6;fontSize=16;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="85" y="320" width="65" height="105" as="geometry" />
+          <mxGeometry x="85" y="367" width="65" height="105" as="geometry" />
         </mxCell>
         <mxCell id="case0" value="Lihat katalog dan detail produk" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="160" width="430" height="65" as="geometry" />
@@ -41,22 +44,25 @@
         <mxCell id="case2" value="Kelola keranjang" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="350" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case3" value="Daftar / masuk" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="case3" value="Daftar / masuk dengan akun" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="445" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case4" value="Beri apresiasi lewat tautan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="case4" value="Hubungi usaha lewat WhatsApp" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="540" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case5" value="Beri apresiasi lewat tautan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="635" width="430" height="65" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="uc-customer" name="UC - Pelanggan">
-    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="1105" math="0" shadow="0">
+  <diagram id="uc-customer" name="UC - Pesanan pelanggan">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="1010" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="system" value="Sistem penyewaan papan bunga Berkah Kreatif" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#ffffff;strokeColor=#8d9aaa;strokeWidth=1.5;verticalAlign=top;align=center;spacingTop=14;fontSize=17;fontStyle=1;fontColor=#29394f;" vertex="1" parent="1">
-          <mxGeometry x="310" y="110" width="690" height="940" as="geometry" />
+          <mxGeometry x="310" y="110" width="690" height="845" as="geometry" />
         </mxCell>
         <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case0">
           <mxGeometry relative="1" as="geometry" />
@@ -82,17 +88,14 @@
         <mxCell id="edge7" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case7">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge8" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case8">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="title" value="Use Case — Pelanggan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+        <mxCell id="title" value="Use Case AS-IS — Pelanggan: Pesanan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="990" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Setiap garis menghubungkan aktor dengan satu fungsi. Aksi tetap tunduk pada izin dan kondisi sistem." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS: ringkasan sistem saat ini, bukan klaim seluruh kebutuhan SRS terpenuhi." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="990" height="42" as="geometry" />
         </mxCell>
         <mxCell id="person" value="Pelanggan" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#27384b;strokeWidth=1.6;fontSize=16;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="85" y="510" width="65" height="105" as="geometry" />
+          <mxGeometry x="85" y="462" width="65" height="105" as="geometry" />
         </mxCell>
         <mxCell id="case0" value="Lihat katalog dan kelola keranjang" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="160" width="430" height="65" as="geometry" />
@@ -100,7 +103,7 @@
         <mxCell id="case1" value="Checkout dan buat pesanan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="255" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case2" value="Lihat pesanan dan progres" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="case2" value="Lihat pesanan dan progres milik sendiri" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="350" width="430" height="65" as="geometry" />
         </mxCell>
         <mxCell id="case3" value="Setujui / tolak penawaran ongkos" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
@@ -112,14 +115,73 @@
         <mxCell id="case5" value="Respons pratinjau desain" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="635" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case6" value="Kelola profil dan alamat" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="case6" value="Batalkan unit sesuai syarat" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="730" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case7" value="Batalkan / ajukan jadwal ulang" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="case7" value="Ajukan perubahan jadwal / pesan ulang" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="440" y="825" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case8" value="Beri rating dan bagikan apresiasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
-          <mxGeometry x="440" y="920" width="430" height="65" as="geometry" />
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="uc-customer-account" name="UC - Akun pelanggan">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="915" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" value="Sistem penyewaan papan bunga Berkah Kreatif" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#ffffff;strokeColor=#8d9aaa;strokeWidth=1.5;verticalAlign=top;align=center;spacingTop=14;fontSize=17;fontStyle=1;fontColor=#29394f;" vertex="1" parent="1">
+          <mxGeometry x="310" y="110" width="690" height="750" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Use Case AS-IS — Pelanggan: Akun dan Komunikasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+          <mxGeometry x="45" y="15" width="990" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="AS-IS: ringkasan sistem saat ini, bukan klaim seluruh kebutuhan SRS terpenuhi." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+          <mxGeometry x="45" y="62" width="990" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="person" value="Pelanggan" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#27384b;strokeWidth=1.6;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="85" y="415" width="65" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="case0" value="Masuk dengan kata sandi / Google" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="160" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case1" value="Kelola profil dan alamat" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="255" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case2" value="Lihat notifikasi dalam aplikasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="350" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case3" value="Hubungi admin lewat WhatsApp" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="445" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case4" value="Beri rating dan bagikan apresiasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="540" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case5" value="Hapus akun sesuai syarat" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="635" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case6" value="Keluar dari akun" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="730" width="430" height="65" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -153,10 +215,10 @@
         <mxCell id="edge6" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case6">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="title" value="Use Case — Admin: Operasional Pesanan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+        <mxCell id="title" value="Use Case AS-IS — Admin: Operasional Pesanan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="990" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Setiap garis menghubungkan aktor dengan satu fungsi. Aksi tetap tunduk pada izin dan kondisi sistem." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS: ringkasan sistem saat ini, bukan klaim seluruh kebutuhan SRS terpenuhi." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="990" height="42" as="geometry" />
         </mxCell>
         <mxCell id="person" value="Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#27384b;strokeWidth=1.6;fontSize=16;fontStyle=1;" vertex="1" parent="1">
@@ -174,7 +236,7 @@
         <mxCell id="case3" value="Verifikasi / tolak bukti pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="445" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case4" value="Koreksi / kembalikan pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case4" value="Koreksi / catat pengembalian pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="540" width="430" height="65" as="geometry" />
         </mxCell>
         <mxCell id="case5" value="Perbarui progres dan pengembalian" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
@@ -187,12 +249,12 @@
     </mxGraphModel>
   </diagram>
   <diagram id="uc-admin-manage" name="UC - Admin pengelolaan">
-    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="820" math="0" shadow="0">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1080" pageHeight="1010" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="system" value="Sistem penyewaan papan bunga Berkah Kreatif" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#ffffff;strokeColor=#8d9aaa;strokeWidth=1.5;verticalAlign=top;align=center;spacingTop=14;fontSize=17;fontStyle=1;fontColor=#29394f;" vertex="1" parent="1">
-          <mxGeometry x="310" y="110" width="690" height="655" as="geometry" />
+          <mxGeometry x="310" y="110" width="690" height="845" as="geometry" />
         </mxCell>
         <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case0">
           <mxGeometry relative="1" as="geometry" />
@@ -212,32 +274,44 @@
         <mxCell id="edge5" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="title" value="Use Case — Admin: Pengelolaan Usaha" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+        <mxCell id="edge6" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=none;startArrow=none;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="person" target="case7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Use Case AS-IS — Admin: Pengelolaan Usaha" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="990" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Setiap garis menghubungkan aktor dengan satu fungsi. Aksi tetap tunduk pada izin dan kondisi sistem." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS: ringkasan sistem saat ini, bukan klaim seluruh kebutuhan SRS terpenuhi." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="990" height="42" as="geometry" />
         </mxCell>
         <mxCell id="person" value="Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#27384b;strokeWidth=1.6;fontSize=16;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="85" y="367" width="65" height="105" as="geometry" />
+          <mxGeometry x="85" y="462" width="65" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="case0" value="Kelola kategori, produk, warna dan paket" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case0" value="Masuk dengan akun admin" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="160" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case1" value="Kelola item tambahan, universitas dan voucher" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case1" value="Kelola kategori, produk, warna dan paket" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="255" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case2" value="Kelola buku kas manual" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case2" value="Kelola item tambahan, universitas dan voucher" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="350" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case3" value="Lihat ringkasan dan ekspor kas CSV" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case3" value="Kelola buku kas manual" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="445" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case4" value="Atur informasi dan QRIS pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case4" value="Lihat ringkasan dan ekspor kas CSV" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="540" width="430" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="case5" value="Lihat jadwal, notifikasi dan audit" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+        <mxCell id="case5" value="Atur informasi dan QRIS pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
           <mxGeometry x="440" y="635" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case6" value="Lihat jadwal, notifikasi dan audit" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="730" width="430" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="case7" value="Keluar dari akun" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;ellipse;fillColor=#fbeef4;strokeColor=#bb789b;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=16;fontColor=#37283a;" vertex="1" parent="1">
+          <mxGeometry x="440" y="825" width="430" height="65" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -300,7 +374,7 @@
         <mxCell id="title" value="Flowchart — Pemesanan dan Konfirmasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="1160" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Ringkasan per unit. Keranjang belum menahan stok; ketersediaan diperiksa kembali saat checkout." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS per unit; keranjang belum menahan stok. SRS-2 memiliki urutan konfirmasi berbeda." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="1160" height="42" as="geometry" />
         </mxCell>
         <mxCell id="start" value="Mulai" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
@@ -420,7 +494,7 @@
         <mxCell id="title" value="Flowchart — Pembayaran dan Verifikasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="1230" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Pembayaran demo lokal adalah simulasi. QRIS statis admin berbeda dan bukan pembayaran otomatis." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS: konfirmasi demo bukan uang sungguhan; QRIS statis admin memerlukan pemeriksaan manual." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="1230" height="42" as="geometry" />
         </mxCell>
         <mxCell id="start" value="Mulai: buka pembayaran unit" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
@@ -432,13 +506,13 @@
         <mxCell id="blocked" value="QR / form tidak tersedia; periksa status, tagihan, ongkos dan tenggat" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
           <mxGeometry x="840" y="245" width="360" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="method" value="Pilih cara konfirmasi yang tersedia" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="method" value="Pilih pengiriman bukti atau konfirmasi demo bila tersedia" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="445" y="405" width="350" height="70" as="geometry" />
         </mxCell>
         <mxCell id="demo" value="Jalur yang dipilih?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
           <mxGeometry x="490" y="525" width="260" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="manual" value="Isi nominal dan unggah bukti sesuai petunjuk QRIS admin" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+        <mxCell id="manual" value="Isi nominal dan unggah bukti melalui formulir yang tersedia" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
           <mxGeometry x="60" y="690" width="350" height="90" as="geometry" />
         </mxCell>
         <mxCell id="demostep" value="Pilih nominal dan konfirmasi demo melalui tautan / QR" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
@@ -540,7 +614,7 @@
         <mxCell id="title" value="Flowchart — Buku Kas Admin" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
           <mxGeometry x="45" y="15" width="1200" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="sub" value="Pemasukan manual non-sewa dipisahkan dari pemasukan yang dibuat oleh verifikasi pembayaran sewa." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+        <mxCell id="sub" value="AS-IS: kas manual non-sewa dipisahkan dari pemasukan yang dibuat lewat verifikasi pembayaran." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
           <mxGeometry x="45" y="62" width="1200" height="42" as="geometry" />
         </mxCell>
         <mxCell id="start" value="Mulai: admin membuka buku kas" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
@@ -578,6 +652,312 @@
         </mxCell>
         <mxCell id="end" value="Selesai" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
           <mxGeometry x="490" y="1255" width="260" height="55" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="design" name="Alur - desain dan progres">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1380" pageHeight="1880" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="start" target="preview">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="preview" target="response">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="Disetujui" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="response" target="produce">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="waiting" target="deadline">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="Belum" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="deadline" target="wait">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="produce" target="ready">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ready" target="handover">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="handover" target="delivered">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="delivered" target="return">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="return" target="end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" value="Revisi" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0;exitY=0.5;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="response" target="revision">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="415" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge11" value="Belum" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="response" target="waiting">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1115" y="415" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge12" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="deadline" target="override">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="735" />
+              <mxPoint x="900" y="1015" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge13" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="override" target="produce">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="880" y="1015" />
+              <mxPoint x="880" y="1165" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge14" value="Belum" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="handover" target="hold">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Flowchart AS-IS — Desain dan Progres Unit" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+          <mxGeometry x="45" y="15" width="1290" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="Desain dan pembayaran dapat berlangsung beriringan. Seluruh aksi mengikuti status dan otorisasi server." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+          <mxGeometry x="45" y="62" width="1290" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="start" value="Mulai: unit dikonfirmasi; progres menunggu" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
+          <mxGeometry x="480" y="130" width="340" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="preview" value="Admin unggah pratinjau desain" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="235" width="400" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="response" value="Respons pelanggan?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="520" y="355" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="revision" value="Minta revisi dengan catatan; admin dapat unggah versi baru" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="65" y="535" width="330" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="waiting" value="Belum merespons: tunggu hingga tenggat respons desain" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="940" y="535" width="350" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="deadline" value="Tenggat terlewati?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="985" y="675" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="wait" value="Belum: menunggu respons" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="955" y="850" width="320" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="override" value="Admin boleh lanjut dengan catatan; tidak terjadi otomatis" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="940" y="970" width="350" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="produce" value="Pengerjaan dimulai setelah desain disetujui atau keputusan admin sah" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1120" width="400" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ready" value="Admin menandai unit siap" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1260" width="400" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="handover" value="Syarat serah terima terpenuhi?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="520" y="1380" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="hold" value="Belum: periksa desain, pelunasan terverifikasi dan penjaga lain" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="920" y="1395" width="370" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="delivered" value="Admin menandai diserahkan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1550" width="400" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="return" value="Admin menandai pengembalian" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1670" width="400" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="end" value="Selesai: unit dikembalikan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
+          <mxGeometry x="480" y="1780" width="340" height="55" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="deadline" name="Alur - tenggat dan batal">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1330" pageHeight="1710" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="start" target="due">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="due" target="schedule">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="schedule" target="cancel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="cancel" target="expired">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="expired" target="grace">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="grace" target="submit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submit" target="verify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="verify" target="resume">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="resume" target="continue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="continue" target="end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="due" target="normal">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge11" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="cancel" target="review">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge12" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="grace" target="past">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge13" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="resume" target="blocked">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Flowchart AS-IS — Tenggat dan Kelanjutan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+          <mxGeometry x="45" y="15" width="1240" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="Alur terlambat disederhanakan; scheduler harus berjalan dan keputusan akhir tetap di server." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+          <mxGeometry x="45" y="62" width="1240" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="start" value="Mulai: unit dikonfirmasi, pembayaran belum lunas" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
+          <mxGeometry x="445" y="130" width="400" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="due" value="Lewat H-1 23.59 WIB?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="520" y="235" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="normal" value="Gunakan alur pembayaran normal selama syarat terpenuhi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="900" y="250" width="340" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule" value="Scheduler memeriksa kondisi unit dan bukti tepat waktu" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="445" y="405" width="400" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="cancel" value="Kondisi pembatalan tenggat terpenuhi?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="520" y="540" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="review" value="Tidak dibatalkan pada pemeriksaan ini; dapat memerlukan peninjauan admin" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="900" y="550" width="340" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="expired" value="Unit dibatalkan karena tenggat pembayaran" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="445" y="710" width="400" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="grace" value="Sebelum H+1 12.00 WIB dan belum hangus?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="520" y="835" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="past" value="Batas lewat: kelanjutan ditolak; DP ditandai hangus oleh scheduler sesuai kondisi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="900" y="845" width="340" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="submit" value="Pelanggan dapat mengirim bukti jika syarat lain terpenuhi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="445" y="1010" width="400" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="verify" value="Admin memeriksa dan memverifikasi bukti" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="445" y="1140" width="400" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="resume" value="Syarat kelanjutan terpenuhi?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="520" y="1270" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="blocked" value="Belum: tidak dilanjutkan; admin meninjau kondisi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="900" y="1280" width="340" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="continue" value="Admin melanjutkan unit; stok diperiksa ulang bila diperlukan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="445" y="1445" width="400" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="end" value="Selesai" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
+          <mxGeometry x="515" y="1580" width="260" height="55" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="cancel" name="Alur - pembatalan pelanggan">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="1420" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="edge0" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="start" target="eligible">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="eligible" target="reason">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="reason" target="checks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="checks" target="allowed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="allowed" target="record">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="record" target="payment">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge6" value="Ya" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="payment" target="follow">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge7" value="" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="follow" target="end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge8" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="eligible" target="contact">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge9" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="allowed" target="failed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge10" value="Tidak" style="noEdgeStyle=1;rounded=0;html=1;strokeColor=#56677c;strokeWidth=1.4;endArrow=block;endFill=1;endSize=8;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;fontFamily=Helvetica;fontSize=13;fontColor=#24384d;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="payment" target="none">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="Flowchart AS-IS — Pembatalan oleh Pelanggan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#172b4d;" vertex="1" parent="1">
+          <mxGeometry x="45" y="15" width="1210" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="sub" value="Pembatalan unit dan kelanjutan tidak otomatis mengirim uang atau mengembalikan dana." style="html=1;whiteSpace=wrap;fontFamily=Helvetica;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#526278;" vertex="1" parent="1">
+          <mxGeometry x="45" y="62" width="1210" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="start" value="Mulai: pelanggan membuka unit miliknya" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
+          <mxGeometry x="450" y="130" width="380" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="eligible" value="Unit dapat dibatalkan pelanggan?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="510" y="240" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="contact" value="Tidak memenuhi syarat; hubungi admin untuk penanganan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="865" y="250" width="350" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="reason" value="Isi alasan dan konfirmasi pembatalan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="415" width="380" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="checks" value="Server memeriksa ulang status dan penjaga transaksi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="540" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="allowed" value="Pemeriksaan berhasil?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="510" y="670" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="failed" value="Pembatalan ditolak; tampilkan alasan" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="865" y="680" width="350" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="record" value="Catat pembatalan, status dan riwayat; beri notifikasi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="845" width="380" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="payment" value="Ada pembayaran yang perlu ditindaklanjuti?" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rhombus;fillColor=#fff3d8;strokeColor=#d2a54f;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;fontColor=#473c22;" vertex="1" parent="1">
+          <mxGeometry x="510" y="990" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="none" value="Tidak ada pembayaran untuk ditindaklanjuti" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=12;fillColor=#fff0ec;strokeColor=#cd8c79;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;fontColor=#52362e;" vertex="1" parent="1">
+          <mxGeometry x="865" y="1005" width="350" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="follow" value="Admin memeriksa pembayaran; pengembalian dicatat sesuai kondisi" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=0;fillColor=#eaf2ff;strokeColor=#6b8cb8;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=15;fontColor=#1f334a;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1160" width="380" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="end" value="Selesai; cek riwayat unit" style="html=1;whiteSpace=wrap;fontFamily=Helvetica;rounded=1;arcSize=50;fillColor=#e4f5e9;strokeColor=#70ab80;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;fontColor=#23452d;" vertex="1" parent="1">
+          <mxGeometry x="470" y="1290" width="340" height="55" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
