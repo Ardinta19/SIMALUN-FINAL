@@ -1,6 +1,8 @@
 # Analisis kebutuhan dan diagram — Berkah Kreatif
 
-**Snapshot analisis:** kode branch pada commit `0171477`, ditinjau secara statis. Dokumen ini adalah rancangan **as-is untuk demo sewa papan bunga**, bukan sertifikasi keamanan, kesiapan produksi, atau bukti semua fungsi telah diuji pada perangkat dan database produksi. Terdapat modul/artefak laundry lama di repositori; tidak otomatis termasuk ruang lingkup demo ini. Kebutuhan di bawah adalah rumusan ulang untuk dikonfirmasi pemilik, bukan pengganti persetujuan formal.
+**Snapshot analisis:** kode branch pada commit `0171477`, ditinjau secara statis. Dokumen ini adalah rancangan **as-is untuk demo sewa papan**, bukan sertifikasi keamanan, kesiapan produksi, atau bukti semua fungsi telah diuji pada perangkat dan database produksi. Terdapat modul/artefak laundry lama di repositori; tidak otomatis termasuk ruang lingkup demo ini. Kebutuhan di bawah adalah rumusan ulang untuk dikonfirmasi pemilik, bukan pengganti persetujuan formal.
+
+**Koreksi setelah dua SRS Berkah Kreatif dilampirkan:** perbandingan lama dengan `srs-simalun-kelompok2.pdf` di bawah hanya menjelaskan dokumen laundry yang tersimpan di repositori; bukan identitas dari kedua SRS Berkah Kreatif tersebut. Analisis terbaru dan perbedaan aturan terdapat di `PERBANDINGAN-SRS-SIBERKAH-DAN-SISTEM.md`. Diagram sekarang adalah ringkasan as-is, bukan bukti pemenuhan menyeluruh SRS-SIBERKAH.
 
 ## Dokumen dan sumber yang diperiksa
 
